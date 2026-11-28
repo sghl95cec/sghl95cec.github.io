@@ -1402,6 +1402,14 @@ input.wfsel{font:700 18px ui-monospace,Menlo,Consolas,monospace}
 }
 /* V4.3 (item 15): the echo report's preview step */
 .ewprev{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.ewprev .btn{flex:1;min-width:140px;min-height:48px}
+/* V4.4 (item 17): Save and Admit to Day Care side by side */
+.sh-foot.ertwo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sh-foot.ertwo .btn{margin:0;justify-content:center}
+.sh-foot.ertwo .btn.dcadm{background:#fff;color:var(--g9);border:2px solid var(--g7);font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.sh-foot.ertwo .btn.dcadm svg{width:20px;height:20px;flex:none}
+.dwlist{display:grid;gap:2px;margin:4px 0 6px}
+.dwlist label{display:flex;gap:10px;align-items:flex-start;padding:7px 2px;border-bottom:1px solid #eef1ef;font-size:14.5px;cursor:pointer}
+.dwlist input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--g7)}
 
 </style>
 <script>
@@ -4966,7 +4974,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var IDLE_MS = 4 * 3600000;
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.3 (27-11-2026 21:02)';
+  var APP_VER = 'CEC V4.4 (28-11-2026 10:38)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5240,8 +5248,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* ---------- 20-11-2026 (CEC V3.0): once on each device for each person, the first time the new version opens: a party popper and what is
      new (only what this person can use). Not for the print desk. ---------- */
-  var NEWS_VER = '4.3';
-  function newsList() {                                   // 27-11-2026 (CEC V4.3), then V4.2, V4.1 and V4.0 (a phone may come straight from V3.9)
+  var NEWS_VER = '4.4';
+  function newsList() {                                   // 28-11-2026 (CEC V4.4), then V4.3 and older (a phone may come straight from V3.9)
+    var a = [];
+    if (canClin()) a.push(['Save, or Admit to Day Care', 'On OPD Patients and ER Patients the sheet has two buttons. Save keeps the procedures, medicines, diagnosis and disposal on his record. Admit to Day Care saves too, then gives the Day Care No. (the reason is taken from what you added; asked when nothing was added).']);
+    a.push(['Registers: a date or dates', 'Choose One date or From \u2013 to, tick the shifts and the registers. The heading shows the dates you chose.']);
+    return a.concat(newsListV43());
+  }
+  function newsListV43() {                                // 27-11-2026 (CEC V4.3)
     var a = [];
     a.push(['One ID, one device', 'Signing in on another phone or computer signs this ID out of the first one.']);
     a.push(['One look everywhere', 'The menu has the dark green design of the website: on a phone it slides in from the right, under your thumb, grouped; the GitHub address on a computer has the left menu too.']);
@@ -7846,7 +7860,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!e) return;
     if (/^(q-|tmp)/.test(e.id)) return toast('Wait until this patient is saved.');
     if (mode === 'opd') { var dco = dcOpenOf(e); if (dco) return openEr(kind, dco.id, 'dco'); }   // already in Day Care: his Day Care entry
-    var K = ER_KINDS.erx, isDc = e.cat === 'DC', opdM = mode === 'opd' && !isDc;
+    var K = ER_KINDS.erx, isDc = e.cat === 'DC', opdM = mode === 'opd' && !isDc && !dcTwo();
+    /* V4.4 (item 17): OPD Patients and ER Patients: two buttons, Save (on his own record; never a Day Care No.) and Admit to Day Care */
+    var opdV = mode === 'opd' && !isDc, dead = e.cat === 'BD' || e.out === 'BD' || e.out === 'EXP', admB = dcTwo() && !isDc && !dead && canClin();
     /* 24-11-2026 (V3.3): "opd": an OPD / ER patient from OPD Patients: the items go on a new Day Care entry (none of his record's items shown);
        "dc": a Day Care entry: the items and (doctors) the disposal. */
     S.er = { kind: 'erx', id: id, src: src, mode: opdM ? 'opd' : isDc ? 'dc' : '', procs: opdM ? [] : erProcs(e), meds: opdM ? [] : erMeds(e), origP: opdM ? [] : erProcs(e), origM: opdM ? [] : erMeds(e), out: e.out || '', origOut: e.out || '' };
@@ -7855,14 +7871,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
     S.er.docP = docP; S.er.dx = CEC.dxOf(e).slice(); S.er.origDx = S.er.dx.slice(); S.er.out2 = isDc ? '' : e.out || ''; S.er.origOut2 = S.er.out2; S.er.isDc = isDc; S.er.signed = !!e.signed;
     var btns = { procs: CEC.PROCS.filter(function (p) { return p.g === 'er'; }).map(function (p) { return [p.c, p.l]; }), meds: CEC.MEDS.map(function (m) { return [m, m]; }) };
     var el = $('sheet');
-    el.innerHTML = '<div class="sh-head"><button data-act="er-close">Cancel</button><h3>' + h(isDc ? 'Day Care ' + e.mr : opdM ? 'Day Care: procedures & medicines' : K.title) + '</h3><span>' + (e.tok ? h(e.tok) : '') + '</span></div><div class="sh-body"><form id="erf" novalidate autocomplete="off">' +
+    S.er.opdV = opdV; S.er.admB = admB;
+    el.innerHTML = '<div class="sh-head"><button data-act="er-close">Cancel</button><h3>' + h(isDc ? 'Day Care ' + e.mr : opdM ? 'Day Care: procedures & medicines' : opdV ? 'OPD: procedures & medicines' : K.title) + '</h3><span>' + (e.tok ? h(e.tok) : '') + '</span></div><div class="sh-body"><form id="erf" novalidate autocomplete="off">' +
       (opdM ? '<div class="note" style="margin-top:12px">Saving gives <b>' + h(e.name) + '</b> a <b>Day Care No.</b> The procedures and medicines go on his Day Care entry (not on his OPD record).</div>' : '') +
       '<div class="kv" style="margin-top:12px"><b>' + h(e.name) + '</b> &middot; ' + mrTagH(e) + '<div class="muted small">' + h(catLabel(e)) + ' &middot; ' +
       (e.sex === 'M' ? 'Male' : e.sex === 'F' ? 'Female' : '') + (e.age !== '' && e.age != null ? ', ' + h(e.age) + ' y' : '') + ' &middot; registered ' + CEC.hm(e.t) + '</div>' +
       (e.signed && !isDc ? '<div class="small" style="margin-top:4px;color:var(--g7)">&#10003; Signed off by the doctor. Procedures and medications can still be added.</div>' : '') +
       (isDc ? '<div class="small" style="margin-top:4px">' + h(e.dcOf || '') + (e.dcWhy ? ' &middot; ' + h(e.dcWhy) : '') + '</div>' : '') + '</div>' +
       ER_PARTS.map(function (P) {
-        return '<div class="fsec">' + h(isDc || opdM ? P.title.replace(/^ER (\w)/, function (a, c) { return c.toUpperCase(); }) : P.title) + '</div><div class="seg procs' + (P.k === 'meds' ? ' meds' : '') + '" id="erSel_' + P.k + '">' +
+        return '<div class="fsec">' + h(isDc || opdM || opdV ? P.title.replace(/^ER (\w)/, function (a, c) { return c.toUpperCase(); }) : P.title) + '</div><div class="seg procs' + (P.k === 'meds' ? ' meds' : '') + '" id="erSel_' + P.k + '">' +
           btns[P.k].map(function (b) { return '<button type="button" data-act="er-tog" data-k="' + P.k + '" data-v="' + h(b[0]) + '">' + h(b[1]) + '</button>'; }).join('') + '</div>' +
           '<div class="chips" id="erChips_' + P.k + '" style="margin-top:8px"></div><div class="addrow"><input class="in" id="' + P.x + '" enterkeyhint="done" autocomplete="off" placeholder="' + h(P.ph) + '">' +
           '<button type="button" class="btn" data-act="er-add" data-k="' + P.k + '">Add</button></div><div class="sugg hidden" id="' + P.x + 'S"></div>';
@@ -7872,7 +7889,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (isDc ? '<div class="fsec">Disposal' + (canEdit() ? '' : ' <span class="muted small">(recorded by a doctor)</span>') + '</div>' + (canEdit()
         ? '<div class="seg procs" id="erOut">' + DC_OUT_LIST.map(function (o) { return '<button type="button" data-act="er-out" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="muted small" style="margin:4px 0 0">Tap again to take it back. With no disposal he stays In Day Care.</p>'
         : '<p class="small" style="margin:0">' + (e.out ? h(CEC.label(CEC.OUTS, e.out)) : 'Still in Day Care.') + '</p>') : '') +
-      '<div id="erErr"></div></form></div><div class="sh-foot"><button class="btn pri" data-act="er-save">' + (opdM ? 'Save: give the Day Care No.' : 'Save') + '</button></div>';
+      (admB ? '<p class="muted small" style="margin:10px 0 0"><b>Save</b> keeps them on his ' + (e.opd ? 'OPD' : 'MR') + ' record. <b>Admit to Day Care</b> saves too, then gives him a Day Care No.: what you added now goes on his Day Care entry, and the reason is taken from it' + (dcOpenOf(e) ? ' (he is in Day Care already: added to that entry)' : '') + '.</p>' : '') +
+      '<div id="erErr"></div></form></div>' + (admB ? '<div class="sh-foot ertwo"><button class="btn pri" data-act="er-save">Save</button><button class="btn dcadm" data-act="er-admit">' + DC_ICON + ' Admit to Day Care</button></div>'
+        : '<div class="sh-foot"><button class="btn pri" data-act="er-save">' + (opdM ? 'Save: give the Day Care No.' : 'Save') + '</button></div>');
     el.classList.remove('hidden'); document.body.style.overflow = 'hidden'; overlayOpened();
     erSync();
   }
@@ -7935,7 +7954,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function closeEr() { S.er = null; $('sheet').classList.add('hidden'); $('sheet').innerHTML = ''; document.body.style.overflow = ''; overlayClosed(); }
   /* Saved in the background: the sheet closes at once. Only the added and removed items are sent, so nothing else of the patient can be overwritten. */
-  function saveEr() {
+  function dcTwo() { return !(window.__cecOldEr4 && !window.__cecNewEr4); }   // V4.4: the older automated tests keep one button
+  function saveEr(admit) {
     var E = S.er, sh = erShift(E.src), e = sh && sh.entries.filter(function (x) { return x.id === E.id; })[0];
     if (!e) { closeEr(); return toast('This patient is no longer in the list. Refresh the page.'); }
     var d = { add: {}, del: {} }, any = false;
@@ -7947,11 +7967,21 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (E.mode === 'dc' && E.out !== E.origOut) { d.out = E.out; any = true; }   // 24-11-2026 (V3.3): the Day Care disposal
     if (E.mode === 'opd' && any && !d.add.procs.length && !d.add.meds.length) any = false;
     var docCh = E.docP && (E.dx.join('|') !== E.origDx.join('|') || E.out2 !== E.origOut2);
+    if (admit) {                                           // V4.4 (item 17): Admit to Day Care
+      var addN = d.add.procs.length + d.add.meds.length, open0 = dcOpenOf(e);
+      if (!addN && open0) { toast(e.name + ' is in Day Care already (' + open0.mr + '). Add the procedures or medicines first.'); return; }
+      if (!addN) return dcWhyAsk(e, function (why) { if (S.er === E) saveEr(false); dcAdmitWhy(e, why); });   // Save (diagnosis, what was taken off), then admit
+    }
     closeEr();
     if (docCh) docOutSave(E, sh, e);                       // V4.3 (item 3)
     if (!any) return;
     d.newOpts = { proc: d.add.procs.filter(function (p) { return !isStdProc(p) && S.custom.proc.indexOf(p) < 0; }), med: d.add.meds.filter(function (m) { return CEC.MEDS.indexOf(m) < 0 && S.custom.med.indexOf(m) < 0; }) };
     if (E.mode === 'opd') return dcFromItems(e, d);
+    if (admit) {                                           // what was added goes on his Day Care entry; what was taken off comes off his record
+      dcFromItems(e, { add: d.add, del: { procs: [], meds: [] }, newOpts: d.newOpts });
+      if (!d.del.procs.length && !d.del.meds.length) return;
+      d = { add: { procs: [], meds: [] }, del: d.del, newOpts: { proc: [], med: [] } };
+    }
     var shown = Object.assign({}, e);
     ['procs', 'meds'].forEach(function (k) { shown[k] = (e[k] || []).filter(function (x) { return d.del[k].indexOf(x) < 0; }).concat(d.add[k].filter(function (x) { return (e[k] || []).indexOf(x) < 0; })); });
     putEntry(sh, shown); S.opt[e.id] = { sh: sh.id, e: shown };
@@ -7962,7 +7992,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (e.cat === 'DC') dcLocal(Object.assign({ shiftId: e.shiftId || sh.id }, saved));
       (d.newOpts.proc || []).forEach(function (x) { if (S.custom.proc.indexOf(x) < 0) S.custom.proc.push(x); });
       (d.newOpts.med || []).forEach(function (x) { if (S.custom.med.indexOf(x) < 0) S.custom.med.push(x); });
-      toast((e.cat === 'DC' ? (d.out ? 'Day Care disposal saved: ' : 'Day Care saved: ') : 'ER procedures & medications saved: ') + saved.name); erPaint(); if (S.view === 'dcadm') render();
+      toast((e.cat === 'DC' ? (d.out ? 'Day Care disposal saved: ' : 'Day Care saved: ') : E.opdV ? 'Procedures & medications saved: ' : 'ER procedures & medications saved: ') + saved.name); erPaint(); if (S.view === 'dcadm') render();
     }, function (x) {
       S.pending--; delete S.erBusy[e.id]; delete S.opt[e.id]; putEntry(sh, e); erPaint();
       modal('Not saved', '<p>The procedures / medications of <b>' + h(e.name) + '</b> were <b>not saved</b>: ' + h(errText(x)) + '</p><p class="small">Open the patient and save again.</p>', [{ label: 'OK', cls: 'pri', value: true }]);
@@ -7988,6 +8018,31 @@ if (typeof module !== 'undefined') module.exports = CEC;
     }, function (x) {
       S.pending--; delete S.erBusy[e.id]; erPaint();
       modal('Not saved', '<p>No Day Care No. was given to <b>' + h(e.name) + '</b> and the procedures / medicines were <b>not saved</b>: ' + h(errText(x)) + '</p><p class="small">Open the patient and save again.</p>', [{ label: 'OK', cls: 'pri', value: true }]);
+    });
+  }
+  /* V4.4 (item 17): Admit to Day Care with nothing added: the reason is asked (the usual reasons to tick, or written) */
+  function dcWhyAsk(e, done) {
+    modal('Admit to Day Care: the reason', '<p class="small" style="margin:0 0 8px"><b>' + h(e.name) + '</b> &middot; ' + mrTagH(e) + '. Nothing was added, so tick the reason (or write it).</p>' +
+      '<div class="dwlist">' + DC_WHY.map(function (w, i) { return '<label><input type="checkbox" id="dw_' + i + '"><span>' + h(w) + '</span></label>'; }).join('') + '</div>' +
+      '<label class="lb" for="dwTxt">Other reason</label><input class="in" id="dwTxt" autocomplete="off" autocapitalize="characters">',
+      [{ label: 'Back', value: null }, { label: 'Admit to Day Care', cls: 'pri', value: 'form' }]).then(function (v) {
+      if (!v) return;
+      var why = DC_WHY.filter(function (w, i) { return v['dw_' + i]; }).concat(String(v.dwTxt || '').trim() ? [String(v.dwTxt).trim()] : []).join('; ').toUpperCase();
+      if (!why) { toast('Tick or write the reason for the Day Care admission.'); return dcWhyAsk(e, done); }
+      done(why);
+    });
+  }
+  function dcAdmitWhy(e, why) {
+    var cid = 'dcw-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    S.erBusy = S.erBusy || {}; S.erBusy[e.id] = 1; S.pending++; erPaint();
+    toast('Giving the Day Care No.…');
+    apiRetry('apiDcAdmit', JSON.stringify({ id: e.id, why: why, clientId: cid })).then(function (saved) {
+      S.pending--; delete S.erBusy[e.id];
+      if (!S.dcOpen) S.dcOpen = { id: 'dco', entries: [] };
+      dcLocal(saved); erPaint(); dcPop(saved);
+    }, function (x) {
+      S.pending--; delete S.erBusy[e.id]; erPaint();
+      modal('Not admitted', '<p><b>' + h(e.name) + '</b> was <b>not admitted</b> to Day Care: ' + h(errText(x)) + '</p><p class="small">Open the patient and try again.</p>', [{ label: 'OK', cls: 'pri', value: true }]);
     });
   }
   /* the "Admit to Day Care" icon: the Day Care page with his number already found */
@@ -10624,7 +10679,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function todayCardHtml(compact) {
     var btns = '<button class="btn' + (compact ? ' sm' : '') + '" data-act="rg-go" data-v="pv">' + ICON.eye + ' Preview</button><button class="btn' + (compact ? ' sm' : '') + ' pri" data-act="rg-go" data-v="dl">' + ICON.dl + ' Download</button>' +
       '<button class="btn' + (compact ? ' sm' : '') + '" data-act="rg-go" data-v="print">' + ICON.print + ' Print</button>';
-    if (compact) return '<section class="card tlist"><div class="ct">Registers</div><p class="muted small" style="margin:0 0 8px">Choose the period (this shift, today, a date or dates) and what to put in, then the file is made.</p><div class="sbtns">' + btns + '</div>' + rgOutHtml() + '</section>' +
+    if (compact) return '<section class="card tlist"><div class="ct">Registers</div><p class="muted small" style="margin:0 0 8px">Choose a date or dates and the registers, then the files are made.</p><div class="sbtns">' + btns + '</div>' + rgOutHtml() + '</section>' +
       (canEnter() || isEchoId() ? '<div class="tlbar"><span><b>Down-time forms</b><small class="muted">Blank forms for when the census is down; enter them back here</small></span><button class="btn sm" data-act="go" data-v="dt">Open</button></div>' : '');
     return '<section class="card tlist"><div class="ct">Registration Record Room</div><p class="muted small" style="margin:0 0 8px">The registers of this shift, today, a date or dates: MR Nos. or OPD Nos. in serial order, MR Nos. by kind (in boxes), or everyone by time. ' +
       'S.No., MR No., name, age/sex, ticks for BP, ECG and Blood Sugar, and the outcome. Day Care Nos. in their own register.</p><div class="sbtns">' + btns + '</div>' + rgOutHtml() + '</section>';
@@ -10662,6 +10717,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function rgDay(d, n) { return new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
   function rgSpan(q, from, to) {
     var D = currentCensus(), dow = new Date(D + 'T12:00:00Z').getUTCDay();
+    if (q === 'date') return { from: from || D, to: from || D };   // V4.4 (item 16): One date
     if (q === 'yday') return { from: rgDay(D, -1), to: rgDay(D, -1) };
     if (q === 'night') return { from: rgDay(D, -1), to: rgDay(D, -1) };
     if (q === 'week') return { from: rgDay(D, -((dow + 6) % 7)), to: D };
@@ -10669,19 +10725,45 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (q === 'dates') return { from: from || D, to: to || from || D };
     return { from: D, to: D };
   }
-  function rgSpanTxt(q) {
-    var sp = rgSpan(q, ($('rgFrom') || {}).value, ($('rgTo') || {}).value);
+  function rgSpanTxt(q, sp) {                              // V4.4 (item 16): sp = the dates chosen (the popup may be closed already)
+    sp = sp || rgSpan(q, ($('rgFrom') || {}).value, ($('rgTo') || {}).value);
     return (q === 'night' ? 'Evening and Night shifts of ' : '') + (sp.from === sp.to ? CEC.weekday(sp.from) + ' ' + CEC.dmy(sp.from) : CEC.dmy(sp.from) + ' to ' + CEC.dmy(sp.to));
   }
   function rgQuick(q) {
     S.rgQ = q; var hq = $('rgQ'); if (hq) hq.value = q;
     Array.prototype.forEach.call(document.querySelectorAll('#modal .rgq button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === q); });
-    var dd = $('rgDates'); if (dd) dd.classList.toggle('hidden', q !== 'dates');
+    var dd = $('rgDates'); if (dd) dd.classList.toggle('hidden', q !== 'dates' && q !== 'date');
+    var tw = $('rgToW'); if (tw) tw.classList.toggle('hidden', q !== 'dates');
     ['M', 'E', 'N'].forEach(function (c) { var x = $('rgSh_' + c); if (x) x.checked = q === 'night' ? c !== 'M' : true; });
     var t = $('rgSpanTxt'); if (t) t.textContent = rgSpanTxt(q);
   }
+  function rgOld4() { return !!window.__cecOldRegs4 && !window.__cecNewRegs4; }   // the V4.0 - V4.3 quick periods, for the older automated tests
+  /* V4.4 (item 16), his words: "Either single date or range": One date (opens on today) or From - to; the shifts ticked; the registers ticked.
+     The "Other lists" link is gone ("Just show register as it is. Please do not complicate."). */
+  function regGo4(mode) {
+    var L = store_('cec_rg') || {}, today = currentCensus(), q = 'date', regs = Array.isArray(L.regs) && L.regs.length ? L.regs : ['mr'];
+    var lab = mode === 'dl' ? 'Download' : mode === 'print' ? 'Print' : 'Preview';
+    var body = '<input type="hidden" id="rgQ" value="date"><label class="lbl">Period</label><div class="seg rgq rgq2">' + [['date', 'One date'], ['dates', 'From \u2013 to']].map(function (x) {
+        return '<button type="button" data-act="rgq" data-v="' + x[0] + '" class="' + (q === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div id="rgDates" class="dtbar"><input class="in" type="date" id="rgFrom" max="' + today + '" value="' + today + '" aria-label="Date"><span id="rgToW" class="hidden"> to <input class="in" type="date" id="rgTo" max="' + today + '" value="' + today + '" aria-label="To"></span></div>' +
+      '<p class="muted small" id="rgSpanTxt" style="margin:4px 0 0"></p>' +
+      '<label class="lbl">Shifts</label><div class="rglist rgrow">' + CEC.SHIFTS.map(function (x) { return '<label><input type="checkbox" id="rgSh_' + x.c + '" checked> ' + h(x.l) + '</label>'; }).join('') + '</div>' +
+      '<label class="lbl">Registers</label><div class="rglist rgregs">' + RG_LIST.map(function (x) { return '<label><input type="checkbox" id="rgR_' + x[0] + '"' + (regs.indexOf(x[0]) >= 0 ? ' checked' : '') + '> ' + h(x[1]) + '</label>'; }).join('') + '</div>' +
+      '<p class="muted small" style="margin:6px 0 0">Each register is its own file, as the paper register: each shift on its own pages with its summary.</p>';
+    var rp = modal('Registers: ' + lab.toLowerCase(), body, [{ label: 'Cancel', value: null }, { label: lab, cls: 'pri', value: 'form' }]);
+    S.rgQ = 'date'; var t0 = $('rgSpanTxt'); if (t0) t0.textContent = rgSpanTxt('date');
+    rp.then(function (v) {
+      if (!v) return;
+      var qq = v.rgQ === 'dates' ? 'dates' : 'date';
+      if (!v.rgFrom || (qq === 'dates' && !v.rgTo)) return toast('Choose the date' + (qq === 'dates' ? 's' : '') + '.');
+      var sp = rgSpan(qq, v.rgFrom, v.rgTo), shs = ['M', 'E', 'N'].filter(function (c) { return v['rgSh_' + c]; }), rg = RG_LIST.map(function (x) { return x[0]; }).filter(function (k) { return v['rgR_' + k]; });
+      store_('cec_rg', { regs: rg });
+      rgRun(mode, qq, sp, shs, rg);
+    });
+  }
   function regGo(mode) {
     if (window.__cecOldRegs && !window.__cecNewRegs) return regGoOld(mode);
+    if (!rgOld4()) return regGo4(mode);
     var L = store_('cec_rg') || {}, today = currentCensus(), q = S.rgQ || 'today', regs = Array.isArray(L.regs) && L.regs.length ? L.regs : ['mr'];
     var lab = mode === 'dl' ? 'Download' : mode === 'print' ? 'Print' : 'Preview';
     var body = '<input type="hidden" id="rgQ" value="' + q + '"><label class="lbl">Period</label><div class="seg rgq">' + [['today', 'Today'], ['yday', 'Yesterday'], ['night', 'Last night'], ['week', 'This week'], ['month', 'This month'], ['dates', 'Dates']].map(function (x) {
@@ -10698,35 +10780,40 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (!v) return;
       var qq = v.rgQ || 'today', sp = rgSpan(qq, v.rgFrom, v.rgTo), shs = ['M', 'E', 'N'].filter(function (c) { return v['rgSh_' + c]; }), rg = RG_LIST.map(function (x) { return x[0]; }).filter(function (k) { return v['rgR_' + k]; });
       S.rgQ = qq; store_('cec_rg', { regs: rg, from: v.rgFrom, to: v.rgTo });
-      if (!shs.length) return toast('Tick at least one shift.');
-      if (!rg.length) return toast('Tick at least one register.');
-      if (sp.from > sp.to) return toast('The first date is after the second. Change them.');
-      if (sp.to > today) return toast('That date has not come yet.');
-      if ((Date.parse(sp.to) - Date.parse(sp.from)) / 86400000 > 92) return toast('At most 93 days at a time.');
-      if (isOff()) return toast('The registers need internet.');
-      if (S.tlBusy) return;
-      S.tlBusy = true; toast('Preparing the registers…');
-      api('apiTodayList', JSON.stringify({ scope: 'range', from: sp.from, to: sp.to })).then(function (r) {
-        S.tlBusy = false;
-        var shifts = (r.shifts || []).filter(function (s) { return shs.indexOf(s.shift) >= 0; }), specs = [], none = [];
-        rg.forEach(function (k) { var s1 = CEC.regSpec(shifts, k, { clin: canClin(), now: r.now }); if (s1.n) specs.push(s1); else none.push(RG_LIST.filter(function (x) { return x[0] === k; })[0][1]); });
-        if (!specs.length) return toast('No patients for this choice.');
-        if (none.length) toast('No patients: ' + none.join(', ') + '.');
-        var per = (qq === 'night' ? 'Last_night_' : '') + (sp.from === sp.to ? CEC.dmy(sp.from) : CEC.dmy(sp.from) + '_to_' + CEC.dmy(sp.to)), name = 'CEC_Registers_' + per + '.pdf';
-        var what = specs.length === 1 ? DT_LBL[specs[0].reg] || 'register' : specs.length + ' registers';
-        var all = [], one = function (i) { if (i >= specs.length) return Promise.resolve(); return regPhotosInto(specs[i]).then(function (x) { all.push(x); return one(i + 1); }); };
-        one(0).then(function () {
-          /* V4.3 (item 12, his words 17:20: "They should always generate as three separate pdfs same for echo or ett. And then a badge should
-             have in a way preview download or print"): two registers or more → one file each, a badge with Preview / Download / Print */
-          if (all.length > 1 && !window.__cecOneRegFile) { S.rgOut = { all: all, per: per, title: rgSpanTxt(qq) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : ''), at: Date.now() }; render(); setTimeout(function () { var x = $('rgOut'); if (x) x.scrollIntoView({ block: 'center' }); }, 60); toast(all.length + ' registers ready: one file each.'); return; }
-          var pr = function () { printDoc('regsPdf', [all.map(CEC.regLite), false], what); };
-          var dl = function () { dlSides('regsPdf', [all, true], name, function () { offerFile(name, CEC.regsPdf(all, false), 'application/pdf', false); }); };
-          if (mode === 'dl') return dl();
-          if (mode === 'print') return pr();
-          previewDoc('regsPdf', [all, false], 'Registers: ' + rgSpanTxt(qq) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : ''), pr, dl);
-        });
-      }, function (e) { S.tlBusy = false; toast(errText(e)); });
+      rgRun(mode, qq, sp, shs, rg);
     });
+  }
+  /* the registers asked for: checked, read from the census, then the files (one each, or one file); sp = the dates chosen */
+  function rgRun(mode, qq, sp, shs, rg) {
+    var today = currentCensus();
+    if (!shs.length) return toast('Tick at least one shift.');
+    if (!rg.length) return toast('Tick at least one register.');
+    if (sp.from > sp.to) return toast('The first date is after the second. Change them.');
+    if (sp.to > today) return toast('That date has not come yet.');
+    if ((Date.parse(sp.to) - Date.parse(sp.from)) / 86400000 > 92) return toast('At most 93 days at a time.');
+    if (isOff()) return toast('The registers need internet.');
+    if (S.tlBusy) return;
+    S.tlBusy = true; toast('Preparing the registers…');
+    api('apiTodayList', JSON.stringify({ scope: 'range', from: sp.from, to: sp.to })).then(function (r) {
+      S.tlBusy = false;
+      var shifts = (r.shifts || []).filter(function (s) { return shs.indexOf(s.shift) >= 0; }), specs = [], none = [];
+      rg.forEach(function (k) { var s1 = CEC.regSpec(shifts, k, { clin: canClin(), now: r.now }); if (s1.n) specs.push(s1); else none.push(RG_LIST.filter(function (x) { return x[0] === k; })[0][1]); });
+      if (!specs.length) return toast('No patients for this choice.');
+      if (none.length) toast('No patients: ' + none.join(', ') + '.');
+      var per = (qq === 'night' ? 'Last_night_' : '') + (sp.from === sp.to ? CEC.dmy(sp.from) : CEC.dmy(sp.from) + '_to_' + CEC.dmy(sp.to)), name = 'CEC_Registers_' + per + '.pdf';
+      var what = specs.length === 1 ? DT_LBL[specs[0].reg] || 'register' : specs.length + ' registers';
+      var all = [], one = function (i) { if (i >= specs.length) return Promise.resolve(); return regPhotosInto(specs[i]).then(function (x) { all.push(x); return one(i + 1); }); };
+      one(0).then(function () {
+        /* V4.3 (item 12, his words 17:20: "They should always generate as three separate pdfs same for echo or ett. And then a badge should
+           have in a way preview download or print"): two registers or more → one file each, a badge with Preview / Download / Print */
+        if (all.length > 1 && !window.__cecOneRegFile) { S.rgOut = { all: all, per: per, title: rgSpanTxt(qq, sp) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : ''), at: Date.now() }; render(); setTimeout(function () { var x = $('rgOut'); if (x) x.scrollIntoView({ block: 'center' }); }, 60); toast(all.length + ' registers ready: one file each.'); return; }
+        var pr = function () { printDoc('regsPdf', [all.map(CEC.regLite), false], what); };
+        var dl = function () { dlSides('regsPdf', [all, true], name, function () { offerFile(name, CEC.regsPdf(all, false), 'application/pdf', false); }); };
+        if (mode === 'dl') return dl();
+        if (mode === 'print') return pr();
+        previewDoc('regsPdf', [all, false], 'Registers: ' + rgSpanTxt(qq, sp) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : ''), pr, dl);
+      });
+    }, function (e) { S.tlBusy = false; toast(errText(e)); });
   }
   function regGoOld(mode) {                           // 19-11-2026 (V2.7): the period and what to put in, then the file
     var L = store_('cec_dl') || {}, today = currentCensus(), span = L.span || 'shift', what = L.what || 'mr', ks = Array.isArray(L.kinds) ? L.kinds : CEC.DL_KINDS.map(function (x) { return x.k; });
@@ -15203,6 +15290,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'er-add': { var ak = el.getAttribute('data-k'), AP = erPart(ak); if (AP && !suggExact(AP.x)) erAdd(ak); break; }
       case 'sug-pick': suggPick(id, v); break;
       case 'er-save': saveEr(); break;
+      case 'er-admit': saveEr(true); break;               // V4.4 (item 17)
       case 'er-close': closeEr(); break;
       case 'q-ecg': openQueue('ecgq'); break;
       case 'q-rbs': openQueue('rbsq'); break;
@@ -16031,7 +16119,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var on = t.checked;
       api('apiPettyHold', on).then(function (q) { S.pq = q; toast(on ? 'Petty OPD on hold.' : 'Petty OPD resumed.'); render(); }, function (x) { t.checked = !on; toast(errText(x)); });
     }
-    else if (t.id === 'rgFrom' || t.id === 'rgTo') { var rtx = $('rgSpanTxt'); if (rtx) rtx.textContent = rgSpanTxt('dates'); }   // V4.0 (item 15)
+    else if (t.id === 'rgFrom' || t.id === 'rgTo') { var rtx = $('rgSpanTxt'); if (rtx) rtx.textContent = rgSpanTxt(($('rgQ') || {}).value || 'dates'); }   // V4.0 (item 15); V4.4: one date or from - to
     else if (t.id === 'acsDate') { if (t.value) { acctPick().date = t.value; render(); } }   // V4.0 (item 14)
     else if (t.id === 'bdRef') { var rc = $('bdCnic'), rn = $('naCnic'); if (rc) { rc.disabled = t.checked; if (t.checked) { rc.value = ''; rc.placeholder = 'NOT AVAILABLE'; } else rc.placeholder = ''; } if (rn) { rn.checked = false; rn.disabled = t.checked; } }   // V4.0: no CNIC: referred
     else if (t.id === 'bdSet' && S.form) { S.form.bset = !!t.checked; boardPaint(); if (t.checked) { var bi = $(S.form.opd ? 'bdOpdN' : 'bdMrN') || $('bdMrN'); if (bi) bi.focus(); } }   // V4.0: the number board's Set
