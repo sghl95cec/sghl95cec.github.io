@@ -5073,7 +5073,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var IDLE_MS = 4 * 3600000;
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.6 (29-11-2026 00:59)';
+  var APP_VER = 'CEC V4.6.1 (29-11-2026 02:10)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5334,6 +5334,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
+    S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
+    if (st.tiledef && Array.isArray(st.tiledef.t) && v46() && S.me && S.tdSent !== st.tiledef.g + st.tiledef.v) {   // V4.6.1: his group's Home tiles, once; then his own
+      var tdv = {}; tdv[st.tiledef.g] = st.tiledef.v; S.tdSent = st.tiledef.g + st.tiledef.v;
+      S.me.tiles = st.tiledef.t.slice(); S.tLoc = { k: S.me.tiles, at: Date.now() };
+      api('apiSaveTiles', JSON.stringify({ t: st.tiledef.t, dv: tdv })).then(null, function () { S.tdSent = null; });
+      setTimeout(function () { toast('Your Home tiles were arranged by the admin. Tap + on Home to change them.'); }, 1500);
+    }
     S.alertN = st.alertN || 0;                            // V4.3 (item 11): the admin's alerts not seen
     S.fu = st.fu || []; S.cnicMiss = st.cnicMiss || 0; setTimeout(fuTick, 1200);   // 24-11-2026 (V3.3): reminders for this person
     S.att = st.att || null; S.rem = st.rem || null; S.notifOn = !!st.notifOn; S.resets = st.resets || null; setTimeout(function () { gateCheck(); attTick(false); if (S.notePage) { var np = S.notePage; S.notePage = null; notePage(np); } }, 300);
@@ -6519,6 +6526,38 @@ if (typeof module !== 'undefined') module.exports = CEC;
         return '<div class="ftrow"><div class="fttx"><b>' + h(f[1]) + '</b><span>' + h(f[2]) + '</span></div><div class="seg ftseg"><button type="button" data-act="feat-set" data-v="' + f[0] + '" data-on="1" class="' + (on ? 'on' : '') + '">On</button><button type="button" data-act="feat-set" data-v="' + f[0] + '" data-on="0" class="' + (on ? '' : 'on off') + '">Off</button></div></div>';
       }).join('') + '</div>';
   }
+
+  /* ---------- V4.6.1 (his words 29-11-2026 02:07): Admin > Home tiles for each group: Staff, Doctor, Student. The order they open with; each person gets it
+     once at the next opening (also people who arranged their own); after that they arrange their own. Sending again (Save) gives it once more. ---------- */
+  var TD_G = [['staff', 'Staff', 's', 'Nursing staff'], ['doctor', 'Doctor', 'd', 'Doctors'], ['student', 'Student', 't', 'Students']];
+  function tdAvail(L) {                                    // the tiles a group can have (from the Features list), as tiles
+    var keys = [];
+    FEATS.forEach(function (f) { if (f[3].indexOf(L) >= 0 && (ptsOn() ? ['dash', 'opdp', 'erp'].indexOf(f[0]) < 0 : f[0] !== 'pts')) f[4].forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+    keys = keys.map(function (k) { return k === 'slipgen' && !S.eslips ? 'reg' : k === 'reg' && S.eslips ? 'slipgen' : k; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
+    return keys.concat(['about']);
+  }
+  function tdStd(g) { var b = g === 'doctor' ? TILE_STD_DOC : TILE_STD; return b.map(function (k) { return ptsOn() && (k === 'opdp' || k === 'erp' || k === 'dash') ? 'pts' : k === 'slipgen' && !S.eslips ? 'reg' : k === 'reg' && S.eslips ? 'slipgen' : k; }).filter(function (k, i, a) { return a.indexOf(k) === i; }); }
+  function tdHtml() {
+    var g = S.tdG, G = TD_G.filter(function (x) { return x[0] === g; })[0], D = S.tiledefs || {};
+    if (!G) return '<p class="muted small" style="margin:0 0 10px">Choose the Home tiles, in order, for each group. When you save, everyone in that group gets them <b>once</b>, the next time they open the census (also people who arranged their own); after that they arrange their own with +. Save again later to send a new order once more.</p>' +
+      '<div class="admgrid">' + TD_G.map(function (x) { var d = D[x[0]]; return '<button type="button" class="admt" data-act="td-g" data-v="' + x[0] + '"><span class="admtx"><b>' + h(x[1]) + '</b><span>' + (d && d.t ? d.t.length + ' tiles, sent ' + h(CEC.dmy(String(d.at || '').slice(0, 10))) + ' ' + h(CEC.hm(d.at)) : 'Not set: the standard tiles') + '</span></span></button>'; }).join('') + '</div>';
+    var cat = {}; tileCat().forEach(function (t) { cat[t.k] = t; });
+    if (!S.tdList || S.tdList.g !== g) S.tdList = { g: g, k: ((D[g] && D[g].t) || tdStd(g)).filter(function (k) { return cat[k]; }) };
+    var L = S.tdList.k, av = tdAvail(G[2]).filter(function (k) { return cat[k] && L.indexOf(k) < 0; });
+    return '<button type="button" class="btn sm" data-act="td-g" data-v="" style="margin-bottom:10px">&lsaquo; Home tiles for each group</button><div class="ct">' + h(G[3]) + ': Home tiles, in order</div>' +
+      '<p class="muted small" style="margin:0 0 8px">The arrows move a tile; &times; takes it off. Then <b>Save and send</b>: each ' + h(G[3].toLowerCase().replace(/s$/, '')) + ' gets this once, at the next opening.</p>' +
+      '<div class="stiles tarrange tdlist">' + L.map(function (k, i) { var t = cat[k];
+        return '<div class="stile tcard" data-tile="' + k + '">' + tileFace(t) + '<div class="tctl"><button class="tbtn" data-act="td-mv" data-v="' + k + '" data-d="-1"' + (i ? '' : ' disabled') + ' aria-label="Earlier">&larr;</button>' +
+          '<button class="tbtn" data-act="td-mv" data-v="' + k + '" data-d="1"' + (i < L.length - 1 ? '' : ' disabled') + ' aria-label="Later">&rarr;</button></div><button class="tx" data-act="td-del" data-v="' + k + '" aria-label="Take off">&times;</button></div>'; }).join('') + '</div>' +
+      (L.length ? '' : '<p class="muted small center">No tiles: add some below.</p>') +
+      (av.length ? '<div class="lb" style="margin-top:12px">Add a tile</div><div class="stiles tadd2">' + av.map(function (k) { return '<button class="stile tcand" data-act="td-add" data-v="' + k + '" data-tile="' + k + '">' + tileFace(cat[k]) + '<span class="tadded">+ Add</span></button>'; }).join('') + '</div>' : '') +
+      '<div class="sbtns" style="margin-top:14px"><button class="btn" data-act="td-std">Standard tiles</button>' + (D[g] && D[g].t ? '<button class="btn" data-act="td-clear">Stop sending</button>' : '') + '<button class="btn pri" data-act="td-save">Save and send</button></div>';
+  }
+  function tdSave(clear) {
+    var g = S.tdG, L = S.tdList && S.tdList.g === g ? S.tdList.k : null, G = TD_G.filter(function (x) { return x[0] === g; })[0];
+    if (!G) return;
+    api('apiSetTileDef', JSON.stringify({ group: g, tiles: clear ? null : L })).then(function (r) { S.tiledefs = r; S.tdList = null; toast(clear ? G[3] + ': no Home tiles sent any more (each keeps what he has).' : G[3] + ': saved. Each gets these Home tiles once, at the next opening.'); render(); }, function (e) { toast('Not saved: ' + errText(e)); });
+  }
   function featSet(key, on) {
     var g = S.featG, f = FEATS.filter(function (x) { return x[0] === key; })[0]; if (!g || !f) return;
     var prev = S.feat, cur = JSON.parse(JSON.stringify(S.feat || {})); cur[g] = (cur[g] || []).filter(function (x) { return x !== key; }); if (!on) cur[g].push(key);
@@ -6528,6 +6567,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var ADM_I = {
     feat: '<rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="3"/>',   // V4.5 (item 24): a switch
+    tiledef: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',   // V4.6.1
     busy: '<path d="M3 12h4l2-5 3 10 2-5h7"></path>',          // V4.1: a heartbeat line
     staff: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M20 18l2 2"/>',   // V4.3: Staff activity
     me: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', dev: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
@@ -6707,6 +6747,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       ['PEOPLE', 'users', 'Users', 'Rights, extend 3 months, reset password'],
       ['PEOPLE', 'titles', 'Titles', 'HOD, Admin RMO, Head Nurse, Echo aide'],
       ['PEOPLE', 'demo', 'Demonstration IDs', 'Practice IDs for teaching'],
+      ['THE CENSUS', 'tiledef', 'Home tiles for each group', (function () { var d = S.tiledefs || {}, n = ['staff', 'doctor', 'student'].filter(function (g) { return d[g] && d[g].t; }).length; return n ? n + ' of 3 set: each person gets it once' : 'Staff, Doctor, Student: the tile order they open with'; })(), v46()],   // V4.6.1
       ['THE CENSUS', 'feat', 'Features', (function () { var n = featOffN('staff') + featOffN('doctor') + featOffN('student'); return n ? n + ' switched off (launch in phases)' : 'Staff, Doctor, Student: what each group sees'; })(), v45()],   // V4.5 (item 24)
       ['THE CENSUS', 'eslips', 'Electronic slips', S.eslips ? 'On' : 'Off'],
       ['THE CENSUS', 'busy', 'Busy screen', busyCfg().on ? 'On, after ' + (busyCfg().ms / 1000) + ' s' : 'Off'],
@@ -6751,6 +6792,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (k === 'eslips') return eslipsCardHtml();
     if (k === 'busy') return busyCardHtml();
     if (k === 'feat') return '<section class="card">' + featHtml() + '</section>';   // V4.5 (item 24)
+    if (k === 'tiledef') return '<section class="card">' + tdHtml() + '</section>';   // V4.6.1
     if (k === 'notif') return notifCardHtml();
     if (k === 'att') return attOnlyHtml();
     if (k === 'reset') return resetCardHtml();
@@ -15710,6 +15752,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'pk-one': { var pf = S.pk && S.pk.files[+v]; if (pf) shareGo([pf], pf.name); break; }   // V4.5.1: one file on its own
       case 'pk-reload': S.pk = null; render(); break;
       case 'feat-g': S.featG = v || null; render(); window.scrollTo(0, 0); break;   // V4.5 (item 24)
+      case 'td-g': S.tdG = v || null; S.tdList = null; render(); window.scrollTo(0, 0); break;   // V4.6.1
+      case 'td-mv': { var tl = S.tdList.k, ti = tl.indexOf(v), tj = ti + (+el.getAttribute('data-d')); if (ti >= 0 && tj >= 0 && tj < tl.length) { tl.splice(ti, 1); tl.splice(tj, 0, v); } render(); break; }
+      case 'td-del': S.tdList.k = S.tdList.k.filter(function (k) { return k !== v; }); render(); break;
+      case 'td-add': if (S.tdList.k.indexOf(v) < 0) S.tdList.k.push(v); render(); break;
+      case 'td-std': S.tdList = { g: S.tdG, k: tdStd(S.tdG) }; render(); break;
+      case 'td-save': tdSave(false); break;
+      case 'td-clear': confirmBox('Stop sending?', 'Nobody\'s tiles change: each keeps what he has now.', 'Stop sending').then(function (ok) { if (ok) tdSave(true); }); break;
       case 'feat-set': featSet(v, el.getAttribute('data-on') === '1'); break;
       case 'bz-anim': S.bzPick = +v; busyTry(); setTimeout(function () { S.bzPick = null; }, busyCfg().ms + 2600); break;   // V4.5 (item 20): try one animation
       case 'wfa-changed': {
