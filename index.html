@@ -1494,6 +1494,9 @@ button.pkhome.pkdone1 svg{width:16px;height:16px;color:var(--g7)}
 .vnote.out{opacity:0;transform:translate(-50%,-8px);transition:opacity .35s,transform .35s}
 @media (prefers-reduced-motion:no-preference){.vnote{animation:vnin .4s ease-out both}}
 @keyframes vnin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+.pkall{border-width:2px;margin-top:10px}
+.pkall .pkn{background:var(--g7)}
+.pkday .in{flex:1}
 
 </style>
 <script>
@@ -2921,6 +2924,22 @@ var CEC = (function () {
      at the top right. Name, MR, date, age/sex and the vitals are written on its lines. One slip fills the left half of an A4 sheet laid
      sideways (the size of A5): turn the sheet round and print again for the next patient. Coordinates are points from the top left. */
   var SLIP_W = 420.945, SLIP_H = 595.28, SLIP_L = 34.016, SLIP_R = 386.929;
+  /* V4.6.2 (item 38, his words 29/30-11-2026: "I just want this box gone", "Monogram is very small. Utilize the extra space", "Merge the MR/OPD"):
+     every slip: no number box (the token is not printed), the logo the height of the heading, the heading across the space beside it (the
+     department the main line), one line MR/OPD with the register printed before the number (OPD 0345 / MR 700345), no Working Diagnosis box.
+     Older tests: window.__cecOld7 keeps the slips of V4.6.1. */
+  function slip7() { return !(typeof window !== 'undefined' && window.__cecOld7 && !window.__cecNew7); }
+  function slipNo7(e) { var m = String(e.mr == null ? '' : e.mr).trim(); if (!m) return ''; m = UP(m); return /^(OPD|MR)\b/.test(m) ? m : (e.opd ? 'OPD ' : 'MR ') + m; }
+  /* the heading: logo at (L, top), lh tall; two lines centred in the space beside it; z: the size of the department line */
+  function slipHead7(ops, T, L, R, top, lh, y1, y2, z, sw) {
+    var P = PDFGen, lw = lh * 27 / 33.15, hl = L + lw + lh * 0.2, hc = (hl + R) / 2, w = R - hl - 2;
+    ops.push({ k: 'img', x: L, y: top, w: lw, h: lh });
+    var h1 = 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD', h2 = 'Cardiac Emergency Centre (C.E.C)';
+    var s1 = z * 0.746, s2 = z;
+    while (s1 > 5 && P.width(h1, 'B', s1) > w) s1 -= 0.25;
+    while (s2 > 6 && P.width(h2, 'B', s2) > w) s2 -= 0.25;
+    T(hc, y1, h1, 'B', s1, sw * 0.8, 'c'); T(hc, y2, h2, 'B', s2, sw, 'c');
+  }
   function slipVitals(e) {
     var p = [];
     if (e.bp) p.push('BP: ' + e.bp);
@@ -2944,7 +2963,11 @@ var CEC = (function () {
     }
     function Ln(x1, x2, y, lw) { ops.push({ k: 'l', x1: x1, x2: x2, y: y, lw: lw }); }
     function fitSize(s, f, size, maxW, min) { while (size > min && P.width(s, f, size) > maxW) size -= 0.25; return size; }
-    var kind = String(e.tok || '').split(' ')[0] === 'ER' ? 'ER' : 'OPD', num = String(e.tok || '').split(' ')[1] || '';
+    var kind = String(e.tok || '').split(' ')[0] === 'ER' ? 'ER' : 'OPD', num = String(e.tok || '').split(' ')[1] || '', n7 = slip7();
+    if (n7) {                                         // V4.6.2 (item 38): no box; the logo and the heading fill the top
+      slipHead7(ops, T, L, R, 12, 38, 28.5, 47, 15.2, 0.45);
+      Ln(L, R, 55, 0.9);
+    } else {
     /* number box, top right beside the heading */
     var bw = 58, bh = 40, bx = R - bw, by = 10;
     ops.push({ k: 'rr', x: bx, y: by, w: bw, h: bh, r: 6, lw: 2 });
@@ -2957,22 +2980,24 @@ var CEC = (function () {
     T(hc, 28, h1, 'B', fitSize(h1, 'B', 10.6, hw, 8), 0.45, 'c');
     T(hc, 42, h2, 'B', 10, 0.4, 'c');
     Ln(L, R, 55, 0.9);
+    }
     /* patient lines */
-    var op = !!e.opd, lx = X(op ? 76 : 70), vx = X(op ? 79 : 73), mid = X(257.953), rx = X(269.291), rl = X(310), rv = X(312);   // OPD day: OPD No. (12-11-2026)
-    T(L, 71, op ? 'OPD No.:' : 'MR No.:', 'HB', 9, 0.3); Ln(lx, mid, 72.3, 0.4);
+    var op = !!e.opd || n7, lx = X(op ? 78 : 70), vx = X(op ? 81 : 73), mid = X(257.953), rx = X(269.291), rl = X(310), rv = X(312);   // OPD day: OPD No. (12-11-2026); V4.6.2: MR/OPD
+    if (!n7) lx = X(e.opd ? 76 : 70), vx = X(e.opd ? 79 : 73);
+    T(L, 71, n7 ? 'MR/OPD:' : e.opd ? 'OPD No.:' : 'MR No.:', 'HB', 9, 0.3); Ln(lx, mid, 72.3, 0.4);
     var dl = X(295);                                  // the date line starts right after "Date:", so the registration time fits next to the date (11-11-2026)
     T(rx, 71, 'Date:', 'HB', 9, 0.3); Ln(dl, R, 72.3, 0.4);
     T(L, 88, 'Name:', 'HB', 9, 0.3); Ln(lx, mid, 89.3, 0.4);
     T(rx, 88, 'Age/Sex:', 'HB', 9, 0.3); Ln(rl, R, 89.3, 0.4);
     Ln(L, R, 95.5, 0.5);
     T(L, 112, 'Vitals:', 'HB', 9, 0.3); Ln(lx, R, 113.3, 0.4);
-    ops.push({ k: 'r', x: L, y: 119, w: R - L, h: SLIP_TOP - 119, lw: 0.9 });
-    T(X(41.102), 132, 'Working Diagnosis:', 'HB', 9, 0.3);
+    if (n7) Ln(L, R, 120, 0.9);                       // V4.6.2: no Working Diagnosis box; the rest of the sheet is for the doctor's notes
+    else { ops.push({ k: 'r', x: L, y: 119, w: R - L, h: SLIP_TOP - 119, lw: 0.9 }); T(X(41.102), 132, 'Working Diagnosis:', 'HB', 9, 0.3); }
     if (e.blank) return ops;                         // a blank standard slip (beside a single slip on A4; filled in by hand)
     /* what is written on the lines */
     var mw = mid - vx - 2;
     function val(x, y, s, size, maxW) { s = P.clean(s || ''); if (!s) return; size = fitSize(s, 'H', size, maxW, 7.5); T(x, y, P.fit(s, 'H', size, maxW), 'H', size); }
-    val(vx, 70, UP(e.mr), 10.5, mw);
+    val(vx, 70, n7 ? slipNo7(e) : UP(e.mr), 10.5, mw);
     var when = e.t && !isNaN(Date.parse(e.t)) ? new Date(e.t) : new Date();      // registration date and time (a test slip: now)
     val(dl + 2, 70, dmy(dateYmd || ymd(when)) + '  ' + hm12(when.toISOString()), 10, R - dl - 2);
     val(vx, 87, UP(e.name), 10.5, mw);
@@ -3001,7 +3026,11 @@ var CEC = (function () {
     function T(x, y, s, f, size, sw, align) { var w = P.width(s, f, size); ops.push({ k: 't', x: align === 'c' ? x - w / 2 : x, y: Y(y), s: P.clean(s), f: f, size: size, sw: sw || 0, w: w }); }
     function Ln(x1, x2, y, lw) { ops.push({ k: 'l', x1: x1, x2: x2, y: Y(y), lw: lw }); }
     function fitSize(s, f, size, maxW, min) { while (size > min && P.width(s, f, size) > maxW) size -= 0.25; return size; }
-    var kind = String(e.tok || '').split(' ')[0] === 'ER' ? 'ER' : 'OPD', num = String(e.tok || '').split(' ')[1] || '';
+    var kind = String(e.tok || '').split(' ')[0] === 'ER' ? 'ER' : 'OPD', num = String(e.tok || '').split(' ')[1] || '', n7 = slip7();
+    if (n7) {                                         // V4.6.2 (item 38): the pictures agreed on 30-11-2026 (CEC-V4.7-slip-*-v3.jpg)
+      slipHead7(ops, T, L, R, Y(11.5), 31, 23.5, 39, 12.6, 0.38);                   // T() adds the quarter's top to the text; the logo gets it here
+      Ln(L, R, 46, 0.7);
+    } else {
     var bw = 44, bh = 30, bx = R - bw, by = 11;
     ops.push({ k: 'rr', x: bx, y: Y(by), w: bw, h: bh, r: 5, lw: 1.6 });
     T(bx + bw / 2, by + 9, kind + ' No.', 'HB', 6.2, 0.1, 'c');
@@ -3012,8 +3041,9 @@ var CEC = (function () {
     T(hc, 25, h1, 'B', fitSize(h1, 'B', 8.6, hw, 6), 0.3, 'c');
     T(hc, 36, h2, 'B', 7.8, 0.25, 'c');
     Ln(L, R, 46, 0.7);
-    var op = !!e.opd, lx = L + (op ? 40 : 35), vx = lx + 2, mid = X(166), rx = X(172), dl = X(193), al = X(209);
-    T(L, 60, op ? 'OPD No.:' : 'MR No.:', 'HB', 7.3, 0.2); Ln(lx, mid, 61.2, 0.35);
+    }
+    var op = !!e.opd || n7, lx = L + (op ? 40 : 35), vx = lx + 2, mid = X(166), rx = X(172), dl = X(193), al = X(209);
+    T(L, 60, n7 ? 'MR/OPD:' : e.opd ? 'OPD No.:' : 'MR No.:', 'HB', 7.3, 0.2); Ln(lx, mid, 61.2, 0.35);
     T(rx, 60, 'Date:', 'HB', 7.3, 0.2); Ln(dl, R, 61.2, 0.35);
     T(L, 75, 'Name:', 'HB', 7.3, 0.2); Ln(lx, mid, 76.2, 0.35);
     T(rx, 75, 'Age/Sex:', 'HB', 7.3, 0.2); Ln(al, R, 76.2, 0.35);
@@ -3023,7 +3053,7 @@ var CEC = (function () {
     if (e.blank) return ops;
     function val(x, y, s, size, maxW) { s = P.clean(s || ''); if (!s) return; size = fitSize(s, 'H', size, maxW, 6); T(x, y, P.fit(s, 'H', size, maxW), 'H', size); }
     var mw = mid - vx - 2;
-    val(vx, 59, UP(e.mr), 8.6, mw);
+    val(vx, 59, n7 ? slipNo7(e) : UP(e.mr), 8.6, mw);
     var when = e.t && !isNaN(Date.parse(e.t)) ? new Date(e.t) : new Date();
     val(dl + 1.5, 59, dmy(dateYmd || ymd(when)) + '  ' + hm12(when.toISOString()), 7.6, R - dl - 1.5);
     val(vx, 74, UP(e.name), 8.6, mw);
@@ -3064,7 +3094,11 @@ var CEC = (function () {
     function T(x, y, s, f, size, sw, align) { var w = P.width(s, f, size); ops.push({ k: 't', x: align === 'c' ? x - w / 2 : x, y: y, s: P.clean(s), f: f, size: size, sw: sw || 0, w: w }); }
     function Ln(x1, x2, y, lw) { ops.push({ k: 'l', x1: x1, x2: x2, y: y, lw: lw }); }
     function fitSize(s, f, size, maxW, min) { while (size > min && P.width(s, f, size) > maxW) size -= 0.25; return size; }
-    var kind = String(e.tok || '').split(' ')[0] === 'OPD' ? 'OPD' : 'ER', num = String(e.tok || '').split(' ')[1] || '';
+    var kind = String(e.tok || '').split(' ')[0] === 'OPD' ? 'OPD' : 'ER', num = String(e.tok || '').split(' ')[1] || '', n7 = slip7();
+    if (n7) {                                         // V4.6.2 (item 38): no box; the logo and the heading fill the top
+      slipHead7(ops, T, L, R, 30, 45, 47.5, 70, 18.1, 0.55);
+      Ln(L, R, 80, 1);
+    } else {
     var bw = 78, bh = 48, bx = R - bw, by = 22;                                   // number box, top right
     ops.push({ k: 'rr', x: bx, y: by, w: bw, h: bh, r: 6, lw: 2 });
     T(bx + bw / 2, by + 14, kind + ' No.', 'HB', 9.5, 0.15, 'c');
@@ -3075,8 +3109,9 @@ var CEC = (function () {
     T(hc, 44, h1, 'B', fitSize(h1, 'B', 14, hw, 9), 0.5, 'c');
     T(hc, 62, h2, 'B', 12, 0.45, 'c');
     Ln(L, R, 80, 1);
-    var op = !!e.opd, lx = L + (op ? 64 : 58), vx = lx + 3, mid = 332, rx = 346, dl = 380, rl = 398;
-    T(L, 102, op ? 'OPD No.:' : 'MR No.:', 'HB', 10.5, 0.3); Ln(lx, mid, 103.4, 0.45);
+    }
+    var op = !!e.opd || n7, lx = L + (op ? 64 : 58), vx = lx + 3, mid = 332, rx = 346, dl = 380, rl = 398;
+    T(L, 102, n7 ? 'MR/OPD:' : e.opd ? 'OPD No.:' : 'MR No.:', 'HB', 10.5, 0.3); Ln(lx, mid, 103.4, 0.45);
     T(rx, 102, 'Date:', 'HB', 10.5, 0.3); Ln(dl, R, 103.4, 0.45);
     T(L, 124, 'Name:', 'HB', 10.5, 0.3); Ln(lx, mid, 125.4, 0.45);
     T(rx, 124, 'Age/Sex:', 'HB', 10.5, 0.3); Ln(rl, R, 125.4, 0.45);
@@ -3085,7 +3120,7 @@ var CEC = (function () {
     /* 15-11-2026: no Working Diagnosis box on the half sheet: below the Vitals line the sheet is free for the doctor's notes */
     function val(x, y, s, size, maxW) { s = P.clean(s || ''); if (!s) return; size = fitSize(s, 'H', size, maxW, 8); T(x, y, P.fit(s, 'H', size, maxW), 'H', size); }
     var mw = mid - vx - 2;
-    val(vx, 101, UP(e.mr), 12, mw);
+    val(vx, 101, n7 ? slipNo7(e) : UP(e.mr), 12, mw);
     var when = e.t && !isNaN(Date.parse(e.t)) ? new Date(e.t) : new Date();
     val(dl + 2, 101, dmy(dateYmd || ymd(when)) + '  ' + hm12(when.toISOString()), 11, R - dl - 2);
     val(vx, 123, UP(e.name), 12, mw);
@@ -5073,7 +5108,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var IDLE_MS = 4 * 3600000;
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.6.1 (29-11-2026 02:10)';
+  var APP_VER = 'CEC V4.6.2 (30-11-2026 02:40)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6473,7 +6508,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function admTiles() { return !(window.__cecOldAdm && !window.__cecNewAdm); }
   /* V4.5: one switch for the V4.5 pages (older automated tests keep the V4.4 pages with window.__cecOld5) */
   function v45() { return !(window.__cecOld5 && !window.__cecNew5); }
-  function v46() { return v45() && !(window.__cecOld6 && !window.__cecNew6); }   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
+  function v46() { return v45() && !(window.__cecOld6 && !window.__cecNew6); }
+  function v462() { return v46() && !(window.__cecOld7 && !window.__cecNew7); }   // V4.6.2: side 2 last page first; the pack's day chooser and Send all (older tests: window.__cecOld7)   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
   function admSplit() { return isAdmin() && admTiles() && v45(); }   // V4.5 (item 21): Account (everyone) and Admin (the admin) separated
   function ADM_T() { return v45() ? 'Admin' : 'Account &amp; admin'; }
   /* ---------- V4.5 (item 24, his words 28-11-2026 17:20; layout 17:24): Admin > Features ----------
@@ -9442,7 +9478,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   ('cert-print cert-printx cert-saveprint doc-print dl-print ec-print ec-printnow ec-saveprint ett-print ett-printcur lb-print lst-print pv-print q-print q-printall q-printsel ' +
     'slip-reprint tmp-print tpv-print cert-dl cert-pv cert-pvf dl-all dl-one dl-pdf dl-share dl-pv ec-dl ec-pv ec-pvnow ett-dl ett-dlcur ett-pv lb-pdf lb-pv lst-pdf mine-pdf pv-dl ' +
     'q-pv tmp-pv dtf-get day-letter letter-now month-letter shift-letter year-letter doc-get cert-save ett-save ec-save pp-save dt-save sec-backup doc-upload roster-upload ' +
-    'img-upload do-login rgb-pv rgb-dl rgb-pr dbin-undo dbin-undo-sel day-prev day-next ap-day att-month pk-share pk-msg pk-docs pk-pic pk-thanks pk-one sh-file').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });
+    'img-upload do-login rgb-pv rgb-dl rgb-pr dbin-undo dbin-undo-sel day-prev day-next ap-day att-month pk-share pk-msg pk-docs pk-pic pk-thanks pk-one pk-all pk-day sh-file').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });
   var BUSY_MODAL = /^(Preview|Download|Print|Print on paper|One side|Both sides|Test first \(2 sheets\)|One file|Two files|Save referral|Register and save|Open shift|Share)$/;   // popup buttons that start the work (Registers, Death register, both sides, the referral)
   var BUSY_BG = /^api(Unsigned|State|Beat|Ping|Nums|JobTake|DeskPaper|Notices|WifiLog|Wifi|EcgShifts|BdList|PettyQueue|Recent|Info|ReloadAt|Attend|PushSub|PushKey|ProcWait|DcOpen|Accounts|Renew)$/;   // background calls never hold it
   var BUSY_ECG = 'M0 24 L28 24 L34 20 L40 24 L50 24 L54 28 L60 4 L66 40 L71 24 L84 24 L92 18 L100 24 L110 24 L138 24 L144 20 L150 24 L160 24 L164 28 L170 4 L176 40 L181 24 L194 24 L202 18 L210 24 L220 24';
@@ -9695,7 +9731,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      side 2 = pages 2, 4, 6 … (a blank page added when the count is odd). The print desk holds other printing until side 2 (15 minutes at most).
      The first time, a 2-sheet test finds the order side 2 needs on this printer (kept for everyone). ---------- */
   var SIDE_DOCS = { regPdf: 1, dtFormPdf: 1, regsPdf: 1 };
-  function dupRev() { return !!(S.duplex && S.duplex.rev); }
+  function dupRev() { return v462() || !!(S.duplex && S.duplex.rev); }   // V4.6.2 (item 39): side 2 always last page first (6, 4, 2)
   var DUP_STEPS = '<ol class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.45"><li>Wait until side 1 has finished printing.</li>' +
     '<li>Take the printed pages, tap them straight and <b>turn them over</b> (like turning a page), so the <b>top edge</b> (the heading) stays where it was. Front tray (Tray 1): printed side <b>down</b>, the top edge going into the printer first. Bottom tray (Tray 2): printed side <b>up</b>, the top edge at the front of the tray.</li>' +
     '<li>Tap <b>Print side 2</b>.</li></ol>';
@@ -9705,32 +9741,41 @@ if (typeof module !== 'undefined') module.exports = CEC;
     '<li><b>Do not sort the pages.</b> Pick up the whole pile <b>exactly as it came out</b> of the printer, tap it straight and <b>turn it over</b> (like turning a page), so the <b>top edge</b> (the heading) stays where it was.</li>' +
     '<li>Put it in the tray as it is. Front tray (Tray 1): printed side <b>down</b>, the top edge going into the printer first. Bottom tray (Tray 2): printed side <b>up</b>, the top edge at the front of the tray.</li>' +
     '<li>Tap <b>Print side 2</b>.</li></ol>';
-  function dupReady() { return !!(S.duplex && S.duplex.ok && (!v46() || S.duplex.nosort)); }   // V4.6: tested the new way (the pile not sorted)
+  function dupReady() { return v462() || !!(S.duplex && S.duplex.ok && (!v46() || S.duplex.nosort)); }
+  /* V4.6.2 (item 39, his words 30-11-2026 01:29: side 1 gives "Page 1 Page 3 Page 5 … page 5 gets on top", so side 2 must come "Page 6 Page 4 Page 2"):
+     the pile goes back as it came out, side 2 prints the last page first; with an odd count a blank page comes first (the back of the last
+     page). No test any more. */
+  var DUP_STEPS7 = '<ol class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.45"><li>Wait until side 1 has finished printing.</li>' +
+    '<li><b>Do not sort the pages.</b> Pick up the pile <b>exactly as it came out</b>: the last page printed (for example page 5) stays on top.</li>' +
+    '<li>Put it back in the tray as you always do for the back side: printed side <b>down</b>, the heading going into the printer first.</li>' +
+    '<li>Tap <b>Print side 2</b>: it prints the <b>last page first</b> (… 6, 4, 2), so every back lands on its own front.</li></ol>';
+  function dupOrder(n) { var a = []; for (var i = 2; i <= n; i += 2) a.push(i); a.reverse(); return (n % 2 ? 'a blank page (the back of page ' + n + '), then ' : '') + (a.length ? 'pages ' + a.join(', ') : ''); }   // V4.6: tested the new way (the pile not sorted)
   function sidesAsk(fn, args, label) {
     var n = 0; try { n = CEC.pagesN(fn, args.concat([logoBytes()])); } catch (e) { n = 0; }
     if (n < 2) return printDoc(fn, args, label, { one: 1 });
     var last = store_('cec_sides') || '';
     modal('Print ' + label, '<p style="margin:0 0 6px"><b>' + n + ' pages.</b> One side of the paper, or both sides by hand (' + Math.ceil(n / 2) + ' sheets)?</p>' +
-      '<p class="small muted" style="margin:0">Both sides: side 1 (pages 1, 3, 5 …) prints first; you put the pages back and tap <b>Print side 2</b> (pages 2, 4, 6 …). The print desk holds other printing meanwhile (15 minutes at most).</p>' +
-      (dupReady() ? (v46() ? '<p class="small muted" style="margin:6px 0 0">Put the printed pile back exactly as it came out: no sorting.</p>' : '') : v46() ? '<p class="small" style="margin:6px 0 0"><b>Print the 3-sheet test first</b> (once): it finds the order for this printer, so the pile goes back <b>exactly as it came out</b>, with no sorting.</p>' : '<p class="small" style="margin:6px 0 0"><b>First time?</b> Print the 2-sheet test first: it finds the right order for this printer.</p>'),
-      [{ label: 'Back', value: null }].concat(dupReady() ? (v46() ? [{ label: 'Test again (3 sheets)', value: 'test' }] : []) : [{ label: v46() ? 'Test first (3 sheets)' : 'Test first (2 sheets)', value: 'test' }]).concat([{ label: 'One side', value: 'one', cls: last === 'both' ? '' : 'pri' }, { label: 'Both sides', value: 'both', cls: last === 'both' ? 'pri' : '' }]), true).then(function (v) {
+      (v462() ? '<p class="small muted" style="margin:0">Both sides: side 1 (pages 1, 3, 5 …) prints first; you put the pile back <b>as it came out</b> and tap <b>Print side 2</b>: ' + h(dupOrder(n)) + ', last page first. The print desk holds other printing meanwhile (15 minutes at most).</p>' :
+      '<p class="small muted" style="margin:0">Both sides: side 1 (pages 1, 3, 5 …) prints first; you put the pages back and tap <b>Print side 2</b> (pages 2, 4, 6 …). The print desk holds other printing meanwhile (15 minutes at most).</p>') +
+      (v462() ? '' : dupReady() ? (v46() ? '<p class="small muted" style="margin:6px 0 0">Put the printed pile back exactly as it came out: no sorting.</p>' : '') : v46() ? '<p class="small" style="margin:6px 0 0"><b>Print the 3-sheet test first</b> (once): it finds the order for this printer, so the pile goes back <b>exactly as it came out</b>, with no sorting.</p>' : '<p class="small" style="margin:6px 0 0"><b>First time?</b> Print the 2-sheet test first: it finds the right order for this printer.</p>'),
+      [{ label: 'Back', value: null }].concat(v462() ? [] : dupReady() ? (v46() ? [{ label: 'Test again (3 sheets)', value: 'test' }] : []) : [{ label: v46() ? 'Test first (3 sheets)' : 'Test first (2 sheets)', value: 'test' }]).concat([{ label: 'One side', value: 'one', cls: last === 'both' ? '' : 'pri' }, { label: 'Both sides', value: 'both', cls: last === 'both' ? 'pri' : '' }]), true).then(function (v) {
         if (!v) return;
         if (v === 'test') return dupTest();
         store_('cec_sides', v);
         if (v === 'one') return printDoc(fn, args, label, { one: 1 });
         if (fn === 'regsPdf') args = [args[0], true];         // V4.0: both sides: each register starts on a front page
-        dupRun(fn, args, label);
+        dupRun(fn, args, label, null, n);
       });
   }
-  function dupRun(fn, args, label, after) {
+  function dupRun(fn, args, label, after, n) {
     var dup = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     printDoc(fn, args, label, { side: '1', dup: dup });
     var ask = function () {
-      modal('Side 1 is printing', '<p style="margin:0"><b>' + h(label) + '</b>: pages 1, 3, 5 … are printing now.</p>' + (v46() ? DUP_STEPS6 : DUP_STEPS) +
+      modal('Side 1 is printing', '<p style="margin:0"><b>' + h(label) + '</b>: pages 1, 3, 5 … are printing now.</p>' + (v462() ? DUP_STEPS7 + (n ? '<p class="small muted" style="margin:6px 0 0">Side 2: ' + h(dupOrder(n)) + '.</p>' : '') : v46() ? DUP_STEPS6 : DUP_STEPS) +
         (canDesk() ? '<p class="small muted" style="margin:6px 0 0">The print desk holds other printing until side 2 (15 minutes at most).</p>' : ''),
         [{ label: 'Cancel side 2', value: 'x' }, { label: 'Print side 2', cls: 'pri', value: 'go' }]).then(function (v) {
           if (v === 'go') { printDoc(fn, args, label, { side: '2', dup: dup }); if (after) setTimeout(after, 1500); return; }
-          if (v === 'x') confirmBox('Cancel side 2?', '<p>Side 2 (pages 2, 4, 6 …) is not printed. The print desk goes on with other printing.</p>', 'Cancel side 2', true).then(function (ok) {
+          if (v === 'x') confirmBox('Cancel side 2?', '<p>Side 2 (' + (v462() ? 'the even pages' : 'pages 2, 4, 6 …') + ') is not printed. The print desk goes on with other printing.</p>', 'Cancel side 2', true).then(function (ok) {
             if (!ok) return ask();
             if (canDesk() && !isOff()) api('apiPrintJob', JSON.stringify({ kind: 'dupcancel', dup: dup })).then(null, function () { });
             toast('Side 2 cancelled.');
@@ -9776,7 +9821,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         offerFile(base + ' side 1 (odd pages).pdf', CEC.sidesOf(fn, a, '1', false, false), 'application/pdf', false);
         setTimeout(function () {
           modal('Side 2', '<p style="margin:0">Side 1 is downloaded. Now the second file: side 2 (pages 2, 4, 6 …).</p>', [{ label: 'Download side 2', cls: 'pri', value: true }]).then(function (y) {
-            if (y) offerFile(base + ' side 2 (even pages).pdf', CEC.sidesOf(fn, a, '2', dupRev(), false), 'application/pdf', false);
+            if (y) offerFile(base + (v462() ? ' side 2 (even pages, last first).pdf' : ' side 2 (even pages).pdf'), CEC.sidesOf(fn, a, '2', dupRev(), false), 'application/pdf', false);
           });
         }, 600);
       });
@@ -11854,7 +11899,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (APP_BUILD ? '' : '<label class="tog" style="margin-top:14px"><input type="checkbox" data-act="d-counter"' + (store_('cec_counter') ? ' checked' : '') + '> This is the counter PC: stay signed in (no sign-out after 4 hours without use)</label>' +
         '<p class="muted small" style="margin:0">Only for the PC at the vitals counter. Sign out yourself at the end of your shift so the next person signs in with their own ID.</p>') +
       '<div class="sbtns" style="margin-top:10px"><button class="btn sm" data-act="d-test">Print a test slip</button><button class="btn sm" data-act="d-testpdf">Test slip as PDF</button></div>' +
-      (v46() && canEnter() ? '<div class="lb" style="margin-top:12px">Printing on both sides by hand</div><p class="muted small" style="margin:0">' + (dupReady() ? 'Ready: put the printed pile back exactly as it came out (no sorting). Side 2 prints ' + (dupRev() ? 'last page first' : 'in page order') + '.' : 'Not tested yet: the 3-sheet test finds the order for this printer.') + '</p><div class="sbtns" style="margin-top:6px"><button class="btn sm" data-act="dup-test">' + (dupReady() ? 'Test again (3 sheets)' : 'Test both sides (3 sheets)') + '</button></div>' : '') +   // V4.6 (item 25)
+      (v462() && canEnter() ? '<div class="lb" style="margin-top:12px">Printing on both sides by hand</div><p class="muted small" style="margin:0">Put the printed pile back exactly as it came out (no sorting). Side 2 prints the last page first (6, 4, 2); with an odd number of pages a blank page comes first. No test needed.</p>' : '') +
+      (v46() && !v462() && canEnter() ? '<div class="lb" style="margin-top:12px">Printing on both sides by hand</div><p class="muted small" style="margin:0">' + (dupReady() ? 'Ready: put the printed pile back exactly as it came out (no sorting). Side 2 prints ' + (dupRev() ? 'last page first' : 'in page order') + '.' : 'Not tested yet: the 3-sheet test finds the order for this printer.') + '</p><div class="sbtns" style="margin-top:6px"><button class="btn sm" data-act="dup-test">' + (dupReady() ? 'Test again (3 sheets)' : 'Test both sides (3 sheets)') + '</button></div>' : '') +   // V4.6 (item 25)
       '<details class="muted small" style="margin-top:10px"><summary>Setting up the HP LaserJet M15w</summary><ul style="margin:6px 0 0;padding-left:18px">' +
       '<li><b>PC:</b> connect the PC to the same Wi-Fi as the printer and add it once in Windows (Settings &gt; Printers). In the print window choose <b>HP LaserJet M15w</b>; Chrome remembers it. Margins: None or Default.</li>' +
       '<li><b>Android phone:</b> same Wi-Fi as the printer; Settings &gt; Connected devices &gt; Printing &gt; turn on <b>Default print service</b> (or install <b>HP Print Service Plugin</b>). In the print window choose the M15w and paper A4.</li>' +
@@ -14752,13 +14798,63 @@ if (typeof module !== 'undefined') module.exports = CEC;
       });
     }).then(null, function (e) { if (S.pk !== K) return; K.busy = false; K.err = errText(e); busyEnd(); if (S.view === 'pack') render(); });
   }
+  /* V4.6.2 (item 40, his words 30-11-2026 01:34: "there should be option to manually select an old date"): the day chooser. It opens on the last
+     24 hours (the day that ended at 08:30); the arrows go a day back or forward, the date box picks any earlier day, Latest comes back. */
+  function pkDayHtml(day) {
+    var last = packDay(), isLast = day >= last;
+    return '<div class="lb" style="margin-top:6px">Census day</div><div class="datenav pkday"><button class="btn" data-act="pk-day" data-v="' + CEC.addDays(day, -1) + '" aria-label="Day before">&lsaquo;</button>' +
+      '<input class="in" type="date" id="pkDate" max="' + last + '" value="' + h(day) + '" aria-label="Census day">' +
+      '<button class="btn" data-act="pk-day" data-v="' + CEC.addDays(day, 1) + '" aria-label="Day after"' + (isLast ? ' disabled' : '') + '>&rsaquo;</button></div>' +
+      '<div class="muted small center" style="margin-top:6px">' + (isLast ? '<b>Latest:</b> the last 24 hours, ' : 'An earlier day: ') + h(S.settings.times.M + ' ' + CEC.dmy(day) + ' to ' + S.settings.times.M + ' ' + CEC.dmy(CEC.addDays(day, 1))) +
+      (isLast ? '' : ' &middot; <a href="#" data-act="pk-day" data-v="' + last + '">Back to the latest</a>') + '</div>';
+  }
+  /* V4.6.2 (item 41, his words 30-11-2026 01:34: "Why not one songle tap send all messages in one line"; his choice: all the files in one share with
+     the message): one tap opens the share menu once with every file (the summary picture first) and one message (day, date, the list, THANK YOU).
+     The message is also copied, so it can be pasted if WhatsApp leaves it out. The step-by-step buttons stay below, folded. */
+  function packMsgAll(K) { return packMsg(K) + '\n\nTHANK YOU.'; }
+  function packAllFiles(K) { return packFiles(K, 'pic').concat(packFiles(K, 'docs')); }
+  function packSendAll() {
+    var K = S.pk; if (!K || K.busy || K.err) { busyEnd(); return; }
+    var day = K.day, was = packSent('thanks', day) || packSent('docs', day);
+    var go = function () {
+      busyEnd();
+      if (!navigator.share || !navigator.canShare) { toast('This phone has no share menu here. Open the CEC phone app on your phone.'); return; }
+      var txt = packMsgAll(K), fl;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(null, function () { }); } catch (x) { }
+      try { fl = packAllFiles(K).map(function (f) { return new File([f.bytes], f.name, { type: f.mime || 'application/pdf' }); }); } catch (x) { toast('Could not share: ' + (x && x.message || x)); return; }
+      var data = { files: fl, text: txt };
+      try { if (!navigator.canShare(data)) { if (navigator.canShare({ files: fl })) data = { files: fl }; else { S.pkSteps = true; render(); toast('This phone cannot share all the files at once. Send them step by step, below.'); return; } } } catch (x) { }
+      var once = function () {
+        return navigator.share(data).then(function () {
+          api('apiShareLog', JSON.stringify({ names: fl.map(function (f) { return f.name; }) })).then(null, function () { });
+          return true;
+        }, function (e) {
+          if (e && e.name === 'AbortError') return false;
+          if (e && e.name === 'NotAllowedError') return modal('Ready to send', '<p style="margin:0">The pack of ' + h(CEC.weekday(day) + ' ' + CEC.dmy(day)) + ' is ready: ' + fl.length + ' files and the message.</p>', [{ label: 'Close', value: false }, { label: 'Send all', cls: 'pri', value: true }]).then(function (y) { return y ? once() : false; });
+          toast('Could not share: ' + (e && e.message || e)); return false;
+        });
+      };
+      once().then(function (ok) {
+        if (ok !== true) return;
+        modal('Did it all reach the group?', '<p style="margin:0 0 6px">Check the WhatsApp group: the message and <b>' + fl.length + ' file' + (fl.length === 1 ? '' : 's') + '</b> (' + h(packAllFiles(K).map(function (f) { return f.label; }).join(', ')) + ').</p>' +
+          (data.text ? '<p class="small muted" style="margin:0">The message was copied too: if it is not there, paste it in the group.</p>' : '<p class="small muted" style="margin:0">This phone sent the files without the message; the message was copied: paste it in the group.</p>'),
+          [{ label: 'Something is missing', value: 'miss' }, { label: 'Yes, all of it', cls: 'pri', value: 'yes' }]).then(function (y) {
+            if (y === 'miss') { S.pkSteps = true; render(); toast('Send what is missing step by step, below.'); return; }
+            if (y !== 'yes') return;
+            api('apiPackMark', JSON.stringify({ step: 'all', date: day })).then(function (r) { S.pack = r; render(); }, function (e) { toast('Not marked: ' + errText(e)); });
+          });
+      });
+    };
+    if (was) { busyEnd(); confirmBox('Already sent', 'The pack of this day was sent by <b>' + h(was.by || '') + '</b> at ' + h(CEC.hm(was.at)) + '. Send it again?', 'Send again').then(function (ok) { if (ok) go(); }); return; }
+    go();
+  }
   function packFiles(K, kind) { return K.files.filter(function (f) { return kind === 'pic' ? f.mime === 'image/png' : f.mime !== 'image/png'; }); }
   function packHtml() {
     if (!packWho()) return '<div class="narrow"><section class="card">Only the admin, the Admin RMO and the Head Nurse send the daily pack.</section></div>';
     var day = (S.pk && S.pk.day) || packDay(), K = S.pk && S.pk.day === day ? S.pk : null;
     if (!K) { setTimeout(function () { if (S.view === 'pack' && !S.pk) packBuild(day); }, 0); K = { day: day, busy: true, files: [] }; }
     var head = '<div class="listhead"><h3>Daily WhatsApp pack</h3></div><section class="card"><div class="ct">' + h(CEC.weekday(day) + ' ' + CEC.dmy(day)) + ' (08:30 to 08:30)</div>' +
-      '<div class="dtbar"><input class="in" type="date" id="pkDate" max="' + packDay() + '" value="' + h(day) + '" aria-label="Census day"></div>';
+      (v462() ? pkDayHtml(day) : '<div class="dtbar"><input class="in" type="date" id="pkDate" max="' + packDay() + '" value="' + h(day) + '" aria-label="Census day"></div>');
     if (K.err) return '<div class="narrow">' + head + '<div class="err" style="margin-top:10px">Could not make the pack: ' + h(K.err) + '</div><button class="btn block" data-act="pk-reload" style="margin-top:8px">Try again</button></section></div>';
     if (K.busy) return '<div class="narrow">' + head + waitBox('Making the pack…') + '</section></div>';
     var st = function (k) { var x = packSent(k, day); return x ? '<span class="pkdone">Sent ' + h(CEC.hm(x.at)) + ' by ' + h(x.by || '') + '</span>' : ''; };   // V4.5.1: Pakistan time (was the server's UTC)
@@ -14766,6 +14862,17 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var pdfs = packFiles(K, 'docs'), pic = packFiles(K, 'pic');
     /* V4.5.1 (his phone, 28-11-2026 23:37: the documents did not reach the group, "Can't send empty message"; the two messages did): the PDFs in one
        share, the picture in its own, no title; each part marked only when he says it reached the group; and each file on its own as a way round */
+    if (v462()) {
+      var allSent = packSent('thanks', day) && packSent('docs', day) ? packSent('thanks', day) : null, af = packAllFiles(K);
+      return '<div class="narrow">' + head +
+        '<div class="pklist"><div class="small muted" style="margin:10px 0 4px">This pack: the message and ' + af.length + ' file' + (af.length === 1 ? '' : 's') + ':</div><ol>' + af.map(function (f) { return '<li>' + h(f.label) + ' <span class="muted small">' + Math.max(1, Math.round(f.bytes.length / 1024)) + ' KB</span></li>'; }).join('') + '</ol></div>' +
+        '<button type="button" class="pkbtn pkall' + (allSent ? ' sent' : '') + '" data-act="pk-all"><span class="pkn">' + ICON.share.replace('<svg', '<svg style="color:#fff;width:18px;height:18px"') + '</span><span class="pkt"><b>Send all</b><span>One tap: the message, ' + af.length + ' file' + (af.length === 1 ? '' : 's') + ' and THANK YOU together</span>' +
+          (allSent ? '<span class="pkdone">Sent ' + h(CEC.hm(allSent.at)) + ' by ' + h(allSent.by || '') + '</span>' : '') + '</span>' + ICON.share + '</button>' +
+        '<p class="muted small" style="margin:10px 0 0">The share menu opens once: tap your WhatsApp group, then Send. Back here, say whether it all reached the group. The message is also copied, in case WhatsApp leaves it out.</p>' +
+        '<details class="pkone"' + (S.pkSteps ? ' open' : '') + '><summary>Send step by step (if something did not arrive)</summary><div class="pkbtns">' + btn('msg', 1, 'Send the message', 'Day, date and what the pack holds') + btn('docs', 2, 'Send the documents', pdfs.length + ' PDF file' + (pdfs.length === 1 ? '' : 's') + ' together') +
+          (pic.length ? btn('pic', 3, 'Send the summary picture', '24-hour summary') : '') + btn('thanks', pic.length ? 4 : 3, 'Send Thank you', 'THANK YOU.') + '</div>' +
+          '<div class="small muted" style="margin:10px 0 2px">Or each file on its own:</div>' + K.files.map(function (f, i) { return '<button type="button" class="btn sm" data-act="pk-one" data-v="' + i + '">' + ICON.share + ' ' + h(f.label) + '</button>'; }).join('') + '</details></section></div>';
+    }
     return '<div class="narrow">' + head +
       '<div class="pklist"><div class="small muted" style="margin:10px 0 4px">This pack (' + K.files.length + ' file' + (K.files.length === 1 ? '' : 's') + '):</div><ol>' + K.files.map(function (f) { return '<li>' + h(f.label) + ' <span class="muted small">' + Math.max(1, Math.round(f.bytes.length / 1024)) + ' KB</span></li>'; }).join('') + '</ol></div>' +
       '<div class="pkbtns">' + btn('msg', 1, 'Send the message', 'Day, date and what the pack holds') + btn('docs', 2, 'Send the documents', pdfs.length + ' PDF file' + (pdfs.length === 1 ? '' : 's') + ' together') +
@@ -15751,6 +15858,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'pk-msg': case 'pk-docs': case 'pk-pic': case 'pk-thanks': packSend(act.slice(3)); break;   // V4.5 (item 19); V4.5.1: + the picture
       case 'pk-one': { var pf = S.pk && S.pk.files[+v]; if (pf) shareGo([pf], pf.name); break; }   // V4.5.1: one file on its own
       case 'pk-reload': S.pk = null; render(); break;
+      case 'pk-all': packSendAll(); break;                                 // V4.6.2 (item 41)
+      case 'pk-day': if (v && v <= packDay()) { S.pkSteps = false; packBuild(v); render(); } else busyEnd(); break;   // V4.6.2 (item 40)
       case 'feat-g': S.featG = v || null; render(); window.scrollTo(0, 0); break;   // V4.5 (item 24)
       case 'td-g': S.tdG = v || null; S.tdList = null; render(); window.scrollTo(0, 0); break;   // V4.6.1
       case 'td-mv': { var tl = S.tdList.k, ti = tl.indexOf(v), tj = ti + (+el.getAttribute('data-d')); if (ti >= 0 && tj >= 0 && tj < tl.length) { tl.splice(ti, 1); tl.splice(tj, 0, v); } render(); break; }
@@ -16742,7 +16851,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (t.id === 'rYear') { S.cen.year = t.value; render(); }
     else if (t.id === 'docPhoto' && t.files && t.files[0] && S.photoFor) uploadImage(S.photoFor, t.files[0]);
     else if (t.id === 'apDate' && t.value) { S.ap.date = t.value; render(); loadAppts().then(render); }
-    else if (t.id === 'pkDate' && t.value) { packBuild(t.value); render(); }   // V4.5 (item 19): another day's pack
+    else if (t.id === 'pkDate' && t.value) { var pv = t.value > packDay() ? packDay() : t.value; S.pkSteps = false; packBuild(pv); render(); }   // V4.6.2: never a day not yet over   // V4.5 (item 19): another day's pack
     else if (t.id === 'aDate' && t.value) { S.af.date = t.value; syncAppt(); }
     else if (t.getAttribute && t.getAttribute('data-lbarr') && S.lb) {
       var lk = t.getAttribute('data-lbarr'), allv = lbAllOf(lk), cur = (S.lb.cfg[lk] || []).slice();
