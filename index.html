@@ -5108,7 +5108,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var IDLE_MS = 4 * 3600000;
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.6.2 (30-11-2026 02:40)';
+  var APP_VER = 'CEC V4.6.3 (30-11-2026 03:12)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6509,7 +6509,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* V4.5: one switch for the V4.5 pages (older automated tests keep the V4.4 pages with window.__cecOld5) */
   function v45() { return !(window.__cecOld5 && !window.__cecNew5); }
   function v46() { return v45() && !(window.__cecOld6 && !window.__cecNew6); }
-  function v462() { return v46() && !(window.__cecOld7 && !window.__cecNew7); }   // V4.6.2: side 2 last page first; the pack's day chooser and Send all (older tests: window.__cecOld7)   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
+  function v462() { return v46() && !(window.__cecOld7 && !window.__cecNew7); }
+  function v463() { return v462() && !(window.__cecOld8 && !window.__cecNew8); }  // V4.6.3: the pack sends documents only, with plain names (older tests: window.__cecOld8)   // V4.6.2: side 2 last page first; the pack's day chooser and Send all (older tests: window.__cecOld7)   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
   function admSplit() { return isAdmin() && admTiles() && v45(); }   // V4.5 (item 21): Account (everyone) and Admin (the admin) separated
   function ADM_T() { return v45() ? 'Admin' : 'Account &amp; admin'; }
   /* ---------- V4.5 (item 24, his words 28-11-2026 17:20; layout 17:24): Admin > Features ----------
@@ -14749,7 +14750,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
     K.files.forEach(function (f, i) { L.push((i + 1) + '. ' + f.label.toUpperCase()); });
     return L.join('\n');
   }
-  function packPng(day, sum) {                               // the 24-hour summary box as a picture (the look of the register's shift box)
+  function packPng(day, sum) { return fromB64(packCanvas(day, sum).toDataURL('image/png').split(',')[1]); }
+  /* V4.6.3 (item 44, his words 30-11-2026 03:07: "What if we dont send the message only documents. But Documents labelling should well explanatory
+     and appear readable on pdf title … just it should be Simple MR Register 27-11-2026"): the 24-hour summary as a one-page PDF (the same box),
+     so every file of the pack is a PDF; WhatsApp dropped every file when the message came with them (his screenshot, 03:03). */
+  function packSumPdf(day, sum) {
+    var c = packCanvas(day, sum), jpg = fromB64(c.toDataURL('image/jpeg', 0.92).split(',')[1]);
+    var d = new PDFGen.Doc(true), m = 24, iw = 842 - 2 * m, ih = Math.round(iw * c.height / c.width);
+    d.W = 842; d.H = ih + 2 * m; d.title = '24-Hour Summary ' + CEC.dmy(day);
+    d.setImage(jpg, c.width, c.height); d.image(m, m, iw, ih);
+    return d.output();
+  }
+  function packCanvas(day, sum) {                            // the 24-hour summary box (the look of the register's shift box)
     var cols = sum.cols, W = 1080, pad = 34, colW = (W - pad * 2 - 30) / cols.length, rows = Math.max.apply(null, cols.map(function (c) { return c.l.length; }));
     var H = 150 + rows * 40 + 70, c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
@@ -14767,8 +14779,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     });
     g.textAlign = 'center'; g.fillStyle = '#555'; g.font = '19px Arial, Helvetica, sans-serif';
     g.fillText('Cardiac Emergency Centre, SGHL  -  from the census, made ' + CEC.dmy(pkToday()) + ' ' + new Date(Date.now() + 5 * 3600000).toISOString().slice(11, 16), W / 2, H - 42);
-    var b64 = c.toDataURL('image/png').split(',')[1];
-    return fromB64(b64);
+    return c;
   }
   function packBuild(day) {
     var K = S.pk = { day: day, busy: true, files: [], err: '' };
@@ -14779,7 +14790,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var shifts = R[0] || [], reg = R[1] || {}, rs = reg.shifts || [], ward = R[2] && (R[2].rows || []).filter(function (x) { return x.how === 'WARD'; });
       var dmy = CEC.dmy(day), files = [];
       var m = CEC.dayModel(day, shifts, S.settings, { annex: false, bd: true, ward: ward && ward.length ? ward : undefined }); CEC.dropDx(m);
-      files.push({ label: 'Census letter (24 hours)', name: m.file || ('CEC_Census_24h_' + dmy + '.pdf'), bytes: CEC.letterPdf(m, logoBytes()), mime: 'application/pdf' });
+      var n3 = v463();                                            // V4.6.3: plain names ("MR Register 28-11-2026.pdf")
+      files.push({ label: 'Census letter (24 hours)', name: n3 ? 'Census Letter 24 Hours ' + dmy + '.pdf' : m.file || ('CEC_Census_24h_' + dmy + '.pdf'), bytes: CEC.letterPdf(m, logoBytes()), mime: 'application/pdf' });
       var opdDay = shifts.some(function (s) { return s.shift === 'M' && s.opdDay; });
       var want = ['mr', 'echo', 'ett'].concat(opdDay ? ['opd'] : []), specs = [];
       want.forEach(function (k) { var sp = CEC.regSpec(rs, k, { clin: canClin(), now: reg.now }); if (sp.n || k === 'mr') specs.push(sp); });
@@ -14788,12 +14800,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
         if (S.pk !== K) return;
         var lab = { mr: 'MR register', echo: 'Echo register', ett: 'ETT register', opd: 'OPD register' };
         var mr = all.filter(function (x) { return x.reg === 'mr'; })[0];
-        if (mr) files.push({ label: 'MR register', name: 'CEC_' + RG_FILE.mr + '_' + dmy + '.pdf', bytes: CEC.regsPdf([mr], false), mime: 'application/pdf' });
+        var PN = { mr: 'MR Register', echo: 'Echo Register', ett: 'ETT Register', opd: 'OPD Register' };
+        if (mr) files.push({ label: 'MR register', name: n3 ? PN.mr + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE.mr + '_' + dmy + '.pdf', bytes: CEC.regsPdf([mr], false), mime: 'application/pdf' });
         var ents = []; rs.forEach(function (s) { ents = ents.concat((s.entries || []).map(function (e) { return e; })); });
         var sum = CEC.regSum({ shift: 'M', censusDate: day, entries: ents, status: 'closed', closedAt: '' }, ents.filter(function (e) { return !/^(q-|tmp)/.test(e.id || '') && !e.opd && e.cat !== 'DC'; }), 'mr', { clin: canClin(), now: reg.now });
         sum.head = 'MR REGISTER  -  24 HOURS, ' + (CEC.weekday(day) + ' ' + dmy).toUpperCase() + ' (08:30 TO 08:30)';
-        try { files.push({ label: '24-hour summary (picture)', name: 'CEC_24h_summary_' + dmy + '.png', bytes: packPng(day, sum), mime: 'image/png' }); } catch (x) { }
-        ['echo', 'ett', 'opd'].forEach(function (k) { var sp = all.filter(function (x) { return x.reg === k; })[0]; if (sp) files.push({ label: lab[k], name: 'CEC_' + RG_FILE[k] + '_' + dmy + '.pdf', bytes: CEC.regsPdf([sp], false), mime: 'application/pdf' }); });
+        if (n3) { try { files.unshift({ label: '24-hour summary', name: '24-Hour Summary ' + dmy + '.pdf', bytes: packSumPdf(day, sum), mime: 'application/pdf' }); } catch (x) { } }   // first: WhatsApp shows its page as the preview
+        else try { files.push({ label: '24-hour summary (picture)', name: 'CEC_24h_summary_' + dmy + '.png', bytes: packPng(day, sum), mime: 'image/png' }); } catch (x) { }
+        ['echo', 'ett', 'opd'].forEach(function (k) { var sp = all.filter(function (x) { return x.reg === k; })[0]; if (sp) files.push({ label: lab[k], name: n3 ? PN[k] + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE[k] + '_' + dmy + '.pdf', bytes: CEC.regsPdf([sp], false), mime: 'application/pdf' }); });
         K.files = files; K.busy = false; K.total = (sum.cols[0].l[0] || [])[1] || 0; busyEnd(); if (S.view === 'pack') render();
       });
     }).then(null, function (e) { if (S.pk !== K) return; K.busy = false; K.err = errText(e); busyEnd(); if (S.view === 'pack') render(); });
@@ -14819,10 +14833,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var go = function () {
       busyEnd();
       if (!navigator.share || !navigator.canShare) { toast('This phone has no share menu here. Open the CEC phone app on your phone.'); return; }
-      var txt = packMsgAll(K), fl;
-      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(null, function () { }); } catch (x) { }
+      var txt = v463() ? '' : packMsgAll(K), fl;                  // V4.6.3: documents only (WhatsApp dropped the files when the message came with them)
+      try { if (txt && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(null, function () { }); } catch (x) { }
       try { fl = packAllFiles(K).map(function (f) { return new File([f.bytes], f.name, { type: f.mime || 'application/pdf' }); }); } catch (x) { toast('Could not share: ' + (x && x.message || x)); return; }
-      var data = { files: fl, text: txt };
+      var data = txt ? { files: fl, text: txt } : { files: fl };
       try { if (!navigator.canShare(data)) { if (navigator.canShare({ files: fl })) data = { files: fl }; else { S.pkSteps = true; render(); toast('This phone cannot share all the files at once. Send them step by step, below.'); return; } } } catch (x) { }
       var once = function () {
         return navigator.share(data).then(function () {
@@ -14830,14 +14844,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
           return true;
         }, function (e) {
           if (e && e.name === 'AbortError') return false;
-          if (e && e.name === 'NotAllowedError') return modal('Ready to send', '<p style="margin:0">The pack of ' + h(CEC.weekday(day) + ' ' + CEC.dmy(day)) + ' is ready: ' + fl.length + ' files and the message.</p>', [{ label: 'Close', value: false }, { label: 'Send all', cls: 'pri', value: true }]).then(function (y) { return y ? once() : false; });
+          if (e && e.name === 'NotAllowedError') return modal('Ready to send', '<p style="margin:0">The pack of ' + h(CEC.weekday(day) + ' ' + CEC.dmy(day)) + ' is ready: ' + fl.length + (txt ? ' files and the message.' : ' documents.') + '</p>', [{ label: 'Close', value: false }, { label: 'Send all', cls: 'pri', value: true }]).then(function (y) { return y ? once() : false; });
           toast('Could not share: ' + (e && e.message || e)); return false;
         });
       };
       once().then(function (ok) {
         if (ok !== true) return;
-        modal('Did it all reach the group?', '<p style="margin:0 0 6px">Check the WhatsApp group: the message and <b>' + fl.length + ' file' + (fl.length === 1 ? '' : 's') + '</b> (' + h(packAllFiles(K).map(function (f) { return f.label; }).join(', ')) + ').</p>' +
-          (data.text ? '<p class="small muted" style="margin:0">The message was copied too: if it is not there, paste it in the group.</p>' : '<p class="small muted" style="margin:0">This phone sent the files without the message; the message was copied: paste it in the group.</p>'),
+        modal('Did it all reach the group?', '<p style="margin:0 0 6px">Check the WhatsApp group: ' + (txt ? 'the message and ' : '') + '<b>' + fl.length + (txt ? ' file' : ' document') + (fl.length === 1 ? '' : 's') + '</b> (' + h(packAllFiles(K).map(function (f) { return f.label; }).join(', ')) + ').</p>' +
+          (!txt ? '' : data.text ? '<p class="small muted" style="margin:0">The message was copied too: if it is not there, paste it in the group.</p>' : '<p class="small muted" style="margin:0">This phone sent the files without the message; the message was copied: paste it in the group.</p>'),
           [{ label: 'Something is missing', value: 'miss' }, { label: 'Yes, all of it', cls: 'pri', value: 'yes' }]).then(function (y) {
             if (y === 'miss') { S.pkSteps = true; render(); toast('Send what is missing step by step, below.'); return; }
             if (y !== 'yes') return;
@@ -14865,10 +14879,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (v462()) {
       var allSent = packSent('thanks', day) && packSent('docs', day) ? packSent('thanks', day) : null, af = packAllFiles(K);
       return '<div class="narrow">' + head +
-        '<div class="pklist"><div class="small muted" style="margin:10px 0 4px">This pack: the message and ' + af.length + ' file' + (af.length === 1 ? '' : 's') + ':</div><ol>' + af.map(function (f) { return '<li>' + h(f.label) + ' <span class="muted small">' + Math.max(1, Math.round(f.bytes.length / 1024)) + ' KB</span></li>'; }).join('') + '</ol></div>' +
-        '<button type="button" class="pkbtn pkall' + (allSent ? ' sent' : '') + '" data-act="pk-all"><span class="pkn">' + ICON.share.replace('<svg', '<svg style="color:#fff;width:18px;height:18px"') + '</span><span class="pkt"><b>Send all</b><span>One tap: the message, ' + af.length + ' file' + (af.length === 1 ? '' : 's') + ' and THANK YOU together</span>' +
+        '<div class="pklist"><div class="small muted" style="margin:10px 0 4px">' + (v463() ? 'This pack: ' + af.length + ' document' + (af.length === 1 ? '' : 's') + ':' : 'This pack: the message and ' + af.length + ' file' + (af.length === 1 ? '' : 's') + ':') + '</div><ol>' + af.map(function (f) { return '<li>' + h(f.label) + ' <span class="muted small">' + Math.max(1, Math.round(f.bytes.length / 1024)) + ' KB</span></li>'; }).join('') + '</ol></div>' +
+        '<button type="button" class="pkbtn pkall' + (allSent ? ' sent' : '') + '" data-act="pk-all"><span class="pkn">' + ICON.share.replace('<svg', '<svg style="color:#fff;width:18px;height:18px"') + '</span><span class="pkt"><b>Send all</b><span>' + (v463() ? 'One tap: all ' + af.length + ' document' + (af.length === 1 ? '' : 's') + ' together' : 'One tap: the message, ' + af.length + ' file' + (af.length === 1 ? '' : 's') + ' and THANK YOU together') + '</span>' +
           (allSent ? '<span class="pkdone">Sent ' + h(CEC.hm(allSent.at)) + ' by ' + h(allSent.by || '') + '</span>' : '') + '</span>' + ICON.share + '</button>' +
-        '<p class="muted small" style="margin:10px 0 0">The share menu opens once: tap your WhatsApp group, then Send. Back here, say whether it all reached the group. The message is also copied, in case WhatsApp leaves it out.</p>' +
+        '<p class="muted small" style="margin:10px 0 0">' + (v463() ? 'The share menu opens once: tap your WhatsApp group, then Send. Only the documents go; each has the day in its name. Back here, say whether they all reached the group.' : 'The share menu opens once: tap your WhatsApp group, then Send. Back here, say whether it all reached the group. The message is also copied, in case WhatsApp leaves it out.') + '</p>' +
         '<details class="pkone"' + (S.pkSteps ? ' open' : '') + '><summary>Send step by step (if something did not arrive)</summary><div class="pkbtns">' + btn('msg', 1, 'Send the message', 'Day, date and what the pack holds') + btn('docs', 2, 'Send the documents', pdfs.length + ' PDF file' + (pdfs.length === 1 ? '' : 's') + ' together') +
           (pic.length ? btn('pic', 3, 'Send the summary picture', '24-hour summary') : '') + btn('thanks', pic.length ? 4 : 3, 'Send Thank you', 'THANK YOU.') + '</div>' +
           '<div class="small muted" style="margin:10px 0 2px">Or each file on its own:</div>' + K.files.map(function (f, i) { return '<button type="button" class="btn sm" data-act="pk-one" data-v="' + i + '">' + ICON.share + ' ' + h(f.label) + '</button>'; }).join('') + '</details></section></div>';
