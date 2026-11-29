@@ -5108,7 +5108,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var IDLE_MS = 4 * 3600000;
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.6.3 (30-11-2026 03:12)';
+  var APP_VER = 'CEC V4.7.0 (30-11-2026 03:52)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5834,8 +5834,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* 19-11-2026 (V2.7): a refresh (reload) opens the page you were on (within 30 minutes), not Home */
   var VIEW_BACK = ['opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine'];
   function viewKeep() { try { store_('cec_view', { v: S.view, ap: S.ap && S.ap.type || '', apStep: S.ap && S.ap.step || '', et: S.echoTab || '', uid: S.me && S.me.id, at: Date.now() }); } catch (e) { } }
+  /* V4.7.0 (item 45, his words 30-11-2026 03:28: "when refeeshing at any other page. Automatically takes to home page"): while the census opens
+     it draws Home for a moment before viewBack() reopens the page you were on; since V4.6 (item 29) every drawing was kept, so that first Home
+     replaced the kept page and every refresh opened Home. S.viewHold (set at start-up, cleared here) keeps the page untouched until it is read. */
   function viewBack() {
-    var r = store_('cec_view');
+    var r = store_('cec_view'); S.viewHold = 0;
     if (!r || !r.v || r.v === 'home' || !S.me || r.uid !== S.me.id || Date.now() - (r.at || 0) > 30 * 60000 || VIEW_BACK.indexOf(r.v) < 0) return;
     if (OWN_HIST && typeof window.CloseWatcher !== 'function') return;   // V3.6: an old Chrome could not keep Back inside the census: Home instead
     if (r.v === 'appt' && S.ap) { S.ap.type = r.ap || null; S.ap.step = r.apStep || ''; S.ap.date = null; S.ap.list = null; S.ap.key = ''; }
@@ -5998,7 +6001,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (S.ptWas && S.view !== 'petty') { S.ptWas = false; S.ptPin = null; S.pq = null; if (S.me && !isOff()) api('apiPettyLock').then(null, function () { }); }   // V4.2 (item 7): the Petty PIN again next time
     var nav = $('nav'), ub = $('userbar'), v = $('view'), a = $('actions');
     a.classList.add('hidden'); a.innerHTML = ''; lnavPaint();   // V4.0: the left menu on the website
-    if (S.me && v46() && S.keptV !== S.view + '|' + S.me.id) { S.keptV = S.view + '|' + S.me.id; viewKeep(); }   // V4.6 (item 29): Back to Home (or any change of page) is kept, so a refresh opens that page
+    if (S.me && v46() && !(S.viewHold && Date.now() - S.viewHold < 120000) && S.keptV !== S.view + '|' + S.me.id) { S.keptV = S.view + '|' + S.me.id; viewKeep(); }   // V4.7.0 (item 45): not while the census is opening   // V4.6 (item 29): Back to Home (or any change of page) is kept, so a refresh opens that page
     if (!S.me) {
       nav.classList.add('hidden'); nav.innerHTML = ''; $('menuBtn').classList.add('hidden'); ub.classList.add('hidden'); ub.innerHTML = ''; menu(false);
       v.innerHTML = S.token && S.startErr ? '<div class="narrow"><section class="card center"><div class="ct">Connecting to the census</div><p class="small">You are still signed in. The census could not be reached just now (' + h(S.startErr) + '); it is tried again by itself every few seconds.</p>' +
@@ -6510,7 +6513,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function v45() { return !(window.__cecOld5 && !window.__cecNew5); }
   function v46() { return v45() && !(window.__cecOld6 && !window.__cecNew6); }
   function v462() { return v46() && !(window.__cecOld7 && !window.__cecNew7); }
-  function v463() { return v462() && !(window.__cecOld8 && !window.__cecNew8); }  // V4.6.3: the pack sends documents only, with plain names (older tests: window.__cecOld8)   // V4.6.2: side 2 last page first; the pack's day chooser and Send all (older tests: window.__cecOld7)   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
+  function v463() { return v462() && !(window.__cecOld8 && !window.__cecNew8); }
+  function v47() { return v463() && !(window.__cecOld9 && !window.__cecNew9); }   // V4.7.0: the OPD day list in the pack (older tests: window.__cecOld9)  // V4.6.3: the pack sends documents only, with plain names (older tests: window.__cecOld8)   // V4.6.2: side 2 last page first; the pack's day chooser and Send all (older tests: window.__cecOld7)   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
   function admSplit() { return isAdmin() && admTiles() && v45(); }   // V4.5 (item 21): Account (everyone) and Admin (the admin) separated
   function ADM_T() { return v45() ? 'Admin' : 'Account &amp; admin'; }
   /* ---------- V4.5 (item 24, his words 28-11-2026 17:20; layout 17:24): Admin > Features ----------
@@ -14793,7 +14797,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var n3 = v463();                                            // V4.6.3: plain names ("MR Register 28-11-2026.pdf")
       files.push({ label: 'Census letter (24 hours)', name: n3 ? 'Census Letter 24 Hours ' + dmy + '.pdf' : m.file || ('CEC_Census_24h_' + dmy + '.pdf'), bytes: CEC.letterPdf(m, logoBytes()), mime: 'application/pdf' });
       var opdDay = shifts.some(function (s) { return s.shift === 'M' && s.opdDay; });
-      var want = ['mr', 'echo', 'ett'].concat(opdDay ? ['opd'] : []), specs = [];
+      var want = ['mr', 'echo', 'ett'].concat(opdDay && !v47() ? ['opd'] : []), specs = [];   // V4.7.0: on an OPD day the OPD day list (below), not the OPD register
       want.forEach(function (k) { var sp = CEC.regSpec(rs, k, { clin: canClin(), now: reg.now }); if (sp.n || k === 'mr') specs.push(sp); });
       var all = [], one = function (i) { if (i >= specs.length) return Promise.resolve(); return regPhotosInto(specs[i]).then(function (x) { all.push(x); return one(i + 1); }); };
       return one(0).then(function () {
@@ -14802,6 +14806,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
         var mr = all.filter(function (x) { return x.reg === 'mr'; })[0];
         var PN = { mr: 'MR Register', echo: 'Echo Register', ett: 'ETT Register', opd: 'OPD Register' };
         if (mr) files.push({ label: 'MR register', name: n3 ? PN.mr + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE.mr + '_' + dmy + '.pdf', bytes: CEC.regsPdf([mr], false), mime: 'application/pdf' });
+        /* V4.7.0 (item 46, his words 30-11-2026 03:31: "Monday and thursday are opd days. And your census register did not send the OPD list as intended"):
+           the OPD register lists only patients with OPD numbers; his OPD patients had MR numbers, so it was empty and left out. On an OPD day the
+           pack has the OPD day list (Lists > OPD day list: every OPD patient of the census day), right after the MR register. */
+        if (v47() && opdDay) {
+          var ol = CEC.listSpec('opd', shifts, {}, canClin());
+          if (ol.n) files.push({ label: 'OPD list', name: 'OPD List ' + dmy + '.pdf', bytes: CEC.listPdf({ title: ol.title, sub: CEC.weekday(day) + ', ' + dmy + '  |  ' + ol.n + ' patient' + (ol.n === 1 ? '' : 's'), cols: ol.cols, groups: ol.groups, empty: 'No patients.' }, logoBytes()), mime: 'application/pdf' });
+        }
         var ents = []; rs.forEach(function (s) { ents = ents.concat((s.entries || []).map(function (e) { return e; })); });
         var sum = CEC.regSum({ shift: 'M', censusDate: day, entries: ents, status: 'closed', closedAt: '' }, ents.filter(function (e) { return !/^(q-|tmp)/.test(e.id || '') && !e.opd && e.cat !== 'DC'; }), 'mr', { clin: canClin(), now: reg.now });
         sum.head = 'MR REGISTER  -  24 HOURS, ' + (CEC.weekday(day) + ' ' + dmy).toUpperCase() + ' (08:30 TO 08:30)';
@@ -17432,7 +17443,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var tok = store_('cec_token'), last = store_('cec_last');
     if (!APP_BUILD && tok && last && Date.now() - last > IDLE_MS && !store_('cec_printid')) { tok = null; store_('cec_token', ''); store_('cec_cache', ''); toast('You were signed out after 4 hours without activity.'); }
     if (!tok) { S.loaded = true; render(); return; }
-    S.token = tok;
+    S.token = tok; S.viewHold = Date.now();                // V4.7.0 (item 45): the kept page is not touched until viewBack() reads it
     var cache = store_('cec_cache'), uid = tokenUid(tok), quick = cache && cache.st && cache.st.me && cache.uid === uid && (cache.view || '') === tokenView(tok) && Date.now() - (cache.at || 0) < (APP_BUILD ? 7 * 86400000 : 12 * 3600000);
     if (quick) {                                          // open at once with the last saved copy, then bring it up to date
       applyState(cache.st); S.stale = true; S.loaded = true; S.day = currentCensus(); S.view = 'home'; render(); viewBack();
