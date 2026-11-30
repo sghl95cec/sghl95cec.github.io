@@ -1497,6 +1497,23 @@ button.pkhome.pkdone1 svg{width:16px;height:16px;color:var(--g7)}
 .pkall{border-width:2px;margin-top:10px}
 .pkall .pkn{background:var(--g7)}
 .pkday .in{flex:1}
+/* V4.7.6 (item 53): the official group message form */
+.offform .fsec { margin-top: 14px; }
+.offrow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 38px; gap: 6px; margin: 6px 0; align-items: center; }
+.offrow .in { margin: 0; }
+.offrow .offn { text-align: center; font-weight: 700; }
+.offrow .offx { padding: 0; height: 38px; min-height: 38px; font-size: 18px; }
+.offdead { border: 1px solid var(--line, #d7ddd9); border-radius: 10px; padding: 8px 10px 10px; margin: 8px 0; }
+.offdead .in { text-transform: uppercase; }
+.offdh { display: flex; justify-content: space-between; align-items: center; }
+.offg2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.offg3 { display: grid; grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1.2fr); gap: 8px; }
+.offform .lv-act { display: flex; flex-wrap: wrap; gap: 8px; }
+/* V4.7.6 (item 54): App download */
+.appdl-b { display: grid; gap: 8px; }
+.appdl-b a.btn { text-decoration: none; text-align: center; }
+.appdl-st { margin: 6px 0 0; padding-left: 22px; }
+.appdl-st li { margin: 0 0 8px; line-height: 1.45; font-size: 14px; }
 
 </style>
 <script>
@@ -4906,6 +4923,10 @@ var CEC = (function () {
       head('Duke Treadmill Score');
       para(c.duke + ' (' + c.dukeRisk.toLowerCase() + ')' + (c.bruce ? '' : '; the score applies to the Bruce protocol') + (r.dukeM ? '. Machine (automatic ST): ' + r.dukeM : '') + '.');
     }
+    if (r.rs === 'P') {                                   // V4.7.4 (item 50): a provisional ETT report says so, as echo
+      var pv = 'This is the provisional report as per ' + dmy(r.prDate || ymd(new Date())).replace(/-/g, '/') + '. Kindly collect final report from Cardiac Emergency Centre, SGHL.';
+      y += 4; P.wrap(pv, 'HB', FS, W).forEach(function (w) { room(LH); d.text(L, y, w, 'HB', FS); y += LH; });
+    }
     room(LH * 3); y += 4; d.text(L, y, 'CONCLUSION:', 'HB', FS + 1);
     var cw2 = P.width('CONCLUSION:', 'HB', FS + 1) + 6;
     P.wrap(r.conclusion || '-', 'B', FS + 1, W - cw2).forEach(function (w) { room(LH + 1); d.text(L + cw2, y, w, 'B', FS + 1); y += LH + 1; });
@@ -5092,11 +5113,76 @@ var CEC = (function () {
         [['Outcome', outTable(entries).rows.map(function (r) { return r[0] + ': ' + r[3]; })]]));
     return waEnd(L, m);
   }
+  /* V4.7.6 (item 53, his format 30-11-2026 23:25; his answers 23:44): the official hospital data group message. offData: the form, filled by the
+     census (every patient once: the category, diagnosis and outcome lines each add up to the total); offText: the message from the form (as the
+     staff left it). deaths: rows of apiDeathRegister (S/O or W/O, CNIC and doctor of a death certificate, matched by MR No.). */
+  var OFF_DX = [['BROUGHT DEAD', ['Brought dead']], ['HYPERTENSION', ['Hypertension', 'Uncontrolled hypertension']], ['HYPERTENSIVE URGENCY', ['Hypertensive urgency']],
+    ['HYPERTENSIVE EMERGENCY', ['Hypertensive emergency']], ['ISCHEMIC HEART DISEASE (IHD)', ['Ischemic heart disease (IHD)', 'Known IHD, post-PCI (stented)', 'Known IHD, post-CABG']],
+    ['MYOCARDIAL INFARCTION (MI)', ['Myocardial infarction (MI)', 'STEMI', 'NSTEMI']], ['ACS / UNSTABLE ANGINA', ['Acute coronary syndrome / unstable angina']],
+    ['HEART FAILURE', ['Heart failure', 'Acute pulmonary edema']], ['POST-MI HEART FAILURE', ['Post-MI heart failure']], ['DILATED CARDIOMYOPATHY', ['Dilated cardiomyopathy']],
+    ['HYPERTROPHIC CARDIOMYOPATHY', ['Hypertrophic cardiomyopathy']],
+    ['ARRHYTHMIA', ['Atrial fibrillation', 'Atrial flutter', 'Supraventricular tachycardia (SVT)', 'Ventricular tachycardia', 'Bradycardia / heart block']],
+    ['PALPITATIONS', ['Palpitations']], ['SYNCOPE', ['Syncope']], ['CARDIAC ARREST', ['Cardiac arrest']], ['STROKE (CVA)', ['Stroke (CVA)']],
+    ['MUSCULOSKELETAL CHEST PAIN', ['Musculoskeletal chest pain']], ['GERD', ['GERD']], ['ANXIETY / PANIC ATTACK', ['Anxiety / panic attack']],
+    ['DIABETES MELLITUS', ['Diabetes mellitus']], ['DYSLIPIDEMIA', ['Dyslipidemia']], ['HEADACHE / MIGRAINE', ['Headache / migraine']], ['VERTIGO / DIZZINESS', ['Vertigo / dizziness']],
+    ['CARDIAC FOLLOW-UP / REVIEW', ['Cardiac follow-up / review']], ['REGULAR CHECK-UP', ['Regular check-up / no acute illness', 'BP check, normal']]];
+  var OFF_MAP = {}; OFF_DX.forEach(function (g, i) { g[1].forEach(function (n) { OFF_MAP[n.toLowerCase()] = i; }); });
+  function offData(day, shifts, deaths) {
+    var E = recEntries(shifts), c = sexCount(E), n = function (f) { return String(E.filter(f).length); };
+    var bd = function (e) { return e.cat === 'BD' || e.out === 'BD'; }, exp = function (e) { return !bd(e) && e.out === 'EXP'; };
+    var has = function (e, p) { return (e.procs || []).indexOf(p) >= 0; }, med = function (e, re) { return (e.meds || []).some(function (m) { return re.test(String(m)); }); };
+    var cat = [['Emergency / Resus', n(function (e) { return e.cat === 'EMR' && !bd(e) && !exp(e); })], ['OPD', n(function (e) { return e.cat === 'OPD' && !bd(e) && !exp(e); })],
+      ['Brought dead', n(bd)], ['Expired in CEC', n(exp)]];
+    var dc = E.filter(function (e) { return e.cat === 'DC' && !bd(e) && !exp(e); }).length; if (dc) cat.push(['Day Care', String(dc)]);
+    var proc = [['BP checked', n(function (e) { return has(e, 'BP'); })], ['ECG', n(function (e) { return has(e, 'ECG'); })], ['Echo', n(function (e) { return has(e, 'ECHO'); })],
+      ['ETT', n(function (e) { return has(e, 'ETT'); })], ['IV Medications', n(function (e) { return med(e, /^\s*IV\b/i) || has(e, 'MED'); })],
+      ['Nebulizations', n(function (e) { return has(e, 'NEB') || med(e, /^\s*NEBS?\b/i); })], ['CPR', n(function (e) { return has(e, 'CPR'); })]];
+    var cnt = {}, misc = 0, none = 0;
+    E.filter(function (e) { return e.cat !== 'DC'; }).forEach(function (e) {   // the diagnosis is counted with the patient's MR / OPD entry (as the letter)
+      var d = mainDx(e)[0]; if (bd(e)) d = 'Brought dead';
+      if (!d) { none++; return; }
+      var i = OFF_MAP[String(d).toLowerCase()]; if (i == null) misc++; else cnt[i] = (cnt[i] || 0) + 1;
+    });
+    var dx = Object.keys(cnt).map(Number).sort(function (a, b) { return cnt[b] - cnt[a] || a - b; }).map(function (i) { return [OFF_DX[i][0], String(cnt[i])]; });
+    if (misc) dx.push(['MISC', String(misc)]); if (none) dx.push(['NOT YET RECORDED', String(none)]);
+    var key = function (x) { return String(x || '').replace(/\s+/g, '').toUpperCase(); }, byMr = {};
+    (deaths || []).forEach(function (r) { if (r && key(r.mr)) byMr[key(r.mr)] = r; });
+    var dead = E.filter(function (e) { return bd(e) || exp(e); }).sort(function (a, b) { return (a._date || '') + (a.t || '') < (b._date || '') + (b.t || '') ? -1 : 1; }).map(function (e) {
+      var b = e.bd || {}, k = byMr[key(bdMr(e))] || byMr[key(e.mr)] || {}, a = bdAge(e);
+      return { name: UP(e.name), so: b.so && b.soName ? b.so : k.so && k.soName ? k.so : '', soName: UP(b.so && b.soName ? b.soName : k.so && k.soName ? k.soName : ''),
+        age: a !== '' && a != null ? String(a).replace(/\s*years?$/i, '') : '', sex: e.sex === 'M' || e.sex === 'F' ? e.sex : '', mr: String(bdMr(e) || ''),
+        how: bd(e) ? 'BROUGHT DEAD' : 'EXPIRED IN CEC', cnic: b.cnic || k.cnic || '', doc: UP(String(k.doctor || e.decBy || '').replace(/^DR\.?\s*/i, '')), staff: UP(e.regBy || '') };
+    });
+    var out = outTable(E).rows.map(function (r) { return [r[0], String(r[3])]; });
+    return { date: day, tot: [['Total', String(c.T)], ['Male', String(c.M)], ['Female', String(c.F)]], cat: cat, proc: proc, dx: dx, dead: dead, out: out };
+  }
+  function offDeadLines(d) {
+    var age = String(d.age || '').trim(), a = /^\d+$/.test(age) ? age + 'yrs' : age;
+    var L1 = [UP(d.name || '').trim() + (d.so && String(d.soName || '').trim() ? ' ' + d.so + ' ' + UP(d.soName).trim() : ''), [a, d.sex].filter(Boolean).join(' '),
+      d.mr ? 'MR No. ' + String(d.mr).trim() : '', d.how || '', 'CNIC ' + (String(d.cnic || '').trim() || 'NOT YET')].filter(Boolean).join(', ');
+    var doc = UP(String(d.doc || '').trim()).replace(/^DR\.?\s*/, ''), L2 = [doc ? 'Dr. ' + doc + ' (declared)' : '', String(d.staff || '').trim() ? 'Staff: ' + UP(d.staff).trim() : ''].filter(Boolean).join(', ');
+    return L2 ? [L1, L2] : [L1];
+  }
+  function offText(F) {
+    F = F || {};
+    var L = (DEMO.on ? ['*' + DEMO_LINE + '*', ''] : []).concat(['*CARDIAC EMERGENCY CENTRE (CEC)*', 'Sindh Government Hospital Liaquatabad, Karachi', '', 'Date: ' + dmy(F.date || ''), '', 'Last 24 Hours Data']);
+    var sec = function (t, rows) {
+      L.push('', '*' + t + '*');
+      (rows || []).forEach(function (r) { var l = String(r[0] || '').trim(), v = String(r[1] == null ? '' : r[1]).trim(); if (l || v) L.push(l + ': ' + (v === '' ? '0' : v)); });
+    };
+    sec('Patients Census', F.tot); sec('Category', F.cat); sec('Procedures', F.proc); sec('Diagnoses', F.dx);
+    L.push('', '*Brought dead / expired in CEC*');
+    var dd = (F.dead || []).filter(function (d) { return String(d.name || '').trim(); });
+    if (!dd.length) L.push('None');
+    dd.forEach(function (d, i) { var x = offDeadLines(d); L.push((i + 1) + '. ' + x[0]); if (x[1]) L.push(x[1]); });
+    sec('Outcomes', F.out);
+    return L.join('\n');
+  }
 
   return {
     CATS: CATS, OUTS: OUTS, outExtra: outExtra, PROCS: PROCS, SHIFTS: SHIFTS, DEFAULTS: DEFAULTS, label: label, short: short, shiftName: shiftName, ymd: ymd, addDays: addDays,
     dmy: dmy, hm: hm, hm12: hm12, dxOf: dxOf, mainDx: mainDx, shiftTimes: shiftTimes, censusDateFor: censusDateFor, suggestShift: suggestShift, sexCount: sexCount, monthName: monthName,
-    shiftModel: shiftModel, dropDx: dropDx, dayModel: dayModel, monthModel: monthModel, last24Model: last24Model, deathRegSpec: deathRegSpec, diedOf: diedOf, DIED_L: DIED_L, letterHtml: letterHtml, letterPdf: letterPdf, summaryText: summaryText, esc: h,
+    shiftModel: shiftModel, dropDx: dropDx, dayModel: dayModel, monthModel: monthModel, last24Model: last24Model, deathRegSpec: deathRegSpec, diedOf: diedOf, DIED_L: DIED_L, letterHtml: letterHtml, letterPdf: letterPdf, summaryText: summaryText, offData: offData, offText: offText, esc: h,
     EXAMS: EXAMS, deathCertPdf: deathCertPdf, deathCertSvg: deathCertSvg, svgOf: svgOf, sidesOf: sidesOf, pagesN: pagesN, dupTestPdf: dupTestPdf, listPlain: listPlain, listPlainPdf: listPlainPdf, opdSlipPdf: opdSlipPdf, slipOps: slipOps, slipPdf: slipPdf, slipPdfMany: slipPdfMany, slipSvg: slipSvg, slipSvgMany: slipSvgMany, slipSheets: slipSheets, isErSlip: isErSlip, slipVitals: slipVitals, SLIP_TOP: SLIP_TOP, STAFF_PROCS: STAFF_PROCS, listPdf: listPdf, listCsv: listCsv,
     LIST_CATS: LIST_CATS, listCatOf: listCatOf, certHtml: certHtml, setDemo: setDemo, DEMO_LINE: DEMO_LINE, weekday: weekday, MEDS: MEDS, DX_GROUPS: DX_GROUPS, DX_LIST: DX_LIST, DXKW: DXKW, FREQ_DX: FREQ_DX, canonDx: canonDx, canonList: canonList, dxMatch: dxMatch, dxKey: dxKey, LIST_KINDS: LIST_KINDS, listSpec: listSpec, LIST_COLS: LIST_COLS, LIST_COLSETS: LIST_COLSETS, LIST_PRESETS: LIST_PRESETS, LIST_DEF: LIST_DEF,
     listCfg: listCfg, presetCfg: presetCfg, listColsFor: listColsFor, buildList: buildList, todayLists: todayLists, REGISTERS: REGISTERS, regCounts: regCounts, registerLists: registerLists, dlLists: dlLists, DL_KINDS: DL_KINDS, dtWeave: dtWeave, jpegImg: jpegImg, DT_FORMS: DT_FORMS, DT_ROWS: REG_ROWS, regWeave: regWeave, regPdf: regPdf, regsPdf: regsPdf, regSpec: regSpec, regSum: regSum, regLite: regLite, REG_DEF: REG_DEF, REG_ROWS: REG_ROWS, dtFormPdf: dtFormPdf, dtPrompt: dtPrompt, dtParse: dtParse, listPdfMany: listPdfMany, listText: listText, listTitle: listTitle, APPTS: APPTS, APPT_STATUS: APPT_STATUS, apptType: apptType,
@@ -5200,8 +5286,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return null;
   }
   var IDLE_MS = 4 * 3600000;
+  window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
+  function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.7.3 (30-11-2026 07:16)';
+  var APP_VER = 'CEC V4.7.6 (01-12-2026 00:48)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5218,10 +5306,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (S.serverVer && verKey(S.serverVer) > verKey(APP_VER) ? 'Close the app or page and open it again.' : 'In Apps Script replace Code.gs, then Deploy &gt; Manage deployments &gt; Edit &gt; Version: New version &gt; Deploy.') + '</section>';
   }
   var IDLE_MSG = 'You were signed out after 4 hours without activity. Please sign in again.';
-  function idleOut() { if (APP_BUILD || store_('cec_counter') || isPrintId() || store_('cec_printid')) return false; if (S.me && S.lastAct && Date.now() - S.lastAct > IDLE_MS) { signOut(IDLE_MSG); return true; } return false; }
+  function idleOut() { if (APP_BUILD || store_('cec_counter') || isPrintId() || store_('cec_printid')) return false; if (S.me && S.lastAct && rNow() - S.lastAct > IDLE_MS) { signOut(IDLE_MSG); return true; } return false; }
   function touch() {
     if (idleOut()) return;
-    S.lastAct = Date.now();
+    S.lastAct = rNow();
     if (!touch.saved || S.lastAct - touch.saved > 30000) { touch.saved = S.lastAct; store_('cec_last', S.lastAct); }
     if (!touch.rn || S.lastAct - touch.rn > 60000) { touch.rn = S.lastAct; setTimeout(function () { if (typeof renewSignIn === 'function') renewSignIn(); }, 0); }   // in use: keep the sign-in
   }
@@ -5443,7 +5531,62 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   try { applyTheme(store_('cec_theme'), false); } catch (e) { }
 
+  /* V4.7.4 (item 49): the Practice clock of a practice sign-in: this page runs on the chosen time too (the server does the same for its requests). */
+  var REAL_DATE = window.__cecRealDate || window.Date;
+  function pclkSet(pc) {
+    var off = pc && pc.off ? +pc.off : 0;
+    if (S.pclkOff === off) return; S.pclkOff = off;
+    if (!off) { window.Date = REAL_DATE; return; }
+    var R = REAL_DATE, D = function (a, b, c, d, e, f, g) {
+      if (!(this instanceof D)) return new R(R.now() + off).toString();
+      var n = arguments.length;
+      return n === 0 ? new R(R.now() + off) : n === 1 ? new R(a) : new R(a, b, c == null ? 1 : c, d || 0, e || 0, f || 0, g || 0);
+    };
+    D.prototype = R.prototype; D.now = function () { return R.now() + off; }; D.UTC = R.UTC; D.parse = R.parse;
+    window.Date = D;
+  }
+  function pclkHtml() {
+    if (!isDemo() || !v474()) return '';
+    var pc = S.pclock, SH = { M: 'Morning', E: 'Evening', N: 'Night' };
+    return '<section class="card pclk"><div class="ct">Practice clock</div><p class="small" style="margin:0 0 8px">' + (pc ? 'The practice census runs as on <b>' + h(CEC.weekday(pc.date) + ' ' + CEC.dmy(pc.date) + ', ' + SH[pc.shift]) + '</b> (the clock runs on from there). Real IDs are not affected.' :
+      'Real time. Choose any day and shift to practise it: OPD day numbers, Echo and ETT days, the night shift, the daily pack and letters.') + '</p>' +
+      '<div class="sbtns"><button type="button" class="btn pri" data-act="pc-open">' + (pc ? 'Change' : 'Choose a day and shift') + '</button>' + (pc ? '<button type="button" class="btn" data-act="pc-real">Real time</button>' : '') + '</div></section>';
+  }
+  function pclkLast(wd) {                                   // the latest date (today or before) with this weekday (1 Monday … 4 Thursday)
+    var d = new REAL_DATE(REAL_DATE.now() + 5 * 3600000); for (var i = 0; i < 7; i++) { if (d.getUTCDay() === wd) break; d = new REAL_DATE(d.getTime() - 86400000); }
+    return d.toISOString().slice(0, 10);
+  }
+  function pclkOpen() {
+    var pc = S.pclock || {}, today = new REAL_DATE(REAL_DATE.now() + 5 * 3600000).toISOString().slice(0, 10);
+    var chips = [[1, 'Mon OPD'], [2, 'Tue ETT'], [3, 'Wed Echo'], [4, 'Thu OPD']].map(function (c) { return '<button type="button" class="btn sm" data-pc="' + pclkLast(c[0]) + '">' + c[1] + '</button>'; }).join(' ');
+    modal('Practice clock', '<p class="small" style="margin:0 0 8px">Only this practice sign-in. The practice census then runs on that day and shift.</p>' +
+      '<div class="small muted" style="margin-bottom:6px">Quick: ' + chips + '</div>' +
+      '<div class="row2"><div><label class="lb" for="pcDate">Day</label><input class="in" type="date" id="pcDate" value="' + h(pc.date || today) + '"></div>' +
+      '<div><label class="lb" for="pcShift">Shift</label><select class="in" id="pcShift">' + [['M', 'Morning'], ['E', 'Evening'], ['N', 'Night']].map(function (x) { return '<option value="' + x[0] + '"' + ((pc.shift || 'M') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div></div>',
+      [{ label: 'Back', value: null }, { label: 'Set the clock', cls: 'pri', value: 'set' }]).then(function (v) {
+        if (v !== 'set') return;
+        var dt = (S.pcPick || {}).date, sh = (S.pcPick || {}).shift; S.pcPick = null;
+        if (!dt) return;
+        pclkSave({ date: dt, shift: sh });
+      });
+    setTimeout(function () {
+      var m = document.getElementById('modal'); if (!m) return;
+      var keep = function () { var a = document.getElementById('pcDate'), b = document.getElementById('pcShift'); S.pcPick = { date: a && a.value, shift: b && b.value }; };
+      keep(); m.addEventListener('change', keep); m.addEventListener('input', keep);
+      Array.prototype.forEach.call(m.querySelectorAll('[data-pc]'), function (bt) { bt.addEventListener('click', function () { var a = document.getElementById('pcDate'), b = document.getElementById('pcShift'); if (a) a.value = bt.getAttribute('data-pc'); if (b) b.value = 'M'; keep(); }); });
+    }, 0);
+  }
+  function pclkSave(d) {
+    toast(d.real ? 'Back to the real time\u2026' : 'Setting the practice clock\u2026');
+    api('apiPracticeClock', JSON.stringify(d)).then(function (r) {
+      S.pclock = r.pclock || null; pclkSet(S.pclock);
+      try { localStorage.removeItem('cec_cache'); } catch (x) { }
+      setTimeout(function () { location.reload(); }, 300);      // everything fresh on the new time
+    }, function (e) { toast(errText(e)); });
+  }
   function applyState(st) {
+    if (v474()) S.ettProv = st.ettProv || 0;            // V4.7.4 (item 50): provisional ETT reports waiting
+    if (v474()) { S.pclock = st.pclock || null; pclkSet(isDemo() || (st.me && st.me.demo) ? S.pclock : null); }   // V4.7.4 (item 49)
     try { if (st.theme !== undefined && !S.thPrev) applyTheme(st.theme); } catch (e) { }
     S.wifiOk = !!st.wifi;                                // 24-11-2026 (V3.5): this ID may see the CEC Wi-Fi password
     S.early = st.early || null;                          // V3.8: "End the <shift> register" from 1 hour before its end
@@ -5791,6 +5934,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (msg) toast(msg);
   }
   function authHtml() {
+    if (S.auth === 'appdl' && appDlOn()) return appDlHtml(true);   // V4.7.6 (item 54)
     if (S.auth === 'forgot') return forgotHtml();
     if (S.auth === 'register') {
       var r = S.reg || {};
@@ -5814,7 +5958,38 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div id="loginNote" class="muted small center" style="margin-top:6px" aria-live="polite"></div>' +
       '<div class="center"><button class="lnk" data-act="auth-forgot">Forgot password?</button></div></section>' +
       '<section class="card"><div class="ct">New staff member?</div><p class="muted small" style="margin:0 0 4px">Doctors, nursing staff and students can request an account here.</p>' +
-      '<button class="btn block" data-act="auth-reg">Request an account</button></section></div>';
+      '<button class="btn block" data-act="auth-reg">Request an account</button></section>' +
+      (appDlOn() ? '<section class="card"><div class="ct">CEC phone app (Android)</div><p class="muted small" style="margin:0 0 4px">Download the app and copy the script link, with the steps to install.</p>' +
+        '<button class="btn block" data-act="auth-appdl">App download</button></section>' : '') + '</div>';   // V4.7.6 (item 54)
+  }
+  /* ---------- V4.7.6 (item 54, his words 01-12-2026 00:25 "a folder on the webiste so that any one can download apk from there and copy the script
+     lonk"; 00:47 "Make App Download tab. On app it should not appear. Add steps to how to install"): the website only (never in the phone app);
+     the menu tab and a card on the sign-in page. His links (00:27). ---------- */
+  var APP_DL = { apk: 'https://drive.google.com/file/d/1CZdjWZrdqOOmgXOKY9tkYb9OcH9oGM2C/view?usp=sharing',
+    link: 'https://script.google.com/macros/s/AKfycbwFiZ_AkBE-sPe5rbOnK6btMgwQg38xt-pqebz-RmHjseCB1dRqdj4jZJFb5En1ZwQQhg/exec' };
+  function appDlOn() { return !APP_BUILD && v474(); }
+  function appDlHtml(out) {
+    var st = [
+      'Tap <b>Copy the script link</b> first (you paste it in step 6).',
+      'Tap <b>Download the app (APK)</b>. Google Drive opens: tap <b>Download</b> (&#8595;). If it says it cannot scan the file for viruses, tap <b>Download anyway</b>.',
+      'When the download finishes, open <b>CEC Census.apk</b> (from the notification, or Files &rsaquo; Downloads).',
+      'If the phone says it cannot install unknown apps, tap <b>Settings</b>, turn on <b>Allow from this source</b>, come back and tap <b>Install</b>. If Play Protect warns, tap <b>More details</b> &rsaquo; <b>Install anyway</b>.',
+      'Open the <b>CEC Census</b> app from the home screen or the app list.',
+      'On <b>Connect the app</b>: press and hold the <b>Census link</b> box, tap <b>Paste</b>, then tap <b>Connect</b>.',
+      'Sign in with your census login ID and password (the same as on this website).'];
+    return '<div class="narrow">' + (out ? '' : '<div class="listhead"><h3>App download</h3></div>') +
+      '<section class="card"><div class="ct">CEC Census phone app (Android)</div>' +
+      '<p class="muted small" style="margin:4px 0 10px">Install it once: the census then opens from its own icon on the phone.</p>' +
+      '<div class="appdl-b"><a class="btn pri block" href="' + h(APP_DL.apk) + '" target="_blank" rel="noopener">&#8595; Download the app (APK)</a>' +
+      '<button type="button" class="btn block" data-act="appdl-copy">Copy the script link</button></div>' +
+      '<div class="muted small" style="margin-top:8px;word-break:break-all">Script link: ' + h(APP_DL.link) + '</div></section>' +
+      '<section class="card"><div class="ct">How to install</div><ol class="appdl-st">' + st.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+      '<p class="muted small" style="margin:8px 0 0">For Android phones only. On an iPhone, keep using this website.</p></section>' +
+      (out ? '<button type="button" class="btn block" data-act="auth-login">Back to sign in</button>' : '') + '</div>';
+  }
+  function appDlCopy() {
+    var t = APP_DL.link, done = function () { toast('Script link copied. Paste it in the app (step 6).'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { showText(t); }); else showText(t);
   }
   function setupHtml() {
     return '<div class="narrow"><section class="card"><div class="ct">Connect the app</div><p class="small" style="margin:4px 0 0">Paste the census link once. It is the website link that ends in <b>/exec</b> (ask the admin).</p>' +
@@ -5925,7 +6100,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (v === 'settings' && isAdmin()) api('apiState').then(function (st) { applyCustom(st.custom); if (S.view === 'settings' && !typing()) render(); }, function () { });   // latest options added by users
   }
   /* 19-11-2026 (V2.7): a refresh (reload) opens the page you were on (within 30 minutes), not Home */
-  var VIEW_BACK = ['opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine'];
+  var VIEW_BACK = ['opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl'];
   function viewKeep() { try { store_('cec_view', { v: S.view, ap: S.ap && S.ap.type || '', apStep: S.ap && S.ap.step || '', et: S.echoTab || '', uid: S.me && S.me.id, at: Date.now() }); } catch (e) { } }
   /* V4.7.0 (item 45, his words 30-11-2026 03:28: "when refeeshing at any other page. Automatically takes to home page"): while the census opens
      it draws Home for a moment before viewBack() reopens the page you were on; since V4.6 (item 29) every drawing was kept, so that first Home
@@ -5960,6 +6135,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     petty: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h3M8 12h3M8 16h3M13 8h3M13 12h3M13 16h3"/>',
     mrreg: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h2M8 13h2M8 17h2M12 9h4M12 13h4M12 17h4"/>',
     dt: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><path d="M15 15l4 4M19 15l-4 4"/>',      // 19-11-2026: Down-time forms
+    appdl: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/><path d="M11 18.5h2"/>',   // V4.7.6 (item 54)
     about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01" stroke-width="2.6" stroke-linecap="round"/>',
     signout: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
     /* 24-11-2026 (V3.4): the entries that had no icon (each the same as its Home tile) */
@@ -6000,6 +6176,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (canClin()) a.push({ v: 'census', l: 'Census letters', sub: CEN_MODES });   // 19-11-2026 (V2.7): was Patient census
     if (canAcct()) a.push({ v: 'acct', l: 'Accounting check', badge: S.acctN || 0, blink: !!S.acctD });   // 20-11-2026 (V2.9); V4.0: blinks only for death problems
     if (isAdmin()) a.push({ v: 'bulk', l: 'Bulk sign-off' });
+    if (appDlOn()) a.push({ v: 'appdl', l: 'App download' });   // V4.7.6 (item 54): the website only, never in the phone app
     a.push({ v: 'about', l: 'About' });
     if (packWho()) a.push({ v: 'pack', l: 'Daily WhatsApp pack', badge: packLeft() });   // V4.5 (item 19)
     if (admSplit()) a.push({ v: 'myacc', l: 'Account' });   // V4.5 (item 21)
@@ -6147,6 +6324,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (S.view === 'lists') { v.innerHTML = canClin() ? listsHtml() : '<section class="card">The List builder is for doctors and nursing staff.</section>'; }
     else if (S.view === 'rosters') v.innerHTML = canRosters() ? rostersHtml() : '<section class="card">Shifts and rosters are for doctors.</section>';
     else if (S.view === 'about') v.innerHTML = aboutPageHtml();
+    else if (S.view === 'appdl') v.innerHTML = appDlOn() ? appDlHtml(false) : '<section class="card">The app download is on the census website.</section>';   // V4.7.6 (item 54)
     else if (S.view === 'certs') v.innerHTML = certsHtml();
     else if (S.view === 'acct') v.innerHTML = canAcct() ? acctHtml() : '<section class="card">The Accounting check is for doctors, the Head Nurse and the admin.</section>';
     else if (S.view === 'att') v.innerHTML = attPageHtml();          // 24-11-2026 (V3.3)
@@ -6607,7 +6785,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function v46() { return v45() && !(window.__cecOld6 && !window.__cecNew6); }
   function v462() { return v46() && !(window.__cecOld7 && !window.__cecNew7); }
   function v463() { return v462() && !(window.__cecOld8 && !window.__cecNew8); }
-  function v47() { return v463() && !(window.__cecOld9 && !window.__cecNew9); }   // V4.7.0: the OPD day list in the pack (older tests: window.__cecOld9)  // V4.6.3: the pack sends documents only, with plain names (older tests: window.__cecOld8)   // V4.6.2: side 2 last page first; the pack's day chooser and Send all (older tests: window.__cecOld7)   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
+  function v47() { return v463() && !(window.__cecOld9 && !window.__cecNew9); }
+  function v474() { return v47() && !(window.__cecOld10 && !window.__cecNew10); }   // V4.7.4: the Practice clock; ETT Provisional / Final (older tests: window.__cecOld10)   // V4.7.0: the OPD day list in the pack (older tests: window.__cecOld9)  // V4.6.3: the pack sends documents only, with plain names (older tests: window.__cecOld8)   // V4.6.2: side 2 last page first; the pack's day chooser and Send all (older tests: window.__cecOld7)   // V4.6: one switch for the V4.6 pages (older tests: window.__cecOld6)
   function admSplit() { return isAdmin() && admTiles() && v45(); }   // V4.5 (item 21): Account (everyone) and Admin (the admin) separated
   function ADM_T() { return v45() ? 'Admin' : 'Account &amp; admin'; }
   /* ---------- V4.5 (item 24, his words 28-11-2026 17:20; layout 17:24): Admin > Features ----------
@@ -10916,18 +11095,30 @@ if (typeof module !== 'undefined') module.exports = CEC;
     E.listBusy = true;
     api('apiEttList', JSON.stringify({ q: '' })).then(function (l) { E.listBusy = false; E.list = l || []; if (S.view === 'ettrep') render(); }, function (e) { E.listBusy = false; E.listErr = errText(e); if (S.view === 'ettrep') render(); });
   }
+  function canEttFinal() { return !!S.me && (isAdmin() || S.me.role === 'doctor'); }   // V4.7.4 (item 50): all doctors and the admin
+  function ettProvN() { var E = S.ett; return E && E.list ? E.list.filter(function (x) { return x.rs === 'P'; }).length : (S.ettProv || 0); }
   function ettListHtml() {
     var E = ettInit();
     if (!E.list && !E.listBusy) setTimeout(ettLoadList, 0);
-    var q = (E.q || '').trim().toUpperCase(), l = (E.list || []).filter(function (x) { return !q || String(x.name).toUpperCase().indexOf(q) >= 0 || String(x.mr).toUpperCase().indexOf(q) >= 0; });
-    var html = '<div class="narrow"><div class="listhead"><h3>ETT reports</h3><button class="btn sm" data-act="ap-type" data-v="ETT">&lsaquo; ETT</button></div>';
-    if (canEttRep()) html += '<section class="card"><div class="ct">Make an ETT report</div><label class="lb" for="ettQ">MR No. of the patient</label><div class="addrow"><input class="in" id="ettQ" autocomplete="off" autocapitalize="characters" enterkeyhint="search">' +
+    var sub = v474() ? E.sub || '' : 'all';
+    var q = (E.q || '').trim().toUpperCase(), l = (E.list || []).filter(function (x) { return (!q || String(x.name).toUpperCase().indexOf(q) >= 0 || String(x.mr).toUpperCase().indexOf(q) >= 0) && (sub === 'all' || (sub === 'P' ? x.rs === 'P' : x.rs !== 'P')); });
+    if (v474() && !sub) {                                 // V4.7.4 (item 50): two tiles, as Print echo reports
+      var pN = ettProvN(), fN = (E.list || []).filter(function (x) { return x.rs !== 'P'; }).length;
+      var top = '<div class="narrow"><div class="listhead"><h3>ETT reports</h3><button class="btn sm" data-act="ap-type" data-v="ETT">&lsaquo; ETT</button></div>';
+      if (canEttRep()) top += '<section class="card"><div class="ct">Make an ETT report</div><label class="lb" for="ettQ">MR No. of the patient</label><div class="addrow"><input class="in" id="ettQ" autocomplete="off" autocapitalize="characters" enterkeyhint="search">' +
+        '<button class="btn pri" data-act="ett-find">Find</button></div><p class="muted small" style="margin:6px 0 0">Or tap <b>Report</b> beside a patient on the ETT page (Patients registered for ETT).</p></section>';
+      return top + '<div class="stiles ettiles"><button type="button" class="stile' + (pN ? ' blink' : '') + '" data-act="ett-sub" data-v="P"><span class="sti" aria-hidden="true">' + TSVG(TSV.ecg) + '</span><b>Provisional reports</b><span>' + (E.list ? pN + ' waiting to be made final' : 'Loading\u2026') + '</span></button>' +
+        '<button type="button" class="stile" data-act="ett-sub" data-v="F"><span class="sti" aria-hidden="true">' + TSVG(TSV.ecg) + '</span><b>Final reports</b><span>' + (E.list ? fN + ' report' + (fN === 1 ? '' : 's') : 'Loading\u2026') + '</span></button></div></div>';
+    }
+    var html = '<div class="narrow"><div class="listhead"><h3>' + (sub === 'P' ? 'Provisional ETT reports' : sub === 'F' ? 'Final ETT reports' : 'ETT reports') + '</h3><button class="btn sm" data-act="' + (sub === 'P' || sub === 'F' ? 'ett-sub" data-v="' : 'ap-type" data-v="ETT') + '">&lsaquo; ' + (sub === 'P' || sub === 'F' ? 'ETT reports' : 'ETT') + '</button></div>';
+    if (sub === 'P') html += '<p class="muted small" style="margin:0 0 6px">Waiting to be made final' + (canEttFinal() ? ': open one and save it as Final.' : ' by a doctor.') + '</p>';
+    if (canEttRep() && sub === 'all') html += '<section class="card"><div class="ct">Make an ETT report</div><label class="lb" for="ettQ">MR No. of the patient</label><div class="addrow"><input class="in" id="ettQ" autocomplete="off" autocapitalize="characters" enterkeyhint="search">' +
       '<button class="btn pri" data-act="ett-find">Find</button></div><p class="muted small" style="margin:6px 0 0">Or tap <b>Report</b> beside a patient on the ETT page (Patients registered for ETT).</p></section>';
     html += '<input class="in" id="ettS" type="search" placeholder="Search name or MR No." value="' + h(E.q || '') + '" autocomplete="off" style="margin:8px 0">';
     if (!E.list) return html + '<section class="card center muted"><span class="spin"></span>Loading ETT reports&hellip;</section></div>';
     if (!l.length) return html + '<div class="plist"><div class="empty">' + (q ? 'No ETT report matches.' : 'No ETT report yet.') + '</div></div></div>';
     return html + '<div class="plist">' + l.slice(0, 200).map(function (x) {
-      return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name) + ' <span class="muted">&middot; MR ' + h(x.mr || '-') + '</span></div><div class="pr-sub">' +
+      return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name) + ' <span class="muted">&middot; MR ' + h(x.mr || '-') + '</span>' + (v474() ? ' ' + echoBadge(x.rs === 'P' ? 'P' : 'F') : '') + '</div><div class="pr-sub">' +
         [x.date ? CEC.dmy(x.date) : '', x.sex === 'M' ? 'Male' : x.sex === 'F' ? 'Female' : '', x.age ? x.age + ' y' : '', x.conclusion || '', x.pages ? x.pages + ' machine page' + (x.pages === 1 ? '' : 's') : ''].filter(Boolean).map(h).join(' &middot; ') + '</div></div>' +
         '<div class="sbtns"><button class="btn sm" data-act="ett-open" data-id="' + h(x.id) + '">' + (canEttRep() ? 'Open' : 'View') + '</button><button class="btn sm pri" data-act="ett-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button><button class="btn sm" data-act="ett-dl" data-id="' + h(x.id) + '">' + ICON.dl + '</button></div></div></div>';
     }).join('') + '</div></div>';
@@ -11070,11 +11261,19 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var out = [], one = function (i) { if (i >= r.pages.length) return Promise.resolve(out); return api('apiEttPageGet', r.pages[i]).then(function (p) { if (p && p.data) { var im = CEC.jpegImg(p.data); if (im) out.push(im); } return one(i + 1); }, function () { return one(i + 1); }); };
     return one(0);
   }
-  function ettSave() {
+  function ettSave(rs) {
     var E = ettInit(), r = ettCollect();
     if (!r) return;
     if (!r.conclusion) return toast('Choose the conclusion before saving.');
     if (isOff()) return toast('Saving needs internet.');
+    if (v474() && !rs) {                                  // V4.7.4 (item 50): Provisional or Final (a Final report stays Final)
+      if (r.id && r.rs !== 'P' && r.rs !== undefined) return ettSave('F');
+      if (r.id && !r.rs) return ettSave('F');           // saved before V4.7.4: Final
+      if (!canEttFinal()) return ettSave('P');
+      return modal('Save the ETT report', '<p style="margin:0">Save it as <b>Provisional</b> (to be checked; prints with the line "Kindly collect final report") or as <b>Final</b>?</p>',
+        [{ label: 'Back', value: null }, { label: 'Provisional', value: 'P' }, { label: 'Final', cls: 'pri', value: 'F' }]).then(function (v) { if (v) ettSave(v); });
+    }
+    if (rs) r.rs = rs;
     var picks = E.imgs.map(function (u, k) { return E.pick[k] ? { u: u, k: k } : null; }).filter(Boolean), ids = picks.length || E.imgs.length ? [] : E.pageIds.slice();
     E.busy = 'Saving…'; render();
     var up = function (i) {
@@ -11083,10 +11282,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       return greyUrl(picks[i].u).then(function (gu) { return apiRetry('apiEttPagePut', JSON.stringify({ data: gu.split(',')[1], mime: 'image/jpeg', mr: r.mr, k: picks[i].k + 1 })); }).then(function (x) { ids.push(x.id); return up(i + 1); });   // V4.0: kept as a black-and-white scan
     };
     var data = Object.assign({}, r); delete data.paste; delete data.pages; delete data.imgs;
-    up(0).then(function () { return apiRetry('apiEttSave', JSON.stringify({ id: r.id || '', entryId: r.entryId || '', data: data, pages: ids })); }).then(function (saved) {
+    up(0).then(function () { return apiRetry('apiEttSave', JSON.stringify({ id: r.id || '', entryId: r.entryId || '', data: data, pages: ids, rs: rs || '' })); }).then(function (saved) {
       keepDel('ett'); E.busy = ''; E.cur = Object.assign(r, { id: saved.id, pages: saved.pages || ids }); E.pageIds = (saved.pages || ids).slice(); E.imgs = []; E.pick = {}; E.dirty = false; E.saved = true; E.list = null;
       if (S.ettWait) S.ettWait.at = 0;
-      render(); toast('ETT report saved' + (r.entryId ? '; ETT done is ticked.' : '.'));
+      if (rs) E.cur.rs = saved.rs || rs;
+      render(); toast((rs === 'P' ? 'Provisional ETT report saved' : rs === 'F' ? 'Final ETT report saved' : 'ETT report saved') + (r.entryId ? '; ETT done is ticked.' : '.'));
     }, function (e) { E.busy = ''; render(); toast(errText(e)); });
   }
   function ettOut(how, r) {                                  // how: pv, print, dl
@@ -11222,7 +11422,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var R = S.bd || {}, x = (R.open || []).concat(R.done || []).filter(function (y) { return y.id === id; })[0]; if (!x) return;
     var NA = 'NOT AVAILABLE', b = x.bd || {}, lg = b.log || {};
     var p = pre || { bdMr: b.mr || x.mr || '', bdAge: bdAgeOf(x), bdCnic: b.cnic === NA ? '' : b.cnic || '', bdCell: b.cell === NA ? '' : b.cell || '', bdAddr: b.addr === NA ? '' : b.addr || '',
-      naCnic: b.cnic === NA ? 'on' : '', naCell: b.cell === NA ? 'on' : '', naAddr: b.addr === NA ? 'on' : '' };
+      naCnic: b.cnic === NA ? 'on' : '', naCell: b.cell === NA ? 'on' : '', naAddr: b.addr === NA ? 'on' : '', bdSo: b.so || '', bdSoName: b.soName || '' };
     /* 24-11-2026 (V3.3): "Not available" for each detail; who typed it first and who changed it last; the death certificate's details */
     var who = function (k) { var L = lg[k]; return L ? '<div class="muted small">Typed by ' + h(L.f) + (L.l && L.l !== L.f ? '; changed by ' + h(L.l) : '') + '</div>' : ''; };
     var na = function (k, idn) { return '<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="' + idn + '"' + (p[idn] ? ' checked' : '') + '> Not available (family does not have it)</label>'; };
@@ -11233,6 +11433,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (b.reo ? '<div class="warn small" style="margin:8px 0 0">A death certificate was added for this patient: type the CNIC No. of the deceased (the referral line is taken off).</div>' : '') +
       (oldBd() ? '<div class="row2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div>' + inp('bdMr', 'MR No.') + '</div><div>' + inp('bdAge', 'Age', 'inputmode="text" placeholder="e.g. 65"') + '</div></div>'
         : ag0 ? '' : inp('bdAge', 'Age', 'inputmode="text" placeholder="e.g. 65"')) +
+      (v474() ? '<div class="row2" style="grid-template-columns:110px minmax(0,1fr)"><div><label class="lb" for="bdSo">S/O, D/O, W/O</label><select class="in" id="bdSo">' +   // V4.7.6 (item 53): for the official group message
+        [['', '-'], ['S/O', 'S/O'], ['D/O', 'D/O'], ['W/O', 'W/O']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.bdSo || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div>' + inp('bdSoName', 'Father / husband name', 'autocapitalize="characters"') + who('soName') + '</div></div>' : '') +
       inp('bdCnic', 'CNIC No. of the deceased (13 digits)', CNIC_ATTR) + na('cnic', 'naCnic') + who('cnic') +
       (b.reo || b.cert ? '' : '<label class="decref"><input type="checkbox" id="bdRef"' + (p.bdRef ? ' checked' : '') + '><span><b>No CNIC: referred to tertiary care for the death certificate</b>' +
         '<span class="decline">NO CNIC AVAILABLE. THE FAMILY IS REFERRED TO A TERTIARY CARE HOSPITAL FOR THE DEATH CERTIFICATE. NO DEATH CERTIFICATE IS ISSUED BY CEC, SGH LIAQUATABAD.</span></span></label>') +
@@ -11262,6 +11465,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var was = x.bd, U = function (t) { return String(t || '').trim().toUpperCase(); }, mr0 = U(v.bdMr), age0 = U(v.bdAge);
       var nb = { mr: mr0 && mr0 !== U(x.mr) ? mr0 : '', age: age0 && age0 !== U(x.age) ? age0 : '', ref: v.bdRef ? 1 : 0, cnic: v.naCnic || v.bdRef ? NA : dg ? dg.slice(0, 5) + '-' + dg.slice(5, 12) + '-' + dg.slice(12) : '',
         cell: v.naCell ? NA : !cd ? '' : /^0\d{10}$/.test(cd) ? cd.slice(0, 4) + '-' + cd.slice(4) : String(v.bdCell || '').trim(), addr: v.naAddr ? NA : U(v.bdAddr) };
+      if (v.bdSo != null) { nb.so = v.bdSo || ''; nb.soName = U(v.bdSoName); }   // V4.7.6 (item 53)
       x.bd = Object.assign({}, was || {}, nb);
       var full = !bdMissing(x).length;
       x.bd.at = full ? (was && was.at) || new Date().toISOString() : '';
@@ -11270,7 +11474,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       S.bdOpen = (R.open || []).length; render();
       toast(full ? 'Saved: complete. It leaves this page in 24 hours.' : 'Saved. Still missing: ' + bdMissing(x).join(', ') + '.');
       S.bdSaving = (S.bdSaving || 0) + 1; S.bdMark = (S.bdMark || 0) + 1;
-      apiRetry('apiBdSave', JSON.stringify({ id: x.id, mr: v.bdMr, age: v.bdAge, cnic: v.bdCnic, cell: v.bdCell, addr: v.bdAddr, ref: !!v.bdRef, na: { cnic: !!v.naCnic, cell: !!v.naCell, addr: !!v.naAddr } })).then(function (r) {
+      apiRetry('apiBdSave', JSON.stringify({ id: x.id, mr: v.bdMr, age: v.bdAge, cnic: v.bdCnic, cell: v.bdCell, addr: v.bdAddr, ref: !!v.bdRef, na: { cnic: !!v.naCnic, cell: !!v.naCell, addr: !!v.naAddr }, so: v.bdSo == null ? null : v.bdSo, soName: v.bdSo == null ? null : v.bdSoName })).then(function (r) {
         S.fu = (S.fu || []).filter(function (f) { return !(f.kind === 'bd' && f.id === x.id && !r.open); });
         S.bdSaving--; x.bd = r.bd; if (!S.bdSaving) bdLoad();
       }, function (e) {
@@ -14724,7 +14928,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'echo-wait', act: 'echo-tab', v: 'wait', i: TSV.ewait, l: 'Patients registered for echo', s: nw == null ? 'Waiting for their report' : nw + ' waiting for a report', ok: canEchoSee() },
       { k: 'echo-new', act: 'ec-new', i: TSV.enew, l: 'Make echo report', s: 'For a patient registered for echo', ok: canEchoMake() },
       { k: 'echo-list', act: 'echo-tab', v: 'list', i: NAV_ICON.echo, l: 'Print echo reports', s: v46() && S.echo && S.echo.list && echoProvN() ? echoProvN() + ' provisional waiting' : 'Find, preview and print', ok: canEchoSee(), count: v46() && S.echo && S.echo.list ? echoProvN() : 0, blink: v46() && !!(S.echo && S.echo.list && echoProvN()) },   // V4.6 (item 34)
-      { k: 'ett-rep', act: 'go', v: 'ettrep', i: TSV.ecg, l: 'ETT reports', s: 'Make, find and print ETT reports', ok: canClin() && !isEchoId() },   // 23-11-2026 (V3.2)
+      { k: 'ett-rep', act: 'go', v: 'ettrep', i: TSV.ecg, l: 'ETT reports', s: v474() && ettProvN() ? ettProvN() + ' provisional waiting' : 'Make, find and print ETT reports', ok: canClin() && !isEchoId(), count: v474() ? ettProvN() : 0, blink: v474() && !!ettProvN() },   // 23-11-2026 (V3.2); V4.7.4 (item 50): blinks while provisional reports wait
       { k: 'ett-wait', act: 'ap-type', v: 'ETT', i: TSV.ecg, l: 'Patients registered for ETT', s: 'Until ETT done; ETT bookings', ok: canEttList() && canAppt() },
       { k: 'wifi', act: 'go', v: 'wifi', i: NAV_ICON.wifi, l: 'Wi-Fi password', s: 'CEC Wi-Fi: the password to copy (also without internet)', ok: canWifi() },   // 24-11-2026 (V3.5): not a standard tile
       { k: 'mine', act: 'go', v: 'mine', i: NAV_ICON.mine, l: 'My registrations', s: 'This phone: 30 days, sent or waiting; register pages without internet', ok: canEnter() && newNums() },   // 25-11-2026 (V3.7): not a standard tile
@@ -14882,7 +15086,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var K = S.pk = { day: day, busy: true, files: [], err: '' };
     busyLoad('The pack of ' + CEC.weekday(day) + ' ' + CEC.dmy(day));
     Promise.all([api('apiGetShiftsInRange', day, day), api('apiTodayList', JSON.stringify({ scope: 'range', from: day, to: day })),
-      canCert() ? api('apiDeathRegister', JSON.stringify({ from: day, to: day, quiet: true })).then(null, function () { return null; }) : Promise.resolve(null)]).then(function (R) {
+      canCert() ? api('apiDeathRegister', JSON.stringify({ from: day, to: day, quiet: true })).then(null, function () { return null; }) : Promise.resolve(null),
+      v474() ? api('apiOffGet', day).then(null, function () { return null; }) : Promise.resolve(null)]).then(function (R) {   // V4.7.6 (item 53): the saved official group form
       if (S.pk !== K) return;
       var shifts = R[0] || [], reg = R[1] || {}, rs = reg.shifts || [], ward = R[2] && (R[2].rows || []).filter(function (x) { return x.how === 'WARD'; });
       var dmy = CEC.dmy(day), files = [];
@@ -14892,7 +15097,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var opdDay = shifts.some(function (s) { return s.shift === 'M' && s.opdDay; });
       /* V4.7.2 (his words 30-11-2026 04:58-05:03): every day the Census Letter, the MR Register (every patient with an MR number) and the Summary; and,
          only when the day has such patients (any weekday): the OPD Register (OPD numbers only), the Echo List and the ETT List (MR-number order). */
-      var want = v47() ? ['mr', 'opd', 'echo', 'ett'] : ['mr', 'echo', 'ett'].concat(opdDay ? ['opd'] : []), specs = [];
+      var want = v47() ? ['mr', 'opd', 'echo', 'ett'].concat(v474() ? ['bd'] : []) : ['mr', 'echo', 'ett'].concat(opdDay ? ['opd'] : []), specs = [];   // V4.7.4 (item 51): the BD List, on days with brought dead / expired
       want.forEach(function (k) { var sp = CEC.regSpec(rs, k, { clin: canClin(), now: reg.now, byNum: v47() }); if (sp.n || k === 'mr') specs.push(sp); });
       var all = [], one = function (i) { if (i >= specs.length) return Promise.resolve(); return regPhotosInto(specs[i]).then(function (x) { all.push(x); return one(i + 1); }); };
       return one(0).then(function () {
@@ -14901,14 +15106,16 @@ if (typeof module !== 'undefined') module.exports = CEC;
         var mr = all.filter(function (x) { return x.reg === 'mr'; })[0];
         var PN = v47() ? { mr: 'MR Register', echo: 'Echo List', ett: 'ETT List', opd: 'OPD Register' } : { mr: 'MR Register', echo: 'Echo Register', ett: 'ETT Register', opd: 'OPD Register' };
         if (v47()) { lab.echo = 'Echo list'; lab.ett = 'ETT list'; }
+        lab.bd = 'BD list'; PN.bd = 'BD List';
         if (mr) files.push({ label: 'MR register', name: n3 ? PN.mr + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE.mr + '_' + dmy + '.pdf', bytes: CEC.regsPdf([mr], false), mime: 'application/pdf' });
         var ents = []; rs.forEach(function (s) { ents = ents.concat((s.entries || []).map(function (e) { return e; })); });
         var sum = CEC.regSum({ shift: 'M', censusDate: day, entries: ents, status: 'closed', closedAt: '' }, ents.filter(function (e) { return !/^(q-|tmp)/.test(e.id || '') && !e.opd && e.cat !== 'DC'; }), 'mr', { clin: canClin(), now: reg.now });
         sum.head = 'MR REGISTER  -  24 HOURS, ' + (CEC.weekday(day) + ' ' + dmy).toUpperCase() + ' (08:30 TO 08:30)';
         if (n3) { try { files.unshift({ label: '24-hour summary', name: '24-Hour Summary ' + dmy + '.pdf', bytes: packSumPdf(day, sum), mime: 'application/pdf' }); } catch (x) { } }   // first: WhatsApp shows its page as the preview
         else try { files.push({ label: '24-hour summary (picture)', name: 'CEC_24h_summary_' + dmy + '.png', bytes: packPng(day, sum), mime: 'image/png' }); } catch (x) { }
-        ['echo', 'ett', 'opd'].forEach(function (k) { var sp = all.filter(function (x) { return x.reg === k; })[0]; if (sp) files.push({ label: lab[k], name: n3 ? PN[k] + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE[k] + '_' + dmy + '.pdf', bytes: CEC.regsPdf([sp], false), mime: 'application/pdf' }); });
-        if (v47()) { var RK = { 'Census letter (24 hours)': 0, 'OPD register': 1, 'MR register': 2, 'Echo list': 3, 'ETT list': 4, '24-hour summary': 5 }; files.sort(function (a, b) { return (RK[a.label] == null ? 9 : RK[a.label]) - (RK[b.label] == null ? 9 : RK[b.label]); }); }   // V4.7.2: his order
+        ['echo', 'ett', 'opd', 'bd'].forEach(function (k) { var sp = all.filter(function (x) { return x.reg === k; })[0]; if (sp) files.push({ label: lab[k], name: n3 ? PN[k] + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE[k] + '_' + dmy + '.pdf', bytes: CEC.regsPdf([sp], false), mime: 'application/pdf' }); });
+        if (v47()) { var RK = { 'Census letter (24 hours)': 0, 'OPD register': 1, 'MR register': 2, 'Echo list': 3, 'ETT list': 4, 'BD list': 5, '24-hour summary': 6 }; files.sort(function (a, b) { return (RK[a.label] == null ? 9 : RK[a.label]) - (RK[b.label] == null ? 9 : RK[b.label]); }); }   // V4.7.2: his order
+        if (v474()) { try { K.offAuto = CEC.offData(day, shifts, R[2] && R[2].rows || []); K.offSaved = R[3] && R[3].form ? R[3] : null; offPaint(K); } catch (x) { K.off = ''; } }   // V4.7.4 (item 52); V4.7.6 (item 53): the form
         K.files = files; K.busy = false; K.total = (sum.cols[0].l[0] || [])[1] || 0; busyEnd(); if (S.view === 'pack') render();
       });
     }).then(null, function (e) { if (S.pk !== K) return; K.busy = false; K.err = errText(e); busyEnd(); if (S.view === 'pack') render(); });
@@ -14972,6 +15179,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (v462() ? pkDayHtml(day) : '<div class="dtbar"><input class="in" type="date" id="pkDate" max="' + packDay() + '" value="' + h(day) + '" aria-label="Census day"></div>');
     if (K.err) return '<div class="narrow">' + head + '<div class="err" style="margin-top:10px">Could not make the pack: ' + h(K.err) + '</div><button class="btn block" data-act="pk-reload" style="margin-top:8px">Try again</button></section></div>';
     if (K.busy) return '<div class="narrow">' + head + waitBox('Making the pack…') + '</section></div>';
+    if (S.offEdit && S.offF && S.offF.date === day) return '<div class="narrow">' + offFormHtml(K) + '</div>';   // V4.7.6 (item 53)
     var st = function (k) { var x = packSent(k, day); return x ? '<span class="pkdone">Sent ' + h(CEC.hm(x.at)) + ' by ' + h(x.by || '') + '</span>' : ''; };   // V4.5.1: Pakistan time (was the server's UTC)
     var btn = function (k, n, t, sub) { var x = packSent(k, day); return '<button type="button" class="pkbtn' + (x ? ' sent' : '') + '" data-act="pk-' + k + '"><span class="pkn">' + n + '</span><span class="pkt"><b>' + t + '</b><span>' + sub + '</span>' + st(k) + '</span>' + ICON.share + '</button>'; };
     var pdfs = packFiles(K, 'docs'), pic = packFiles(K, 'pic');
@@ -14986,7 +15194,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         '<p class="muted small" style="margin:10px 0 0">' + (v463() ? 'The share menu opens once: tap your WhatsApp group, then Send. Only the documents go; each has the day in its name. Back here, say whether they all reached the group.' : 'The share menu opens once: tap your WhatsApp group, then Send. Back here, say whether it all reached the group. The message is also copied, in case WhatsApp leaves it out.') + '</p>' +
         '<details class="pkone"' + (S.pkSteps ? ' open' : '') + '><summary>Send step by step (if something did not arrive)</summary><div class="pkbtns">' + btn('msg', 1, 'Send the message', 'Day, date and what the pack holds') + btn('docs', 2, 'Send the documents', pdfs.length + ' PDF file' + (pdfs.length === 1 ? '' : 's') + ' together') +
           (pic.length ? btn('pic', 3, 'Send the summary picture', '24-hour summary') : '') + btn('thanks', pic.length ? 4 : 3, 'Send Thank you', 'THANK YOU.') + '</div>' +
-          '<div class="small muted" style="margin:10px 0 2px">Or each file on its own:</div>' + K.files.map(function (f, i) { return '<button type="button" class="btn sm" data-act="pk-one" data-v="' + i + '">' + ICON.share + ' ' + h(f.label) + '</button>'; }).join('') + '</details></section></div>';
+          '<div class="small muted" style="margin:10px 0 2px">Or each file on its own:</div>' + K.files.map(function (f, i) { return '<button type="button" class="btn sm" data-act="pk-one" data-v="' + i + '">' + ICON.share + ' ' + h(f.label) + '</button>'; }).join('') + '</details></section>' + pkOffHtml(K) + '</div>';
     }
     return '<div class="narrow">' + head +
       '<div class="pklist"><div class="small muted" style="margin:10px 0 4px">This pack (' + K.files.length + ' file' + (K.files.length === 1 ? '' : 's') + '):</div><ol>' + K.files.map(function (f) { return '<li>' + h(f.label) + ' <span class="muted small">' + Math.max(1, Math.round(f.bytes.length / 1024)) + ' KB</span></li>'; }).join('') + '</ol></div>' +
@@ -14994,6 +15202,90 @@ if (typeof module !== 'undefined') module.exports = CEC;
         (pic.length ? btn('pic', 3, 'Send the summary picture', '24-hour summary') : '') + btn('thanks', pic.length ? 4 : 3, 'Send Thank you', 'THANK YOU.') + '</div>' +
       '<p class="muted small" style="margin:10px 0 0">Each button opens the share menu: tap your WhatsApp group, then Send. Back here, say whether it reached the group. WhatsApp lets only you choose the chat; after a few days the group shows first in the menu.</p>' +
       '<details class="pkone"><summary>If the documents did not arrive: send them one by one</summary>' + K.files.map(function (f, i) { return '<button type="button" class="btn sm" data-act="pk-one" data-v="' + i + '">' + ICON.share + ' ' + h(f.label) + '</button>'; }).join('') + '</details></section></div>';
+  }
+  /* V4.7.4 (item 52) / V4.7.6 (item 53, his words 30-11-2026 23:44: "wahan is ka exact and online fill form buna do … jub woh save karein gay to aik
+     sharable message tyar hoga"): the official hospital data group message, beside the pack (not part of it; Send all does not send it). The form
+     is filled by the census; the staff change any number, name or detail, add or take away lines, and Save: kept for that day (only the message;
+     the census is not changed) and the message is ready to copy or share. */
+  function offPaint(K) { K.off = CEC.offText(K.offSaved ? K.offSaved.form : K.offAuto); }
+  function pkOffHtml(K) {
+    if (!v474() || !K || !K.off) return '';
+    var sv = K.offSaved;
+    return '<section class="card pkoff" style="margin-top:12px"><div class="ct">Official hospital data group</div>' +
+      '<p class="muted small" style="margin:4px 0 8px">A text message, not part of the pack: Send all does not send it. ' +
+        (sv ? '<b>Saved by ' + h(sv.by || '') + ' at ' + h(CEC.hm(sv.at)) + '.</b>' : 'Filled by the census; not yet saved.') + ' Check it in the form, then copy (or share) and paste it in the official group.</p>' +
+      '<div class="lv-act"><button type="button" class="btn" data-act="off-edit">Open the form</button><button type="button" class="btn pri" data-act="pk-off-copy">Copy message</button><button type="button" class="btn" data-act="pk-off-share">' + ICON.share + ' Share</button></div>' +
+      '<details class="pkone"><summary>See the message</summary><pre class="pkofftxt" style="white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.45;margin:8px 0 0">' + h(K.off) + '</pre></details></section>';
+  }
+  var OFF_SECS = [['tot', 'Patients Census'], ['cat', 'Category'], ['proc', 'Procedures'], ['dx', 'Diagnoses'], ['dead', 'Brought dead / expired in CEC'], ['out', 'Outcomes']];
+  function offFormHtml(K) {
+    var F = S.offF, row = function (sec, r, i) {
+      return '<div class="offrow"><input class="in" data-of="' + sec + ':' + i + ':0" value="' + h(r[0]) + '" aria-label="Line">' +
+        '<input class="in offn" data-of="' + sec + ':' + i + ':1" value="' + h(r[1]) + '" inputmode="numeric" aria-label="Number">' +
+        '<button type="button" class="btn sm offx" data-act="off-del" data-v="' + sec + ':' + i + '" aria-label="Take this line away">&times;</button></div>';
+    };
+    var dead = function (d, i) {
+      var inp = function (k, lab, at) { return '<label class="lb">' + lab + '</label><input class="in" data-od="' + i + ':' + k + '" value="' + h(d[k] || '') + '"' + (at || '') + '>'; };
+      var sel = function (k, lab, opts) { return '<label class="lb">' + lab + '</label><select class="in" data-od="' + i + ':' + k + '">' + opts.map(function (o) { return '<option value="' + h(o[0]) + '"' + (String(d[k] || '') === o[0] ? ' selected' : '') + '>' + h(o[1]) + '</option>'; }).join('') + '</select>'; };
+      return '<div class="offdead"><div class="offdh"><b>' + (i + 1) + '.</b><button type="button" class="btn sm" data-act="off-ddel" data-v="' + i + '">&times; Take away</button></div>' +
+        inp('name', 'Name') + '<div class="offg2">' + '<div>' + sel('so', 'S/O, D/O, W/O', [['', '-'], ['S/O', 'S/O'], ['D/O', 'D/O'], ['W/O', 'W/O']]) + '</div><div>' + inp('soName', 'Father / husband name') + '</div></div>' +
+        '<div class="offg3"><div>' + inp('age', 'Age (years)', ' inputmode="numeric"') + '</div><div>' + sel('sex', 'Sex', [['', '-'], ['M', 'M'], ['F', 'F']]) + '</div><div>' + inp('mr', 'MR No.') + '</div></div>' +
+        sel('how', 'Died', [['BROUGHT DEAD', 'Brought dead'], ['EXPIRED IN CEC', 'Expired in CEC']]) + inp('cnic', 'CNIC No.', ' inputmode="numeric"') +
+        '<div class="offg2"><div>' + inp('doc', 'Doctor (declared the death)') + '</div><div>' + inp('staff', 'Staff') + '</div></div></div>';
+    };
+    var body = OFF_SECS.map(function (x) {
+      if (x[0] === 'dead') return '<div class="fsec">' + x[1] + '</div>' + (F.dead.length ? F.dead.map(dead).join('') : '<p class="muted small" style="margin:4px 0">None.</p>') +
+        '<button type="button" class="btn sm" data-act="off-dadd">+ Add a death</button>';
+      return '<div class="fsec">' + x[1] + '</div>' + (F[x[0]] || []).map(function (r, i) { return row(x[0], r, i); }).join('') + '<button type="button" class="btn sm" data-act="off-add" data-v="' + x[0] + '">+ Add a line</button>';
+    }).join('');
+    return '<div class="listhead"><h3>Official group message</h3></div><section class="card offform"><div class="ct">Date: ' + h(CEC.weekday(K.day) + ' ' + CEC.dmy(K.day)) + ' &middot; Last 24 Hours Data</div>' +
+      '<p class="muted small" style="margin:4px 0 6px">Filled by the census. Change any number, name or detail; + adds a line, &times; takes one away. Save keeps it for this day (the census itself is not changed) and makes the message.</p>' +
+      body + '<div class="lv-act" style="margin-top:14px"><button type="button" class="btn" data-act="off-back">Back</button><button type="button" class="btn" data-act="off-refill">Fill again from the census</button><button type="button" class="btn pri" data-act="off-save">Save</button></div></section>';
+  }
+  function offInput(t) {
+    var F = S.offF; if (!F) return;
+    var a = t.getAttribute('data-of'), b = t.getAttribute('data-od');
+    if (a) { var p = a.split(':'), r = F[p[0]] && F[p[0]][+p[1]]; if (r) r[+p[2]] = t.value; }
+    else if (b) { var q = b.split(':'), d = F.dead[+q[0]]; if (d) d[q[1]] = t.value; }
+    S.offDirty = true;
+  }
+  function offOpen() {
+    var K = S.pk; if (!K || K.busy || !K.offAuto) return;
+    S.offF = JSON.parse(JSON.stringify(K.offSaved ? K.offSaved.form : K.offAuto)); S.offF.date = K.day; S.offDirty = false; S.offEdit = true; render(); window.scrollTo(0, 0);
+  }
+  function offClose() { S.offEdit = false; S.offF = null; S.offDirty = false; render(); window.scrollTo(0, 0); }
+  function offAct(act, v) {
+    var F = S.offF; if (!F) return;
+    if (act === 'off-add') { F[v] = F[v] || []; F[v].push(['', '']); S.offDirty = true; render(); return; }
+    if (act === 'off-del') { var p = String(v).split(':'); if (F[p[0]]) F[p[0]].splice(+p[1], 1); S.offDirty = true; render(); return; }
+    if (act === 'off-dadd') { F.dead.push({ name: '', so: '', soName: '', age: '', sex: '', mr: '', how: 'BROUGHT DEAD', cnic: '', doc: '', staff: '' }); S.offDirty = true; render(); return; }
+    if (act === 'off-ddel') { F.dead.splice(+v, 1); S.offDirty = true; render(); return; }
+    if (act === 'off-back') { if (!S.offDirty) return offClose(); confirmBox('Leave the form?', 'The changes are not saved.', 'Leave').then(function (ok) { if (ok) offClose(); }); return; }
+    if (act === 'off-refill') { confirmBox('Fill again from the census?', 'Every line goes back to the census numbers and names; your changes in the form are lost (until you Save, the saved one stays).', 'Fill again').then(function (ok) { if (!ok || !S.pk) return; S.offF = JSON.parse(JSON.stringify(S.pk.offAuto)); S.offF.date = S.pk.day; S.offDirty = true; render(); }); return; }
+    if (act === 'off-save') {
+      var K = S.pk, num = function (x) { return parseInt(String(x || '').replace(/\D/g, ''), 10) || 0; }, T = F.tot || [];
+      var tot = T.filter(function (r) { return /^total$/i.test(String(r[0]).trim()); })[0], mf = T.filter(function (r) { return /^(male|female)$/i.test(String(r[0]).trim()); }).reduce(function (a, r) { return a + num(r[1]); }, 0);
+      var go = function () {
+        F.dead.forEach(function (d) { ['name', 'soName', 'mr', 'doc', 'staff'].forEach(function (k) { d[k] = String(d[k] || '').trim().toUpperCase(); }); });   // CAPITALS
+        api('apiOffSave', JSON.stringify({ date: K.day, form: F })).then(function (r) {
+          K.offSaved = r; offPaint(K); S.offEdit = false; S.offF = null; S.offDirty = false; render(); window.scrollTo(0, 0);
+          modal('Saved: the message is ready', '<p class="small" style="margin:0 0 6px">Kept for ' + h(CEC.dmy(K.day)) + '. Copy it or share it, then paste it in the official group.</p><pre class="pkofftxt" style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.4;margin:0;max-height:46vh;overflow:auto">' + h(K.off) + '</pre>',
+            [{ label: 'Close', value: null }, { label: 'Share', value: 'share' }, { label: 'Copy message', cls: 'pri', value: 'copy' }]).then(function (x) { if (x === 'copy') pkOffCopy(); else if (x === 'share') pkOffShare(); });
+        }, function (e) { toast('Not saved: ' + errText(e)); });
+      };
+      if (tot && mf !== num(tot[1])) { confirmBox('Check the numbers', 'Male + Female = <b>' + mf + '</b>, but Total = <b>' + num(tot[1]) + '</b>. Save anyway?', 'Save anyway').then(function (ok) { if (ok) go(); }); return; }
+      go();
+    }
+  }
+  function pkOffCopy() {
+    var t = S.pk && S.pk.off; if (!t) return;
+    var done = function () { toast('Message copied. Paste it in the official group.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { showText(t); }); else showText(t);
+  }
+  function pkOffShare() {
+    var t = S.pk && S.pk.off; if (!t) return;
+    if (!navigator.share) { pkOffCopy(); return; }
+    navigator.share({ text: t }).then(null, function (e) { if (!(e && e.name === 'AbortError')) { toast('Could not share: ' + (e && e.message || e) + '. Copied instead.'); pkOffCopy(); } });
   }
   function packSend(step) {
     var K = S.pk; if (!K || K.busy || K.err) return;
@@ -15022,7 +15314,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var noDash = !isAdmin() && S.me && (S.me.role === 'doctor' || S.me.role === 'nurse' || S.me.role === 'student');
     var doctor = canEdit() || isAdmin(), dash = noDash ? '' : dashCardHtml(), tiles = tilesHtml();
     if (S.tEdit) return '<div class="home1">' + tiles + '</div>';   // 24-11-2026 (V3.4): the tile editor alone
-    return '<div class="home1">' + attLineHtml() + (isAdmin() ? verWarn() + alertCardHtml() : '') + packHomeHtml() + endNoticeHtml() + earlyHtml() + handHtml() + echoDraftHtml() + (doctor ? dash + tiles : tiles + dash) + pendAlertHtml() + '</div>';   // 24-11-2026 (V3.3): attendance line
+    return '<div class="home1">' + pclkHtml() + attLineHtml() + (isAdmin() ? verWarn() + alertCardHtml() : '') + packHomeHtml() + endNoticeHtml() + earlyHtml() + handHtml() + echoDraftHtml() + (doctor ? dash + tiles : tiles + dash) + pendAlertHtml() + '</div>';   // 24-11-2026 (V3.3): attendance line
   }
   /* ---------- 20-11-2026 (V2.9): Accounting check. Every patient is counted in the census: certificates with no census record, MR Nos. with
      two certificates, deaths without a certificate, numbers missing from the register, echo reports with no census record, patients of
@@ -15874,6 +16166,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
         call('apiInfo', []).then(function (r) { var free = !(r && r.printFree === false); if (free !== (S.printFree !== false)) { S.printFree = free; if (S.auth === 'register' && !S.me) render(); } }, function () { });   // one Print desk ID only
         break;
       case 'auth-login': S.auth = 'login'; S.fg = null; render(); break;
+      case 'auth-appdl': S.auth = 'appdl'; render(); window.scrollTo(0, 0); break;   // V4.7.6 (item 54)
+      case 'appdl-copy': appDlCopy(); break;
       case 'auth-forgot': S.fg = { login: $('lId') ? $('lId').value.trim() : '' }; S.auth = 'forgot'; render(); break;
       case 'fg-send': forgotSend(); break;
       case 'fg-code': forgotCode(); break;
@@ -15973,7 +16267,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'pk-msg': case 'pk-docs': case 'pk-pic': case 'pk-thanks': packSend(act.slice(3)); break;   // V4.5 (item 19); V4.5.1: + the picture
       case 'pk-one': { var pf = S.pk && S.pk.files[+v]; if (pf) shareGo([pf], pf.name); break; }   // V4.5.1: one file on its own
       case 'pk-reload': S.pk = null; render(); break;
-      case 'pk-all': packSendAll(); break;                                 // V4.6.2 (item 41)
+      case 'pk-all': packSendAll(); break;
+      case 'pk-off-copy': pkOffCopy(); break;   // V4.7.4 (item 52)
+      case 'off-edit': offOpen(); break;   // V4.7.6 (item 53)
+      case 'off-add': case 'off-del': case 'off-dadd': case 'off-ddel': case 'off-back': case 'off-refill': case 'off-save': offAct(act, v); break;
+      case 'pk-off-share': pkOffShare(); break;
+      case 'pc-open': pclkOpen(); break;
+      case 'ett-sub': ettInit().sub = v || ''; ettInit().q = ''; render(); break;   // V4.7.4 (item 50)                                   // V4.7.4 (item 49)
+      case 'pc-real': pclkSave({ real: true }); break;                                 // V4.6.2 (item 41)
       case 'pk-day': if (v && v <= packDay()) { S.pkSteps = false; packBuild(v); render(); } else busyEnd(); break;   // V4.6.2 (item 40)
       case 'feat-g': S.featG = v || null; render(); window.scrollTo(0, 0); break;   // V4.5 (item 24)
       case 'td-g': S.tdG = v || null; S.tdList = null; render(); window.scrollTo(0, 0); break;   // V4.6.1
@@ -16881,6 +17182,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   document.addEventListener('input', function (ev) {
     var t = ev.target;
+    if (t.getAttribute && (t.getAttribute('data-of') || t.getAttribute('data-od'))) { offInput(t); return; }   // V4.7.6 (item 53)
     if (t.id === 'certQ') { S.certQ = t.value; certSearch(); return; }   // V4.0 (item 4): search every certificate
     if (t.id === 'efAddIn' || (t.classList && t.classList.contains('eblank'))) {   // 24-11-2026 (V3.6): echo reporting (his only exemption from capitals): as typed, each sentence starting with a capital
       var nv = t.id === 'efAddIn' ? sentCase(t.value) : t.value; if (nv !== t.value) { var cp = t.selectionStart, ce = t.selectionEnd; t.value = nv; try { t.setSelectionRange(cp, ce); } catch (x) { } }
@@ -16940,6 +17242,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target;
+    if (t.getAttribute && (t.getAttribute('data-of') || t.getAttribute('data-od'))) { offInput(t); return; }   // V4.7.6 (item 53)
     if (t.id === 'ettFile') { ettFiles(t.files); t.value = ''; return; }   // 23-11-2026 (V3.2)
     if (S.view === 'ettform' && /^et_/.test(t.id || '')) { ettInit().dirty = true; ettCalcPaint(); ettKeep(); return; }
     if (t.getAttribute && t.getAttribute('data-dt')) { dtInput(t); return; }
@@ -17531,7 +17834,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   (function start() {
     if (!hasGoogle()) { S.loaded = true; render(); return; }
     var tok = store_('cec_token'), last = store_('cec_last');
-    if (!APP_BUILD && tok && last && Date.now() - last > IDLE_MS && !store_('cec_printid')) { tok = null; store_('cec_token', ''); store_('cec_cache', ''); toast('You were signed out after 4 hours without activity.'); }
+    if (!APP_BUILD && tok && last && rNow() - last > IDLE_MS && !store_('cec_printid')) { tok = null; store_('cec_token', ''); store_('cec_cache', ''); toast('You were signed out after 4 hours without activity.'); }
     if (!tok) { S.loaded = true; render(); return; }
     S.token = tok; S.viewHold = Date.now();                // V4.7.0 (item 45): the kept page is not touched until viewBack() reads it
     var cache = store_('cec_cache'), uid = tokenUid(tok), quick = cache && cache.st && cache.st.me && cache.uid === uid && (cache.view || '') === tokenView(tok) && Date.now() - (cache.at || 0) < (APP_BUILD ? 7 * 86400000 : 12 * 3600000);
