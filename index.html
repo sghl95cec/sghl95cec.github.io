@@ -4706,7 +4706,7 @@ var CEC = (function () {
     else if (b0 && b1) auto = 'Normal response';
     o.bpResp = r.bpResp || auto; o.bpAuto = auto;
     var h1 = ettNum(r.hr1); o.hrr = h1 != null && hm ? Math.round(hm - h1) : ettNum(r.hrr);
-    if (o.hrr != null) o.hrrBad = o.hrr <= 12;
+    // V4.7.3: HR recovery at 3 minutes (his practice); the 1-minute rule "12 or less is abnormal" no longer applies
     if (mets != null) o.fc = mets >= 10 ? 'Excellent' : mets >= 7 ? 'Good' : mets >= 5 ? 'Fair' : 'Poor';
     var tm = ettMin(r.time), st = ettNum(r.stMm) || 0, ai = Math.max(0, Math.min(2, parseInt(r.angina, 10) || 0));
     o.bruce = /^bruce$/i.test(String(r.proto || 'Bruce').trim());
@@ -4714,22 +4714,103 @@ var CEC = (function () {
     o.minutes = tm;
     return o;
   }
+  /* V4.7.3 (item 48, his words 30-11-2026 07:13: "it should one copy one paste … builtin the code which also contains the prompt … prompt should be solid
+     that fills everything by itself. Third we see heart rate recovery at 3 minute"): one prompt for the Norav report (Claude reads the PDF pictures);
+     PART 1 fills every box of the ETT form (the choices in the form's own words), PART 2 is the draft report for the doctor and the senior. */
   function ettPrompt() {
-    return 'These pages are the report of a treadmill exercise stress test (ETT) machine. Read them and reply with ONLY the lines below, filled in from the report ' +
-      '(write ? for anything you cannot read; leave a line empty after the colon when it is not in the report; no other words, no table).\n\n' +
-      'PROTOCOL: \nEXERCISE TIME (mm:ss): \nMAX METS: \nREST HR: \nMAX HR: \nREST BP: \nMAX BP: \nHR AT 1 MIN RECOVERY: \nHRR: \nDUKE SCORE (MACHINE): \nST/HR INDEX: \nREFERRING PHYSICIAN: \nMEDICATIONS: \n' +
-      'STAGES: (one line per row of the exercise summary table, exercise, cooldown and recovery, in order)\nphase and stage | time in stage mm:ss | speed mph | grade % | HR | BP (empty if none)\n';
+    var L = function (a) { return a.map(function (x) { return '"' + x + '"'; }).join(', '); };
+    return [
+      'You are helping the Cardiac Emergency Centre (CEC), Sindh Government Hospital Liaquatabad, Karachi. The attached PDF (or page pictures) is the full report of ONE treadmill exercise stress test (ETT), usually from the Norav Medical stress ECG system. Read EVERY page: summary page (stage table), Trends page, Comprehensive Page, Events Reports and rhythm strips. A doctor will check your answer against the report and with a senior before the report is signed.',
+      '',
+      'READING RULES',
+      '- Norav prints dates as MM/DD/YYYY. In PART 1 write the study date as YYYY-MM-DD.',
+      '- Under each lead Norav prints two numbers: the ST level in mm at the point shown on the page (e.g. ST = J + 60), then the ST slope. The first number is the ST level.',
+      '- Judge the ST changes yourself from the printed complexes. Do not accept the machine\'s "Worst ST" or its Duke score when those beats are noisy (baseline wander, muscle or motion artefact): use clean beats at a similar heart rate and say which ones in PART 2.',
+      '- HR recovery is measured at 3 MINUTES: the HR 3:00 after exercise stopped (cool-down counts as recovery time). Take it from the stage table or the event pages. HRR at 3 min = maximum HR minus that HR.',
+      '- Read the resting rhythm, resting ECG, ST shape and arrhythmias from the tracings yourself.',
+      '- Never invent. Things the machine does not record (angina, Borg, reason for stopping) stay empty unless the report states them; list them in PART 2 for the doctor to ask the technician.',
+      '- Weight in kg, height in cm (Norav uses lb / in; 0 means not entered: leave empty).',
+      '- Use the character | ONLY in the STAGES lines. Write ? for a value you cannot read.',
+      '',
+      'Reply with exactly these two parts and nothing before PART 1.',
+      '',
+      '=== PART 1: PASTE INTO THE CENSUS ===',
+      'STUDY DATE (YYYY-MM-DD):',
+      'REFERRING PHYSICIAN:',
+      'WEIGHT (KG):',
+      'HEIGHT (CM):',
+      'INDICATION: (one of ' + L(ETT_IND) + ', or your own words)',
+      'MEDICATIONS:',
+      'PROTOCOL: (one of ' + L(ETT_PROTO) + ')',
+      'EXERCISE TIME (mm:ss):',
+      'MAX METS:',
+      'REST HR:',
+      'MAX HR:',
+      'REST BP:',
+      'MAX BP:',
+      'HR AT 3 MIN RECOVERY:',
+      'HRR (MACHINE):',
+      'DUKE SCORE (MACHINE):',
+      'ST/HR INDEX:',
+      'RESTING RHYTHM: (one of ' + L(ETT_RHY) + ')',
+      'OTHER RHYTHM: (only when RESTING RHYTHM is Other)',
+      'RESTING ECG FINDINGS:',
+      'ECG UNINTERPRETABLE BECAUSE OF: (No, or one of ' + L(ETT_UNINT) + ')',
+      'REASON FOR STOPPING: (one of ' + L(ETT_STOP) + '; empty if not stated)',
+      'OTHER REASON:',
+      'ANGINA DURING TEST: (one of ' + L(ETT_ANG) + '; empty if not stated)',
+      'BORG AT PEAK:',
+      'MAX ST DEPRESSION (MM): (your reading, not the noisy machine value)',
+      'ST SHAPE: (one of ' + L(ETT_MORPH) + ', empty if no ST depression)',
+      'ST LEADS:',
+      'ST ONSET (STAGE / HR):',
+      'ST RESOLVED BY (RECOVERY):',
+      'ST ELEVATION (LEADS): (none, or the leads)',
+      'ARRHYTHMIAS: (none, or what and when)',
+      'BP RESPONSE: (one of "Normal response", "Hypertensive response", "Flat (blunted) response", "Fall in systolic BP (abnormal)")',
+      'CONCLUSION: (exactly one of ' + L(ETT_CONC) + ')',
+      'RECOMMENDATION: (one or more of ' + L(ETT_REC) + ', separated by ;)',
+      'OTHER RECOMMENDATION:',
+      'COMMENTS: (2 to 4 short lines for the final report: functional capacity for age and sex, HR and BP response, HRR at 3 min, ST result and Duke risk)',
+      'STAGES:',
+      'phase and stage | time in stage mm:ss | speed mph | grade % | HR | BP (empty if none)',
+      '(one line per row of the exercise summary table, in order: exercise, cooldown, recovery)',
+      '=== END OF PART 1 ===',
+      '',
+      '=== PART 2: DRAFT REPORT FOR THE DOCTOR ===',
+      '1. Patient and test (name, age, sex, ID, date, protocol, referring doctor, medications).',
+      '2. Exercise: time, METs; expected METs for age and sex (women 14.7 - 0.13 x age; men 18 - 0.15 x age) and the % achieved.',
+      '3. Heart rate: rest, maximum, % of age-predicted maximum (220 - age), 85% reached or not, chronotropic response; HR at 3 min of recovery and HRR at 3 min.',
+      '4. Blood pressure: rest, peak, recovery; the response; missing readings.',
+      '5. ECG: resting rhythm and ECG; ST changes (leads, mm: yours and the machine\'s, shape, onset, resolution); ST elevation; arrhythmias; artefact and which beats you used.',
+      '6. Duke treadmill score: the machine\'s and yours (minutes - 5 x ST mm - 4 x angina index), with the risk band (+5 or more low, -10 to +4 intermediate, -11 or less high); say if angina is unknown.',
+      '7. Interpretation and its limits (target HR not reached, abnormal resting ECG, artefact, higher false positives in women).',
+      '8. Recommendation and anything that needs prompt attention.',
+      '9. Check before signing: every value you were unsure of and everything not in the report (ask the technician).',
+      '=== END OF PART 2 ==='
+    ].join('\n');
+  }
+  function ettPick(v, list) {                                  // a choice in the form's own words (exact, then the start of it)
+    var t = String(v || '').trim().toLowerCase().replace(/^["']|["']$/g, ''); if (!t) return '';
+    var x = list.filter(function (o) { return o.toLowerCase() === t; })[0] || list.filter(function (o) { return o.toLowerCase().indexOf(t) === 0 || t.indexOf(o.toLowerCase()) === 0; })[0];
+    return x || '';
   }
   function ettParse(text) {
-    var r = { stages: [] }, inSt = false, map = { 'PROTOCOL': 'proto', 'EXERCISE TIME': 'time', 'MAX METS': 'mets', 'REST HR': 'hrRest', 'MAX HR': 'hrMax', 'REST BP': 'bpRest', 'MAX BP': 'bpMax',
-      'HR AT 1 MIN RECOVERY': 'hr1', 'HRR': 'hrr', 'DUKE SCORE': 'dukeM', 'ST/HR INDEX': 'sthr', 'REFERRING PHYSICIAN': 'ref', 'MEDICATIONS': 'meds' };
+    var r = { stages: [] }, inSt = false, done = false, map = { 'PROTOCOL': 'proto', 'EXERCISE TIME': 'time', 'MAX METS': 'mets', 'REST HR': 'hrRest', 'MAX HR': 'hrMax', 'REST BP': 'bpRest', 'MAX BP': 'bpMax',
+      'HR AT 1 MIN RECOVERY': 'hr1', 'HR AT 3 MIN RECOVERY': 'hr1', 'HRR': 'hrr', 'DUKE SCORE': 'dukeM', 'ST/HR INDEX': 'sthr', 'REFERRING PHYSICIAN': 'ref', 'MEDICATIONS': 'meds',
+      'STUDY DATE': 'date', 'WEIGHT': 'wt', 'HEIGHT': 'ht', 'INDICATION': 'ind', 'RESTING RHYTHM': 'rhy', 'OTHER RHYTHM': 'rhyTxt', 'RESTING ECG FINDINGS': 'ecgFind',
+      'ECG UNINTERPRETABLE BECAUSE OF': 'unint', 'REASON FOR STOPPING': 'stop', 'OTHER REASON': 'stopTxt', 'ANGINA DURING TEST': 'angina', 'BORG AT PEAK': 'borg',
+      'MAX ST DEPRESSION': 'stMm', 'ST SHAPE': 'stMorph', 'ST LEADS': 'stLeads', 'ST ONSET': 'stOnset', 'ST RESOLVED BY': 'stRes', 'ST ELEVATION': 'stElev', 'ARRHYTHMIAS': 'arr',
+      'BP RESPONSE': 'bpResp', 'CONCLUSION': 'conclusion', 'RECOMMENDATION': 'rec', 'OTHER RECOMMENDATION': 'recTxt', 'COMMENTS': 'comments' };
     String(text || '').split(/\r?\n/).forEach(function (ln) {
+      if (done) return;
+      if (/END OF PART 1|PART 2/i.test(ln)) { done = /END OF PART 1|PART 2/i.test(ln) && r.stages.length + Object.keys(r).length > 1; inSt = false; return; }   // V4.7.3: PART 2 (the doctor's draft) is not read into the form
       var t = ln.replace(/\*\*/g, '').replace(/^\s*[-•]\s*/, '').trim(); if (!t) return;
-      var m = /^([A-Z][A-Z \/]*?)(?:\s*\([^)]*\))?\s*:\s*(.*)$/i.exec(t);
+      var m = /^([A-Z][A-Z0-9 \/]*?)(?:\s*\([^)]*\))?\s*:\s*(.*)$/i.exec(t);
       if (m && !/\|/.test(t)) {
         var k = m[1].toUpperCase().trim(), v = m[2].trim();
         if (/^STAGES?$/.test(k)) { inSt = true; return; }
-        if (map[k] && v && v !== '?') r[map[k]] = v;
+        if (map[k] && v && v !== '?' && !/^\(.*\)$/.test(v)) r[map[k]] = v;
         inSt = false; return;
       }
       if (inSt || /\|/.test(t)) {
@@ -4738,6 +4819,18 @@ var CEC = (function () {
       }
     });
     if (r.proto) { var pp = ETT_PROTO.filter(function (p) { return p.toLowerCase() === r.proto.toLowerCase(); })[0]; if (pp) r.proto = pp; }
+    /* V4.7.3: the choices in the form's own words; anything else goes to the form's "other" box */
+    if (r.ind) { var ip = ettPick(r.ind, ETT_IND); if (ip) r.ind = ip; else { r.indTxt = r.ind; r.ind = 'Other'; } }
+    if (r.rhy) { var rp = ettPick(r.rhy, ETT_RHY); if (rp) r.rhy = rp; else { r.rhyTxt = r.rhyTxt || r.rhy; r.rhy = 'Other'; } }
+    if (r.unint) { if (/^no\b|interpretable|^none/i.test(r.unint)) delete r.unint; else { var up = ettPick(r.unint, ETT_UNINT); if (up) r.unint = up; else delete r.unint; } }
+    if (r.stop) { var sp = ettPick(r.stop, ETT_STOP); if (sp) r.stop = sp; else { r.stopTxt = r.stopTxt || r.stop; r.stop = 'Other'; } }
+    if (r.angina) { var ai = ETT_ANG.map(function (x) { return x.toLowerCase(); }).indexOf(String(ettPick(r.angina, ETT_ANG) || '').toLowerCase()); if (ai >= 0) r.angina = String(ai); else delete r.angina; }
+    if (r.stMorph) { var mp = ettPick(r.stMorph, ETT_MORPH); if (mp) r.stMorph = mp; else delete r.stMorph; }
+    if (r.bpResp) { var bl = ['Normal response', 'Hypertensive response', 'Flat (blunted) response', 'Fall in systolic BP (abnormal)'], bp = ettPick(r.bpResp, bl); if (bp) r.bpResp = bp; else delete r.bpResp; }
+    if (r.conclusion) { var cp = ettPick(r.conclusion, ETT_CONC); if (cp) r.conclusion = cp; else { r.comments = (r.comments ? r.comments + '\n' : '') + r.conclusion; delete r.conclusion; } }
+    if (r.rec) { var rl = [], other = []; String(r.rec).split(/;|\n/).forEach(function (x) { x = x.trim(); if (!x) return; var q = ettPick(x, ETT_REC); if (q) { if (rl.indexOf(q) < 0) rl.push(q); } else other.push(x); }); r.rec = rl; if (!rl.length) delete r.rec; if (other.length) r.recTxt = (r.recTxt ? r.recTxt + '; ' : '') + other.join('; '); }
+    if (r.wt && !(parseFloat(r.wt) > 0)) delete r.wt; if (r.ht && !(parseFloat(r.ht) > 0)) delete r.ht;
+    if (r.date) { var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.date) || null; if (!dm) { var d2 = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(r.date); r.date = d2 ? d2[3] + '-' + ('0' + d2[2]).slice(-2) + '-' + ('0' + d2[1]).slice(-2) : r.date; } }
     return r;
   }
   function ettDoc(r, st, logo) {
@@ -4783,7 +4876,7 @@ var CEC = (function () {
       ['Resting HR', r.hrRest ? r.hrRest + '/min' : '-', 'Maximum HR', r.hrMax ? r.hrMax + '/min' + (c.pct ? ' (' + c.pct + '% of predicted ' + c.pred + ')' : '') : '-'],
       ['Target HR (85%)', c.target ? c.target + '/min: ' + (c.reached ? 'achieved' : 'not achieved') : '-', 'Double product', c.dp ? String(c.dp) : '-'],
       ['Resting BP', r.bpRest ? r.bpRest + ' mmHg' : '-', 'Maximum BP', r.bpMax ? r.bpMax + ' mmHg' : '-'],
-      ['BP response', c.bpResp || '-', 'HR recovery (1 min)', c.hrr != null ? c.hrr + '/min' + (c.hrrBad ? ' (abnormal)' : '') : '-'],
+      ['BP response', c.bpResp || '-', 'HR recovery (3 min)', c.hrr != null ? c.hrr + '/min' : '-'],
       ['Reason for stopping', r.stop === 'Other' ? r.stopTxt || 'Other' : r.stop || '-', 'Symptoms', [ETT_ANG[parseInt(r.angina, 10) || 0] === 'None' ? 'No angina' : ETT_ANG[parseInt(r.angina, 10) || 0], r.borg ? 'Borg ' + r.borg : ''].filter(Boolean).join(', ')]
     ];
     var cxw = W / 2;
@@ -5108,7 +5201,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var IDLE_MS = 4 * 3600000;
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.7.2 (30-11-2026 05:05)';
+  var APP_VER = 'CEC V4.7.3 (30-11-2026 07:16)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -10876,7 +10969,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function ettCalcHtml(r) {
     var c = CEC.ettCalc(r || {}), row = function (l, v) { return v === '' || v == null ? '' : '<div class="mpr"><span>' + h(l) + '</span><b>' + h(v) + '</b></div>'; };
     return '<div class="mprows">' + row('Predicted maximum HR (220 − age)', c.pred ? c.pred + '/min' : '') + row('Target HR (85%)', c.target ? c.target + '/min' + (c.reached != null ? (c.reached ? ': achieved' : ': not achieved') : '') : '') +
-      row('Maximum HR', c.pct ? c.pct + '% of predicted' : '') + row('Double product', c.dp || '') + row('BP response', c.bpResp || '') + row('HR recovery (1 min)', c.hrr != null ? c.hrr + '/min' + (c.hrrBad ? ' (abnormal: 12 or less)' : '') : '') +
+      row('Maximum HR', c.pct ? c.pct + '% of predicted' : '') + row('Double product', c.dp || '') + row('BP response', c.bpResp || '') + row('HR recovery (3 min)', c.hrr != null ? c.hrr + '/min' + (c.hrrBad ? ' (abnormal: 12 or less)' : '') : '') +
       row('Functional capacity', c.fc ? c.fc + ' (by METs)' : '') + row('Duke Treadmill Score', c.duke != null ? c.duke + ' (' + c.dukeRisk.toLowerCase() + ')' + (c.bruce ? '' : ', Bruce only') : '') + '</div>';
   }
   function ettFormHtml() {
@@ -10906,7 +10999,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="row2">' + ettIn('mets', 'Maximum METs', r.mets, '', 'decimal') + ettIn('dukeM', 'Duke score (machine)', r.dukeM) + '</div>' +
       '<div class="row2">' + ettIn('hrRest', 'Resting HR', r.hrRest, '', 'numeric') + ettIn('hrMax', 'Maximum HR', r.hrMax, '', 'numeric') + '</div>' +
       '<div class="row2">' + ettIn('bpRest', 'Resting BP', r.bpRest, '120/80') + ettIn('bpMax', 'Maximum BP', r.bpMax, '180/90') + '</div>' +
-      '<div class="row2">' + ettIn('hr1', 'HR at 1 min of recovery', r.hr1, '', 'numeric') + ettIn('hrr', 'or HR recovery (machine)', r.hrr, '', 'numeric') + '</div>' +
+      '<div class="row2">' + ettIn('hr1', 'HR at 3 min of recovery', r.hr1, '', 'numeric') + ettIn('hrr', 'or HR recovery (machine)', r.hrr, '', 'numeric') + '</div>' +
       '<div class="fsec" style="margin-top:8px">Stages</div><div class="ettst"><div class="ettsh"><span>Phase / stage</span><span>Time</span><span>mph</span><span>%</span><span>HR</span><span>BP</span><span></span></div>' +
       (r.stages || []).map(function (st, i) { return '<div class="ettsr">' + ['st', 't', 'sp', 'gr', 'hr', 'bp'].map(function (k) { return '<input class="in" id="et_s' + i + k + '" value="' + h(st[k] || '') + '"' + dis + '>'; }).join('') + '<button class="btn sm" data-act="ett-stdel" data-v="' + i + '" aria-label="Remove row"' + dis + '>&times;</button></div>'; }).join('') +
       '</div><button class="btn sm" data-act="ett-stadd"' + dis + '>+ Add a row</button></section>';
