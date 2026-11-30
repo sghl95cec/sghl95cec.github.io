@@ -4580,7 +4580,7 @@ var CEC = (function () {
     var shs = (shifts || []).filter(Boolean).slice().sort(function (a, b) { return a.censusDate < b.censusDate ? -1 : a.censusDate > b.censusDate ? 1 : (SO[a.shift] || 0) - (SO[b.shift] || 0); });
     var out = shs.map(function (sh) {
       var list = (sh.entries || []).filter(function (e) { return !/^(q-|tmp)/.test(e.id || '') && test(e); });
-      list.sort(reg === 'echo' || reg === 'ett' ? function (a, b) { return (a.t || '') < (b.t || '') ? -1 : (a.t || '') > (b.t || '') ? 1 : 0; } : dlByNum);
+      list.sort((reg === 'echo' || reg === 'ett') && !(o && o.byNum) ? function (a, b) { return (a.t || '') < (b.t || '') ? -1 : (a.t || '') > (b.t || '') ? 1 : 0; } : dlByNum);
       n += list.length;
       return { date: sh.censusDate, shift: sh.shift, rows: list.map(function (e, i) { var r = regRow(e, reg); r.sno = i + 1; return r; }), sum: F.stamp ? regSum(sh, list, reg, o) : null, dt: [] };
     }).filter(function (s) { return s.rows.length; });
@@ -5108,7 +5108,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var IDLE_MS = 4 * 3600000;
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V4.7.0 (30-11-2026 03:52)';
+  var APP_VER = 'CEC V4.7.2 (30-11-2026 05:05)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -14797,28 +14797,25 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var n3 = v463();                                            // V4.6.3: plain names ("MR Register 28-11-2026.pdf")
       files.push({ label: 'Census letter (24 hours)', name: n3 ? 'Census Letter 24 Hours ' + dmy + '.pdf' : m.file || ('CEC_Census_24h_' + dmy + '.pdf'), bytes: CEC.letterPdf(m, logoBytes()), mime: 'application/pdf' });
       var opdDay = shifts.some(function (s) { return s.shift === 'M' && s.opdDay; });
-      var want = ['mr', 'echo', 'ett'].concat(opdDay && !v47() ? ['opd'] : []), specs = [];   // V4.7.0: on an OPD day the OPD day list (below), not the OPD register
-      want.forEach(function (k) { var sp = CEC.regSpec(rs, k, { clin: canClin(), now: reg.now }); if (sp.n || k === 'mr') specs.push(sp); });
+      /* V4.7.2 (his words 30-11-2026 04:58-05:03): every day the Census Letter, the MR Register (every patient with an MR number) and the Summary; and,
+         only when the day has such patients (any weekday): the OPD Register (OPD numbers only), the Echo List and the ETT List (MR-number order). */
+      var want = v47() ? ['mr', 'opd', 'echo', 'ett'] : ['mr', 'echo', 'ett'].concat(opdDay ? ['opd'] : []), specs = [];
+      want.forEach(function (k) { var sp = CEC.regSpec(rs, k, { clin: canClin(), now: reg.now, byNum: v47() }); if (sp.n || k === 'mr') specs.push(sp); });
       var all = [], one = function (i) { if (i >= specs.length) return Promise.resolve(); return regPhotosInto(specs[i]).then(function (x) { all.push(x); return one(i + 1); }); };
       return one(0).then(function () {
         if (S.pk !== K) return;
         var lab = { mr: 'MR register', echo: 'Echo register', ett: 'ETT register', opd: 'OPD register' };
         var mr = all.filter(function (x) { return x.reg === 'mr'; })[0];
-        var PN = { mr: 'MR Register', echo: 'Echo Register', ett: 'ETT Register', opd: 'OPD Register' };
+        var PN = v47() ? { mr: 'MR Register', echo: 'Echo List', ett: 'ETT List', opd: 'OPD Register' } : { mr: 'MR Register', echo: 'Echo Register', ett: 'ETT Register', opd: 'OPD Register' };
+        if (v47()) { lab.echo = 'Echo list'; lab.ett = 'ETT list'; }
         if (mr) files.push({ label: 'MR register', name: n3 ? PN.mr + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE.mr + '_' + dmy + '.pdf', bytes: CEC.regsPdf([mr], false), mime: 'application/pdf' });
-        /* V4.7.0 (item 46, his words 30-11-2026 03:31: "Monday and thursday are opd days. And your census register did not send the OPD list as intended"):
-           the OPD register lists only patients with OPD numbers; his OPD patients had MR numbers, so it was empty and left out. On an OPD day the
-           pack has the OPD day list (Lists > OPD day list: every OPD patient of the census day), right after the MR register. */
-        if (v47() && opdDay) {
-          var ol = CEC.listSpec('opd', shifts, {}, canClin());
-          if (ol.n) files.push({ label: 'OPD list', name: 'OPD List ' + dmy + '.pdf', bytes: CEC.listPdf({ title: ol.title, sub: CEC.weekday(day) + ', ' + dmy + '  |  ' + ol.n + ' patient' + (ol.n === 1 ? '' : 's'), cols: ol.cols, groups: ol.groups, empty: 'No patients.' }, logoBytes()), mime: 'application/pdf' });
-        }
         var ents = []; rs.forEach(function (s) { ents = ents.concat((s.entries || []).map(function (e) { return e; })); });
         var sum = CEC.regSum({ shift: 'M', censusDate: day, entries: ents, status: 'closed', closedAt: '' }, ents.filter(function (e) { return !/^(q-|tmp)/.test(e.id || '') && !e.opd && e.cat !== 'DC'; }), 'mr', { clin: canClin(), now: reg.now });
         sum.head = 'MR REGISTER  -  24 HOURS, ' + (CEC.weekday(day) + ' ' + dmy).toUpperCase() + ' (08:30 TO 08:30)';
         if (n3) { try { files.unshift({ label: '24-hour summary', name: '24-Hour Summary ' + dmy + '.pdf', bytes: packSumPdf(day, sum), mime: 'application/pdf' }); } catch (x) { } }   // first: WhatsApp shows its page as the preview
         else try { files.push({ label: '24-hour summary (picture)', name: 'CEC_24h_summary_' + dmy + '.png', bytes: packPng(day, sum), mime: 'image/png' }); } catch (x) { }
         ['echo', 'ett', 'opd'].forEach(function (k) { var sp = all.filter(function (x) { return x.reg === k; })[0]; if (sp) files.push({ label: lab[k], name: n3 ? PN[k] + ' ' + dmy + '.pdf' : 'CEC_' + RG_FILE[k] + '_' + dmy + '.pdf', bytes: CEC.regsPdf([sp], false), mime: 'application/pdf' }); });
+        if (v47()) { var RK = { 'Census letter (24 hours)': 0, 'OPD register': 1, 'MR register': 2, 'Echo list': 3, 'ETT list': 4, '24-hour summary': 5 }; files.sort(function (a, b) { return (RK[a.label] == null ? 9 : RK[a.label]) - (RK[b.label] == null ? 9 : RK[b.label]); }); }   // V4.7.2: his order
         K.files = files; K.busy = false; K.total = (sum.cols[0].l[0] || [])[1] || 0; busyEnd(); if (S.view === 'pack') render();
       });
     }).then(null, function (e) { if (S.pk !== K) return; K.busy = false; K.err = errText(e); busyEnd(); if (S.view === 'pack') render(); });
