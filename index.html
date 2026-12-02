@@ -1498,6 +1498,32 @@ button.pkhome.pkdone1 svg{width:16px;height:16px;color:var(--g7)}
 .vnote.out{opacity:0;transform:translate(-50%,-8px);transition:opacity .35s,transform .35s}
 @media (prefers-reduced-motion:no-preference){.vnote{animation:vnin .4s ease-out both}}
 @keyframes vnin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+/* V5.1.1 (item 65): the update notice in the middle; Home blurred behind like frosted glass; its own entrance for each version */
+.vwrap{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(236,243,239,.28);-webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%)}
+.vwrap.out{opacity:0;transition:opacity .3s}
+.vwrap .vcard{position:relative;left:auto;top:auto;transform:none;z-index:auto;cursor:default;gap:5px;overflow:hidden;box-shadow:0 0 0 1px rgba(201,162,39,.5),0 0 22px 3px rgba(201,162,39,.38),0 8px 28px rgba(10,74,43,.16)}   /* his words 03:53: "the last pill size design with yellowish halo around its border" */
+.vwrap .vrow{display:flex;align-items:center;gap:10px}
+.vwrap .vwn{background:none;border:0;padding:2px 2px;font:inherit;font-size:11.5px;font-weight:600;color:var(--g7);cursor:pointer}
+.vwrap .vok{background:rgba(255,255,255,.75);border:1px solid rgba(10,74,43,.3);border-radius:999px;padding:2px 14px;font:inherit;font-size:12px;font-weight:700;color:var(--g9);cursor:pointer}
+@media (prefers-reduced-motion:no-preference){
+.vwrap{animation:vwbg .45s ease-out both}
+.vwrap .vrise{animation:vrise .7s cubic-bezier(.2,.8,.25,1) both}
+.vwrap .vzoom{animation:vzoom .65s cubic-bezier(.2,.8,.25,1.15) both}
+.vwrap .vslide{animation:vslide .7s cubic-bezier(.2,.8,.25,1) both,vglow 1.6s .7s ease-in-out 2}
+.vwrap .vshine{animation:vfade .5s ease-out both}
+.vwrap .vshine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:vsweep 1.3s .45s ease-in-out both;pointer-events:none}
+.vwrap .vflip{animation:vflip .75s cubic-bezier(.2,.8,.25,1) both;transform-origin:50% 0}
+.vwrap .vdrop{animation:vdrop .85s cubic-bezier(.3,1.4,.5,1) both}
+}
+@keyframes vwbg{from{opacity:0}to{opacity:1}}
+@keyframes vfade{from{opacity:0}to{opacity:1}}
+@keyframes vrise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+@keyframes vzoom{0%{opacity:0;transform:scale(.8)}70%{opacity:1;transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes vslide{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+@keyframes vglow{0%,100%{box-shadow:0 8px 28px rgba(10,74,43,.16)}50%{box-shadow:0 8px 34px rgba(10,74,43,.16),0 0 0 6px rgba(255,255,255,.55)}}
+@keyframes vsweep{from{left:-60%}to{left:130%}}
+@keyframes vflip{from{opacity:0;transform:perspective(700px) rotateX(-75deg)}to{opacity:1;transform:perspective(700px) rotateX(0)}}
+@keyframes vdrop{0%{opacity:0;transform:translateY(-60px)}60%{opacity:1;transform:translateY(8px)}100%{transform:none}}
 .pkall{border-width:2px;margin-top:10px}
 .pkall .pkn{background:var(--g7)}
 .pkday .in{flex:1}
@@ -5456,7 +5482,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V5.1.0 (02-12-2026 01:44)';
+  var APP_VER = 'CEC V5.1.1 (02-12-2026 04:18)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5800,9 +5826,19 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* ---------- 20-11-2026 (CEC V3.0): once on each device for each person, the first time the new version opens: a party popper and what is
      new (only what this person can use). Not for the print desk. ---------- */
-  var NEWS_VER = '4.6';
-  function newsList() {                                   // 29-11-2026 (CEC V4.6), then V4.5, V4.4 and older (a phone may come straight from V3.9)
-    return newsListV46().concat(newsListV45());
+  /* V5.1.1 (item 65): the version comes from the build itself, so every update is announced (it was set by hand and stayed at 4.6) */
+  var NEWS_VER = (/V(\d+(?:\.\d+)+)/.exec(APP_VER) || [])[1] || '5.1.1';
+  function newsList() {                                   // V5.1.1: what is new since V5.1 (only what this person can use)
+    return newsListV51();
+  }
+  function newsListV51() {                                // 02-12-2026 (CEC V5.1.0 and V5.1.1)
+    var a = [];
+    a.push(['Quicker to see', 'Opening, preview, print and download show the CEC animation at once; a second tap does nothing until it is done. No more notices about the census being slow.']);
+    if (canAppt() && !isEchoId()) a.push(['Echo and ETT', 'Two entries of their own in the menu and on Home (no Procedures page).']);
+    a.push(['Registers', 'Print: 1 page a side or 2 pages a side (A4 turned sideways); Both sides is already selected. Several registers: the Print registers page, each on its own.']);
+    if (canClin()) a.push(['ETT report', 'Printed like the HOD\u2019s Norav report; BP response in the HOD\u2019s words; every line of the comments kept.']);
+    if (canWifi() || isAdmin()) a.push(['Wi-Fi password', isAdmin() ? 'You type or change the password, then Save. Phones and computers keep it, also without internet; no pop-ups or notifications.' : 'Kept on this phone or computer, also without internet; no pop-ups.']);
+    return a;
   }
   function newsListV46() {                                // 29-11-2026 (CEC V4.6)
     var a = [];
@@ -5879,20 +5915,39 @@ if (typeof module !== 'undefined') module.exports = CEC;
     a.push(['Photos kept', 'A paper death certificate (with its photos) and an ETT report are kept on this phone as they are filled: if the census closes while the camera is open, Continue brings them back.']);
     return a;
   }
+  /* V5.1.1 (item 65, his words 02-12-2026 03:15: "every update should gets it own animation ... the very first the user opens the updated home
+     screen the notice appear in middle with current clean minimal text asthetics blurring out home screen in background in frosted glass
+     appearane and making user to tap ok"): once on each device for each person, on Home: the screen behind blurs like frosted glass; in the
+     middle "CEC Vx.y.z is live" in the same see-through style, a small What's new and OK. It stays until OK (taps beside it do nothing).
+     Each version gets its own entrance animation (picked from the version number: the same on every phone). Not for the print desk. */
+  var NEWS_ANIMS = ['vrise', 'vzoom', 'vslide', 'vshine', 'vflip', 'vdrop'];
+  function newsAnim(v) { var n = 0; String(v).split('').forEach(function (c, i) { n += c.charCodeAt(0) * (i + 1); }); return NEWS_ANIMS[n % NEWS_ANIMS.length]; }
   function newsCheck() {
     if (S.newsBusy || !S.me || isPrintId() || S.offHours || ((typeof window.__gs === 'function' || window.__offset !== undefined) && !window.__cecNews)) return;   // the tests show it only when asked
     var key = 'cec_news_' + S.me.id;
     if (store_(key) === NEWS_VER) return;
-    if (anyOverlay() || !$('modal').classList.contains('hidden')) { setTimeout(newsCheck, 3000); return; }
-    S.newsBusy = true;
-    store_(key, NEWS_VER);
-    // V4.6 (item 27, his words 28-11-2026 23:24: "The version announcement has started to feel cheap"): a small see-through notice
-      var n = document.createElement('button'); n.type = 'button'; n.id = 'vnote'; n.className = 'vnote'; n.setAttribute('role', 'status');
-      n.innerHTML = '<b>CEC V' + h(NEWS_VER) + ' is live</b><span>What\u2019s new</span>';
-      var gone = function () { if (n.parentNode) { n.classList.add('out'); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); S.newsBusy = false; }, 400); } };
-      n.addEventListener('click', function () { gone(); modal('What\u2019s new in CEC V' + NEWS_VER, '<ul class="newsl">' + newsList().map(function (x) { return '<li><b>' + h(x[0]) + '</b>: ' + h(x[1]) + '</li>'; }).join('') + '</ul>', [{ label: 'OK', cls: 'pri', value: true }]); });
-      document.body.appendChild(n); setTimeout(gone, 7000);
+    if (S.view !== 'home' || anyOverlay() || !$('modal').classList.contains('hidden') || busyOn() || $('vwrap')) {   // the first Home, with nothing open
+      if (!S.newsWait) S.newsWait = setTimeout(function () { S.newsWait = null; newsCheck(); }, 2500);
       return;
+    }
+    S.newsBusy = true;
+    var w = document.createElement('div'); w.id = 'vwrap'; w.className = 'vwrap';
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'vwT');
+    w.innerHTML = '<div class="vnote vcard ' + newsAnim(NEWS_VER) + '" id="vnote"><b id="vwT">CEC V' + h(NEWS_VER) + ' is live</b>' +
+      '<span class="vrow"><button type="button" class="vwn" data-x="news">What\u2019s new</button><button type="button" class="vok" data-x="ok">OK</button></span></div>';   // the pill of V4.6, in the middle
+    var done = function (then) {
+      store_(key, NEWS_VER);                                  // seen: kept once OK (or What's new) is tapped
+      w.classList.add('out');
+      setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); S.newsBusy = false; if (then) then(); }, 320);
+    };
+    w.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('button[data-x]'); if (!b) return;   // beside the card: nothing
+      ev.preventDefault(); ev.stopPropagation();
+      if (b.getAttribute('data-x') === 'ok') return done();
+      done(function () { modal('What\u2019s new in CEC V' + NEWS_VER, '<ul class="newsl">' + newsList().map(function (x) { return '<li><b>' + h(x[0]) + '</b>: ' + h(x[1]) + '</li>'; }).join('') + '</ul>', [{ label: 'OK', cls: 'pri', value: true }]); });
+    });
+    document.body.appendChild(w);
+    setTimeout(function () { var ok = w.querySelector('.vok'); if (ok) try { ok.focus({ preventScroll: true }); } catch (e) { } }, 60);
   }
   function loadState() {
     return api('apiState').then(function (st) {
@@ -7300,10 +7355,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* V4.1: Account & admin > Busy screen: On / Off for everyone, when it shows, Try it now */
   function busyCardHtml() {
     var c = busyCfg();
-    return '<section class="card"><div class="ct">Busy screen</div><p class="muted small" style="margin:0 0 8px">When a tap needs time (Print and sending to the print desk, Preview and Download, saving a death certificate or a referral, sending a photo, Sign in), the census shows it is working and ignores a second tap. A job quicker than the time below never shows it. Not for registration Save (instant), typing or menus.</p>' +
+    return '<section class="card"><div class="ct">Busy screen</div><p class="muted small" style="margin:0 0 8px">When a tap needs time (Print and sending to the print desk, Preview and Download, saving a death certificate or a referral, sending a photo, Sign in), the census shows it is working and ignores a second tap. A job quicker than the time below never shows it (At once: every such tap shows it). Not for registration Save (instant), typing or menus.</p>' +
       '<div class="lb">Show the busy screen</div><div class="seg"><button type="button" data-act="bz-set" data-v="on" class="' + (c.on ? 'on' : '') + '">On</button><button type="button" data-act="bz-set" data-v="off" class="' + (c.on ? '' : 'on') + '">Off</button></div>' +
-      '<div class="lb" style="margin-top:10px">Show it after</div><div class="seg">' + [300, 400, 600, 1000].map(function (ms) { return '<button type="button" data-act="bz-ms" data-v="' + ms + '" class="' + (c.ms === ms ? 'on' : '') + '"' + (c.on ? '' : ' disabled') + '>' + (ms / 1000) + ' s</button>'; }).join('') + '</div>' +
-      '<p class="muted small" style="margin:6px 0 10px">0.4 s is suggested. Off: the tapped button still says Sending\u2026 and a second tap is still ignored; only the busy screen is not shown.</p>' +
+      '<div class="lb" style="margin-top:10px">Show it after</div><div class="seg">' + [0, 300, 400, 600, 1000].map(function (ms) { return '<button type="button" data-act="bz-ms" data-v="' + ms + '" class="' + (c.ms === ms ? 'on' : '') + '"' + (c.on ? '' : ' disabled') + '>' + (ms ? (ms / 1000) + ' s' : 'At once') + '</button>'; }).join('') + '</div>' +
+      '<p class="muted small" style="margin:6px 0 10px">At once is suggested (V5.1.1). Off: the tapped button still says Sending\u2026 and a second tap is still ignored; only the busy screen is not shown.</p>' +
       '<button type="button" class="btn block" data-act="bz-try">Try it now</button>' + (busyGalHtml()) + '</section>';
   }
   function busyGalHtml() {                                    // V4.5 (item 20): the animations; one is picked at random each day; tap one to try it
@@ -7584,7 +7639,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function themeFiles() {
     var main = themeNow().main, tag = main.slice(1), N = [['icon-192-' + tag + '.png', 192, 0.06], ['icon-512-' + tag + '.png', 512, 0.06], ['icon-maskable-512-' + tag + '.png', 512, 0.16]];
-    toast('Making the phone app files\u2026');
+    ptoast('Making the phone app files\u2026');
     Promise.all(N.map(function (x) { return themeIcon(x[1], x[2], main); })).then(function (pngs) {
       var man = { id: './', name: 'CEC Census - SGHL', short_name: 'CEC Census', description: 'Daily patient census of the Cardiac Emergency Centre, Sindh Government Hospital Liaquatabad, Karachi',
         start_url: './', scope: './', display: 'standalone', orientation: 'portrait', background_color: main, theme_color: main, lang: 'en',
@@ -7645,7 +7700,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }).join('') + '</div>' : '<p class="muted small" style="margin:0">Empty.</p>') + '</section>';
   }
   function showVersions(entryId) {
-    toast('Loading earlier versions\u2026');
+    ptoast('Loading earlier versions\u2026');
     api('apiBinVersions', entryId).then(function (list) {
       if (!list.length) return modal('Earlier versions', '<p class="small">No earlier versions are kept for this patient. A version is kept whenever something written in the record is changed or removed.</p>', [{ label: 'OK', cls: 'pri', value: true }]);
       var body = '<p class="muted small" style="margin:0 0 8px">Kept encrypted for 90 days. Restoring puts that version back; the present one is kept too.</p>' + list.map(function (x, i) {
@@ -9752,7 +9807,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (isOff()) { toast('No internet: the slips could not be sent to the print desk. Tap Print again when the internet is back.'); return true; }
     fresh.forEach(function (x) { x.e.rel = true; x.e.relNow = true; });
     var n = fresh.length + re.length, what = n + ' slip' + (n === 1 ? '' : 's');
-    toast('Sending ' + what + ' to the print desk\u2026');
+    ptoast('Sending ' + what + ' to the print desk\u2026');
     apiRetry('apiPrintNow', JSON.stringify(fresh.map(function (x) { return { shiftId: x.sh.id, id: x.e.id }; }).concat(re.map(function (x) { return { shiftId: x.sh.id, id: x.e.id, again: 1 }; }))))
       .then(function (r) { deskSent(r, what + (re.length && !fresh.length ? ' (to print again)' : ''), true); }, function (e) { toast('Not sent to the print desk: ' + errText(e)); });
     if (S.view === 'slipq') setTimeout(render, 0);
@@ -9773,12 +9828,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
   ('cert-print cert-printx cert-saveprint doc-print dl-print ec-print ec-printnow ec-saveprint ett-print ett-printcur lb-print lst-print pv-print q-print q-printall q-printsel ' +
     'slip-reprint tmp-print tpv-print cert-dl cert-pv cert-pvf dl-all dl-one dl-pdf dl-share dl-pv ec-dl ec-pv ec-pvnow ett-dl ett-dlcur ett-pv lb-pdf lb-pv lst-pdf mine-pdf pv-dl ' +
     'q-pv tmp-pv dtf-get day-letter letter-now month-letter shift-letter year-letter doc-get cert-save ett-save ec-save pp-save dt-save sec-backup doc-upload roster-upload ' +
-    'img-upload do-login rgb-pv rgb-dl rgb-pr dbin-undo dbin-undo-sel day-prev day-next ap-day att-month pk-share pk-msg pk-docs pk-pic pk-thanks pk-one pk-all pk-day sh-file').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });
+    'img-upload do-login rgb-pv rgb-dl rgb-pr dbin-undo dbin-undo-sel day-prev day-next ap-day att-month pk-share pk-msg pk-docs pk-pic pk-thanks pk-one pk-all pk-day sh-file ' +
+    'cert-open cert-from-pt ett-open ec-open ec-appt dc-fix acct-shift lb-csv blank-dc dt-form last24 load-log').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });   // V5.1.1 (item 64): + opening and viewing saved records, and the other files
   var BUSY_MODAL = /^(Preview|Download|Print|Print on paper|One side|Both sides|Test first \(2 sheets\)|One file|Two files|Save referral|Register and save|Open shift|Share)$/;   // popup buttons that start the work (Registers, Death register, both sides, the referral)
   var BUSY_BG = /^api(Unsigned|State|Beat|Ping|Nums|JobTake|DeskPaper|Notices|WifiLog|Wifi|EcgShifts|BdList|PettyQueue|Recent|Info|ReloadAt|Attend|PushSub|PushKey|ProcWait|DcOpen|Accounts|Renew)$/;   // background calls never hold it
   var BUSY_ECG = 'M0 24 L28 24 L34 20 L40 24 L50 24 L54 28 L60 4 L66 40 L71 24 L84 24 L92 18 L100 24 L110 24 L138 24 L144 20 L150 24 L160 24 L164 28 L170 4 L176 40 L181 24 L194 24 L202 18 L210 24 L220 24';
   function busyAllowed() { return !(window.__cecNoBusy && !window.__cecBusyTest); }
-  function busyCfg() { var c = S.busyCfg || {}; return { on: c.on !== false, ms: [300, 400, 600, 1000].indexOf(+c.ms) >= 0 ? +c.ms : 400 }; }
+  function busyCfg() { var c = S.busyCfg || {}; return { on: c.on !== false, ms: [0, 300, 400, 600, 1000].indexOf(+c.ms) >= 0 ? +c.ms : 0 }; }   // V5.1.1 (item 64): at once by default
   function busyTitle(act, label) {
     var a = String(act || '') + ' ' + String(label || '');
     if (/login/.test(a)) return 'Signing in…';
@@ -9851,6 +9907,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function busySub(t) { var B = S.busy; if (B && !B.ended && t) { B.sub = t.charAt(0).toUpperCase() + t.slice(1); if (B.mode === 'busy') busyPaint(B, 'busy'); } }
   function busyOn() { return !!(S.busy && !S.busy.ended); }
+  /* V5.1.1 (item 64, his words "There is black notice above instead buffer screen"): a "working" notice (Opening…, Preparing…, Making…, Sending…)
+     shows only when no busy screen is running for that tap (or the admin has switched the busy screen off); messages that something failed stay */
+  function ptoast(t) { if (!busyOn() || S.busy.off) toast(t); }
   function busyEnd(done) {
     var B = S.busy; if (!B || B.ended) return;
     B.ended = true; B.tm.forEach(clearTimeout);
@@ -10013,7 +10072,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     withDesk(function () {
       if (canDesk()) return deskJob(fn === 'listPdf' ? { kind: 'pages', fn: 'listPlainPdf', args: [CEC.listPlain(args[0])], label: label } : Object.assign({ kind: 'pages', fn: fn, args: args, label: label }, side ? { side: side.side, dup: side.dup, rev: true } : {}, up ? { up: 2 } : {}), lb);
       phoneNoDesk(function () {
-        toast('Preparing to print\u2026');
+        ptoast('Preparing to print\u2026');
         setTimeout(function () { var a = args.concat([logoBytes()]); printPages(up ? CEC.upOf(fn, a, side ? side.side : null, false, true) : side ? CEC.sidesOf(fn, a, side.side, true, true) : CEC.svgOf(fn, a), lb.charAt(0).toUpperCase() + lb.slice(1)); }, 30);
       });
     });
@@ -10156,7 +10215,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!el) { el = document.createElement('div'); el.id = 'pvw'; el.className = 'pvw hidden'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
     S.pv = { acts: acts || {} };
     el.innerHTML = '<div class="pv-head"><button class="btn sm" data-act="pv-back">&lsaquo; Back</button><h3>' + h(title) + '</h3></div>' +
-      '<div class="pv-body" id="pvBody"><p class="center muted" style="margin-top:30px"><span class="spin"></span>Preparing the preview&hellip;</p></div>' +
+      '<div class="pv-body" id="pvBody"><div class="center" style="margin-top:30px" aria-label="Preparing the preview">' + busyLoader() + '</div></div>' +
       '<div class="pv-foot">' + (S.pv.acts.note ? '<p class="pv-note">' + h(S.pv.acts.note) + '</p>' : '') +
       (S.pv.acts.back ? '<button class="btn" data-act="pv-step" data-v="back">&lsaquo; Back</button>' : '') + (S.pv.acts.next ? '<button class="btn pri" data-act="pv-step" data-v="next">Next &rsaquo;</button>' : '') +   // V4.5 (item 22)
       (S.pv.acts.dl ? '<button class="btn" data-act="pv-dl">' + ICON.dl + ' Download</button>' : '') +
@@ -10865,7 +10924,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function ettOpen(id, then) {
     var E = ettInit();
-    toast('Opening the ETT report…');
+    ptoast('Opening the ETT report…');
     return api('apiEttGet', id).then(function (r) {
       if (then) return then(r);
       E.cur = r; E.cur.rec = r.rec || []; E.cur.stages = r.stages || []; E.imgs = []; E.pick = {}; E.pageIds = (r.pages || []).slice(); E.dirty = false; E.saved = true;
@@ -11294,7 +11353,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if ((Date.parse(sp.to) - Date.parse(sp.from)) / 86400000 > 92) return toast('At most 93 days at a time.');
     if (isOff()) return toast('The registers need internet.');
     if (S.tlBusy) return;
-    S.tlBusy = true; toast('Preparing the registers…');
+    S.tlBusy = true; ptoast('Preparing the registers…');
     api('apiTodayList', JSON.stringify({ scope: 'range', from: sp.from, to: sp.to })).then(function (r) {
       S.tlBusy = false;
       var shifts = (r.shifts || []).filter(function (s) { return shs.indexOf(s.shift) >= 0; }), specs = [], none = [];
@@ -11345,7 +11404,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }
       if (isOff()) return toast('The registers need internet.');
       if (S.tlBusy) return;
-      S.tlBusy = true; toast('Preparing the register…');
+      S.tlBusy = true; ptoast('Preparing the register…');
       var q = sp0 === 'shift' ? { scope: 'shift' } : sp0 === 'day' ? { scope: 'day' } : { scope: 'range', from: from, to: to };
       api('apiTodayList', JSON.stringify(q)).then(function (r) {
         S.tlBusy = false;
@@ -12610,7 +12669,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         var got = r.pages.map(function (b) { return 'data:image/jpeg;base64,' + b; });
         if (each) return Promise.resolve(each(got, r)).then(function () { return r.next != null ? part(r.next) : null; });
         all = all.concat(got);
-        if (r.next != null) { toast('Opening: page ' + (r.next + 1) + ' of ' + r.n + '\u2026'); return part(r.next); }
+        if (r.next != null) { ptoast('Opening: page ' + (r.next + 1) + ' of ' + r.n + '\u2026'); return part(r.next); }
         return all;
       });
     };
@@ -12902,7 +12961,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }).join('') + '</div>';
     }).join('');
   }
-  function echoGet(id) { toast('Opening…'); return api('apiEchoGet', id).then(function (r) { if (!r) toast('This report no longer exists.'); return r; }, function (e) { toast(errText(e)); return null; }); }
+  function echoGet(id) { ptoast('Opening…'); return api('apiEchoGet', id).then(function (r) { if (!r) toast('This report no longer exists.'); return r; }, function (e) { toast(errText(e)); return null; }); }
   /* 15-11-2026: a provisional report prints with the date of that print */
   function echoDated(r) { return Object.assign({}, r, { prDate: pkToday() }); }
   function echoPrint(r, asked) {
@@ -13698,7 +13757,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (L.to < L.from) return toast('"To" date is before the "From" date');
     if (L.kind === 'custom' && !L.cats.length) return toast('Tick at least one category');
     if (L.kind === 'proc' && !L.procs.length) return toast('Tick at least one check or procedure');
-    toast('Preparing the list\u2026');
+    ptoast('Preparing the list\u2026');
     api('apiPatientList', L.from, L.to).then(function (shifts) {
       var spec = CEC.listSpec(L.kind, shifts || [], { cats: L.cats, procs: L.procs }, canClin());
       var sub = (L.from === L.to ? CEC.weekday(L.from) + ', ' + CEC.dmy(L.from) : CEC.dmy(L.from) + ' to ' + CEC.dmy(L.to)) + '  |  ' + spec.n + ' patient' + (spec.n === 1 ? '' : 's');
@@ -13938,7 +13997,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* ---------- death certificate: view only ---------- */
 
-  function getCert(id) { toast('Opening…'); return api('apiGetCert', id, '').then(function (c) { if (!c) toast('Certificate not found'); return c; }, function (e) { toast(errText(e)); }); }
+  function getCert(id) { ptoast('Opening…'); return api('apiGetCert', id, '').then(function (c) { if (!c) toast('Certificate not found'); return c; }, function (e) { toast(errText(e)); }); }
   function certFileName(c) { return 'Death_Certificate_' + (c.mr ? 'MR_' + String(c.mr).replace(/[^A-Za-z0-9]+/g, '_') + '_' : '') + (c.name || 'blank').replace(/[^A-Za-z0-9]+/g, '_') + '.pdf'; }
 
   function uploadDoc() {
@@ -13961,13 +14020,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
     withDesk(function () {
       if (canDesk()) return deskJob({ kind: 'doc', docId: id }, label);
       phoneNoDesk(function () {
-        toast('Opening\u2026');
+        ptoast('Opening\u2026');
         api('apiGetDoc', id).then(function (r) { printImage('data:' + (r.mime || 'image/jpeg') + ';base64,' + r.data, 'Form ' + (dd.title || '')); }, function (e) { toast(errText(e)); });
       });
     });
   }
   function getDocFile(id) {
-    toast('Opening\u2026');
+    ptoast('Opening\u2026');
     api('apiGetDoc', id).then(function (r) { offerFile(r.name, fromB64(r.data), r.mime || 'application/octet-stream', false); }, function (e) { toast(errText(e)); });
   }
   function editDoc(d) {
@@ -14320,7 +14379,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (!from || !to) return toast('Choose the date' + (sp === 'range' ? 's' : '') + '.');
       if (from > to) return toast('The first date is after the second. Change them.');
       if (isOff()) return toast('The Death register needs internet.');
-      toast('Preparing the Death register\u2026');
+      ptoast('Preparing the Death register\u2026');
       api('apiDeathRegister', JSON.stringify({ from: from, to: to })).then(function (r) {
         var spec = CEC.deathRegSpec(r);
         if (!spec.n) return toast('No deaths in these dates.');
@@ -14335,7 +14394,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function certFromPatient() {
     var sh = targetShift(), e = sh.entries.filter(function (x) { return x.id === S.form.editId; })[0];
     if (!e) return;
-    closeForm(); toast('Opening certificate\u2026');
+    closeForm(); ptoast('Opening certificate\u2026');
     api('apiGetCert', '', e.id).then(function (c) {
       if (canCertMake()) return openCert(c || certFromEntry(e, sh));
       if (c) return certPreview(c);                        // nursing staff: preview, print and download (15-11-2026: Preview replaces View)
@@ -15469,7 +15528,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var f = file || $('img_' + slot).files[0];
     if (!f) return toast('Choose a photo first');
     var person = /^(hod|rmo|cmo|doc-)/.test(slot);
-    toast('Preparing the photo…');
+    ptoast('Preparing the photo…');
     shrinkImage(f, person ? 480 : 1400).then(function (url) {
       toast('Uploading…');
       return api('apiUploadDoc', JSON.stringify({ title: (IMG_SLOTS.filter(function (x) { return x[0] === slot; })[0] || [])[1] || 'Doctor photo', name: slot + '.jpg', mime: 'image/jpeg', vis: 'all', place: 'img-' + slot }), url.split(',')[1]).then(function (r) {
@@ -15979,7 +16038,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         var wd2 = function () { toast(act === 'wfa-copyn' ? 'Copied. Put it on the router, then tap Save.' : 'Copied.'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(wp2).then(wd2, function () { showText(wp2); }); else showText(wp2); break; }
       case 'bz-set': busySave({ on: v === 'on' }, function (r) { return 'The busy screen is ' + (r.on ? 'on' : 'off') + ' for everyone.'; }); break;   // V4.1
-      case 'bz-ms': busySave({ ms: +v }, function (r) { return 'The busy screen shows after ' + (r.ms / 1000) + ' s.'; }); break;
+      case 'bz-ms': busySave({ ms: +v }, function (r) { return r.ms ? 'The busy screen shows after ' + (r.ms / 1000) + ' s.' : 'The busy screen shows at once.'; }); break;
       case 'bz-try': busyTry(); break;
       case 'dup-test': dupTest(); break;   // V4.6 (item 25)
       case 'pk-msg': case 'pk-docs': case 'pk-pic': case 'pk-thanks': packSend(act.slice(3)); break;   // V4.5 (item 19); V4.5.1: + the picture
@@ -16294,7 +16353,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'pnav-x': menu(false); break;                   // V4.3 (item 14): the phone drawer's ×
       case 'sa-open': S.view = 'settings'; S.admSec = 'staff'; S.saW = null; S.saAl = null; setView('settings'); break;   // V4.3 (item 11): Staff activity
       case 'sa-reload': S.sa = null; saLoad(true); render(); break;
-      case 'sa-check': toast('Checking the seal of the Activity log\u2026'); api('apiLogCheck').then(function (r) { if (S.sa) S.sa.check = r; if (S.saAl) S.saAl.check = r; render(); toast(r.nBad || r.nMissing ? 'The Activity log was changed outside the census.' : 'Sealed: nothing changed or removed.'); }, function (e) { toast(errText(e)); }); break;
+      case 'sa-check': ptoast('Checking the seal of the Activity log\u2026'); api('apiLogCheck').then(function (r) { if (S.sa) S.sa.check = r; if (S.saAl) S.saAl.check = r; render(); toast(r.nBad || r.nMissing ? 'The Activity log was changed outside the census.' : 'Sealed: nothing changed or removed.'); }, function (e) { toast(errText(e)); }); break;
       case 'sa-who': S.saW = { login: v, per: '7', f: 'all', sel: {} }; render(); window.scrollTo(0, 0); saLogLoad(); break;
       case 'sa-alall': S.saAlAll = true; render(); break;
       case 'sa-per': if (S.saW) { S.saW.per = v; if (v !== 'dates') { S.saW.r = null; saLogLoad(); } render(); } break;
@@ -16477,7 +16536,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'letter-now': {                                // 22-11-2026 (V3.1): the shift read fresh, with the deaths' details (a refresh does not carry them)
         var wk = S.work; S.prev = 'shift';
         if (isOff() || !wk) { openLetter({ type: 'shift', shifts: [wk], annex: true }); break; }
-        toast('Making the letter…');
+        ptoast('Making the letter…');
         api('apiGetShift', wk.id).then(function (s) { openLetter({ type: 'shift', shifts: [s || wk], annex: true }); }, function () { openLetter({ type: 'shift', shifts: [wk], annex: true }); });
         break;
       }
@@ -16508,7 +16567,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'last24': {
         if (isOff()) { toast('The letter needs internet.'); break; }
         var nowL = new Date().toISOString(), tdy = currentCensus();
-        toast('Preparing the last 24 hours\u2026');
+        ptoast('Preparing the last 24 hours\u2026');
         api('apiGetShiftsInRange', CEC.addDays(tdy, -1), tdy).then(function (list) { S.prev = 'census'; openLetter({ type: 'last24', now: nowL, shifts: list || [], annex: false }); }, function (e) { toast(errText(e)); });
         break;
       }
@@ -16721,7 +16780,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         });
         break;
       case 'acct-shift':
-        toast('Opening the shift\u2026');
+        ptoast('Opening the shift\u2026');
         api('apiGetShift', id).then(function (sh) { if (!sh) return toast('Shift not found'); S.detail = sh; S.day = v || sh.censusDate; S.prev = 'acct'; setView('detail'); }, function (e) { toast(errText(e)); });
         break;
       case 'c-how': S.cert.how = v; setOn('cHow', v); break;          // 20-11-2026 (V2.9): how the patient died
@@ -16819,7 +16878,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'sec-all': confirmBox('Sign out everybody?', 'Every user must sign in again on every phone and computer (use this if a password may have leaked). You stay signed in here.', 'Sign out everybody', true).then(function (ok) {
         if (ok) api('apiSignOutAll').then(function (r) { if (r && r.token) { S.token = r.token; store_('cec_token', r.token); } toast('Everybody was signed out.'); }, function (e) { toast(errText(e)); });
       }); break;
-      case 'sec-backup': toast('Making a backup copy\u2026 this can take a minute'); api('apiBackupNow').then(function (r) { toast('Backup saved: ' + r.name); S.bin = null; render(); }, function (e) { toast(errText(e)); }); break;
+      case 'sec-backup': ptoast('Making a backup copy\u2026 this can take a minute'); api('apiBackupNow').then(function (r) { toast('Backup saved: ' + r.name); S.bin = null; render(); }, function (e) { toast(errText(e)); }); break;
       case 'sec-load': S.bin = null; loadBin(); break;
       case 'th-pick': themePick(el.getAttribute('data-k'), v); break;       // 20-11-2026 (V2.9): colours for everyone
       case 'th-apply': themeSend(false); break;
@@ -16841,7 +16900,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         }); break;
       }
       case 'ver-show': showVersions(id); break;
-      case 'load-log': toast('Loading activity\u2026'); api('apiActivity', 500).then(function (l) { S.log = l; render(); }, function (e) { toast(errText(e)); }); break;
+      case 'load-log': ptoast('Loading activity\u2026'); api('apiActivity', 500).then(function (l) { S.log = l; render(); }, function (e) { toast(errText(e)); }); break;
     }
   });
   function showText(txt) {
