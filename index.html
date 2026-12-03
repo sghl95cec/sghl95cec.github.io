@@ -1560,6 +1560,19 @@ button.pkhome.pkdone1 svg{width:16px;height:16px;color:var(--g7)}
 pre.offshow { white-space: pre-wrap; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 0 0 10px; padding: 10px 12px; background: #f7faf8; border: 1px solid var(--line, #d7ddd9); border-radius: 10px; }
 .offbtns3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 .offbtns .btn:disabled { opacity: .55; }
+/* V5.2 (item 73): the HOD's electronic signature: stages, notes, the changed words she reviews */
+.tag.prov{background:#fdecc8;color:#8a5300}.tag.sgw{background:#e7eefc;color:#1d4ea8}.tag.sgs{background:#dcf3e3;color:#17663a}
+.sgnote{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#fff4f2;border-left:3px solid #c0392b;font-size:13px;color:#7a1f14}
+.sgnote.ok{background:#edf8f1;border-left-color:#1e8449;color:#17663a}
+.sgnote .btn{margin:4px 6px 0 0}
+.sgcard .sbtns{margin-top:8px}
+.pvpage text.sgchg{fill:#d0021b !important;animation:sgblink 1s steps(2,start) infinite}
+.sgchgn{color:#d0021b}
+@keyframes sgblink{to{fill-opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pvpage text.sgchg{animation:none;text-decoration:underline}}
+/* V5.2 (items 68, 72): CNIC and mobile at registration */
+.cmrow{margin-top:2px}
+.cmchip{float:right;border:0;background:none;color:var(--g7);font-size:12.5px;font-weight:600;padding:0 2px;text-transform:none;letter-spacing:0}
 
 </style>
 <script>
@@ -5420,6 +5433,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   var toastTimer;
   function toast(msg) {
+    if (typeof busyWork === 'function' && busyWork(msg)) return;   // V5.1.2 (item 66): a "working" notice becomes the busy screen
     var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3500);
   }
@@ -5482,7 +5496,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V5.1.1 (02-12-2026 04:18)';
+  var APP_VER = 'CEC V5.2.0 (03-12-2026 06:32)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5576,6 +5590,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function call(fn, args) {                                  // V4.1: a call made during a busy session holds it until answered
     var B = S.busy;
+    if ((!B || B.ended) && S.bzTap && !S.bzTap.used && typeof busyAuto === 'function' && busyAuto(fn)) { busyStart(S.bzTap.el, S.bzTap.act, ''); B = S.busy; }   // V5.1.2 (item 66): any tap that asks the census
     if (B && !B.ended && !BUSY_BG.test(fn)) { busyCalled(B); return call0(fn, args).then(function (v) { busySettled(B); return v; }, function (e) { busySettled(B); throw e; }); }
     return call0(fn, args);
   }
@@ -5779,6 +5794,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function applyState(st) {
     S.ettProv = st.ettProv || 0;            // V4.7.4 (item 50): provisional ETT reports waiting
+    if (st.signN != null && !(S.signList && Date.now() - S.signList.at < 60000)) S.signN = st.signN || 0;   // V5.2 (item 73): waiting for the HOD's signature
     S.v48from = st.v48from || ''; CEC.setServedFrom(S.v48from);   // V4.8.0 (item 55): the form decides from this census day
     S.pclock = st.pclock || null; pclkSet(isDemo() || (st.me && st.me.demo) ? S.pclock : null);   // V4.7.4 (item 49)
     try { if (st.theme !== undefined && !S.thPrev) applyTheme(st.theme); } catch (e) { }
@@ -5828,12 +5844,23 @@ if (typeof module !== 'undefined') module.exports = CEC;
      new (only what this person can use). Not for the print desk. ---------- */
   /* V5.1.1 (item 65): the version comes from the build itself, so every update is announced (it was set by hand and stayed at 4.6) */
   var NEWS_VER = (/V(\d+(?:\.\d+)+)/.exec(APP_VER) || [])[1] || '5.1.1';
-  function newsList() {                                   // V5.1.1: what is new since V5.1 (only what this person can use)
-    return newsListV51();
+  function newsList() {                                   // V5.1.1: what is new since V5.1 (only what this person can use); V5.2: V5.2 first
+    return newsListV52().concat(newsListV51());
   }
-  function newsListV51() {                                // 02-12-2026 (CEC V5.1.0 and V5.1.1)
+  function newsListV52() {                                // 03-12-2026 (CEC V5.2.0, items 67-74)
     var a = [];
-    a.push(['Quicker to see', 'Opening, preview, print and download show the CEC animation at once; a second tap does nothing until it is done. No more notices about the census being slow.']);
+    if (isSigner()) a.push(['Your electronic signature', 'Echo and ETT reports sent Final wait on "Waiting for my signature" (Home, menu; your phone is told). Open each report, read it, then Sign electronically or Send back with a note. Only signed reports print. Edits of a signed report come to you to allow; the changed words blink red when it comes back.']);
+    else if (canEchoMake() || ettEdOk()) a.push(['The HOD’s signature', 'Final now sends the report to the HOD for her electronic signature; it prints once she signs it. A signed report is changed only after you ask (with the reason) and the HOD allows it.']);
+    if (S.me && S.me.echoAide) a.push(['Echo reports', 'You see the patients registered for echo, give appointments and print the signed (final) echo reports.']);
+    if (canEchoMake()) a.push(['Make echo report', 'A registered patient stays until the report is made or you mark No show (once the day of registration has passed). No show patients: Restore when the report was kept by hand. The same name with another MR No.: Possible duplicate, you decide.']);
+    if (canEnter()) a.push(['Registration', 'CNIC No. and Mobile No. under Age and Gender (optional); the mobile is needed for an Echo or ETT patient. Search finds a patient by either.']);
+    if (canCert()) a.push(['Death certificates', 'Filled by hand only' + (canCertUp() ? '; you upload the photo' : '; the admin, the Head Nurse or the Admin RMO uploads the photo') + '.']);
+    if (canEnter()) a.push(['Deceased details', 'Body taken by: name, relation and CNIC (or tick "Not provided by the attendants").']);
+    return a;
+  }
+  function newsListV51() {                                // 02-12-2026 (CEC V5.1.0, V5.1.1 and V5.1.2)
+    var a = [];
+    a.push(['Quicker to see', 'Every tap that waits for the census (open, view photos, preview, print, download, save) shows the CEC animation at once; a second tap does nothing until it is done. No black "Opening\u2026" notices.']);
     if (canAppt() && !isEchoId()) a.push(['Echo and ETT', 'Two entries of their own in the menu and on Home (no Procedures page).']);
     a.push(['Registers', 'Print: 1 page a side or 2 pages a side (A4 turned sideways); Both sides is already selected. Several registers: the Print registers page, each on its own.']);
     if (canClin()) a.push(['ETT report', 'Printed like the HOD\u2019s Norav report; BP response in the HOD\u2019s words; every line of the comments kept.']);
@@ -6028,7 +6055,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      Death certificates: only the IDs that make them; never the print desk. Each share is written in the Activity log. Where the phone or the
      page has no share menu (most computers, the old Google link), the button is not shown and Download stays. */
   function shareApi() { return !!(navigator.share && navigator.canShare); }
-  function shareOk(name) { if (!shareApi() || isPrintId() || !S.me) return false; if (/certificate/i.test(String(name || '')) && !canCertMake()) return false; return true; }   // certificates: the doctors (who make them) and the admin
+  function shareOk(name) { if (!shareApi() || isPrintId() || !S.me) return false; if (/certificate/i.test(String(name || '')) && !canCert()) return false; return true; }   // certificates: the doctors (who make them) and the admin
   function shareFiles(files, title) {
     if (typeof busyEnd === 'function') busyEnd();
     var fl;
@@ -6269,7 +6296,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* ---------------- rendering ---------------- */
   function setView(v) {
     S.scrollOf = S.scrollOf || {}; if (S.view) S.scrollOf[S.view] = window.scrollY;   // 23-11-2026 (V3.2): Back returns to the same place
-    if (isEchoId() && ['home', 'appt', 'echo', 'settings', 'about', 'dt', 'wifi', 'mine', 'rgout'].indexOf(v) < 0) v = 'home';
+    if (isEchoId() && ['home', 'appt', 'echo', 'settings', 'about', 'dt', 'wifi', 'mine', 'rgout', 'nshow'].indexOf(v) < 0) v = 'home';   // V5.2: + No show patients
     if ((v === 'shift' || v === 'opdp' || v === 'erx') && !isEchoId()) { if (v !== 'shift') S.ptsCatNext = v === 'opdp' ? 'OPD' : 'EMR'; v = 'pts'; }   // V4.6 (item 32): the three old pages are Patients now
     if (!viewOn(v)) { toast('This page is switched off by the admin for now.'); v = 'home'; }   // V4.5 (item 24)   // 15-11-2026: the Echo technician: her 5 jobs only (no patient dashboard)
     if (v !== 'letter' && v !== 'detail') S.prev = v;
@@ -6282,7 +6309,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (v === 'settings' && isAdmin()) api('apiState').then(function (st) { applyCustom(st.custom); if (S.view === 'settings' && !typing()) render(); }, function () { });   // latest options added by users
   }
   /* 19-11-2026 (V2.7): a refresh (reload) opens the page you were on (within 30 minutes), not Home */
-  var VIEW_BACK = ['rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl'];
+  var VIEW_BACK = ['sign', 'nshow', 'rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl'];
   function viewKeep() { try { store_('cec_view', { v: S.view, ap: S.ap && S.ap.type || '', apStep: S.ap && S.ap.step || '', et: S.echoTab || '', uid: S.me && S.me.id, at: Date.now() }); } catch (e) { } }
   /* V4.7.0 (item 45, his words 30-11-2026 03:28: "when refeeshing at any other page. Automatically takes to home page"): while the census opens
      it draws Home for a moment before viewBack() reopens the page you were on; since V4.6 (item 29) every drawing was kept, so that first Home
@@ -6299,6 +6326,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* ---------- main menu: a drop-down on phones, a bar with a census submenu on computers ---------- */
   var NAV_ICON = { bdq: '<path d="M12 3v6M9 6h6"/><path d="M6 21V12a6 6 0 0 1 12 0v9z"/>',
+    sign: '<path d="M3 21c3-1 4-4 6-4s1 3 3 3 3-5 5-5"/><path d="M14.5 4.5l5 5L11 18H6v-5z"/>',   // V5.2 (item 73): the HOD's electronic signature
+    nshow: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/><path d="M17 3l4 4M21 3l-4 4"/>',   // V5.2 (item 71): No show patients
     ereg: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M19 3v6M16 6h6"/>',
     ewait: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/><path d="M16 7h5M16 11h5M16 15h3"/>',
     emake: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/>',
@@ -6339,11 +6368,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { v: 'echo', l: 'Print echo reports', act: 'echo-tab', v2: 'list' }, { v: 'settings', l: 'Account' }, { v: 'signout', l: 'Sign out', act: 'sign-out', cls: 'so' }];   // V3.8: the Echo aide outside the morning
     if (isEchoId()) return [{ v: 'home', l: 'Home' }, { v: 'appt', l: 'Give appointment for echo', act: 'ap-give', v2: 'ECHO' }].concat([
       { v: 'ewait', l: 'Patients registered for echo', act: 'echo-tab', v2: 'wait' }, { v: 'emake', l: 'Make echo report', act: 'ec-new' }, { v: 'echo', l: 'Print echo reports', act: 'echo-tab', v2: 'list' },
-      { v: 'dt', l: 'Down-time forms' }]).concat([{ v: 'mine', l: 'My registrations' }]).concat(canWifi() ? [{ v: 'wifi', l: 'Wi-Fi password' }] : []).concat([{ v: 'settings', l: 'Account' }, { v: 'signout', l: 'Sign out', act: 'sign-out', cls: 'so' }]);      // 15-11-2026: the Echo technician: her 5 jobs only
+      { v: 'nshow', l: 'No show patients' }, { v: 'dt', l: 'Down-time forms' }]).concat([{ v: 'mine', l: 'My registrations' }]).concat(canWifi() ? [{ v: 'wifi', l: 'Wi-Fi password' }] : []).concat([{ v: 'settings', l: 'Account' }, { v: 'signout', l: 'Sign out', act: 'sign-out', cls: 'so' }]);      // 15-11-2026: the Echo technician: her 5 jobs only
     var a = [{ v: 'home', l: 'Home' }, { v: 'pts', l: 'Patients' }];   // V4.6 (item 32): Patients in place of the Patient dashboard
     if (canAppt()) a.push({ v: 'apecho', l: 'Echo', act: 'ap-type', v2: 'ECHO' });   // V5.1 (item 62, his words "Just remove procedures heading. Just make it Separate ETT Echo"): two entries, no Procedures
     if (canAppt() && canEnter()) a.push({ v: 'apett', l: 'ETT', act: 'ap-type', v2: 'ETT' });   // the same rights as before: ETT needs entering rights   // V3.8: the Echo aide (no entering rights): Echo only   // 15-11-2026 (evening): Echo and ETT only
     if (canRosters()) a.push({ v: 'rosters', l: 'Shifts & rosters', sub: CEC.SHIFTS.map(function (x) { return [x.c, x.l + ' shift']; }), subAct: 'roster' });
+    if (isSigner()) a.push({ v: 'sign', l: 'Waiting for my signature', badge: S.signN || 0, blink: true });   // V5.2 (item 73): the HOD
     if (canCert()) a.push({ v: 'certs', l: 'Death certificate', badge: (S.pendCerts || 0) + (S.cnicMiss || 0), blink: true });
     if (canBd()) a.push({ v: 'bdq', l: 'Deceased patients', act: 'q-bd', badge: S.bdOpen || 0, blink: true });   // V4.0 (item 2): was the Brought dead tile
     if (canClin() || isPrintId()) a.push({ v: 'forms', l: 'Download forms' });              // not for students
@@ -6390,7 +6420,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function pnavOn() { return (!!S.me) && !S.offHours && !lnavWide(); }
   window.addEventListener('resize', function () { var w = lnavWide(); if (S.lnW !== undefined && S.lnW !== w && S.me && !anyOverlay() && !typing()) render(); S.lnW = w; });
   function lnavClosed() { try { return localStorage.getItem('cec_lnav_c') === '1'; } catch (e) { return false; } }
-  var LNAV_G = { home: 0, shift: 0, opdp: 0, erx: 0, appt: 1, apecho: 1, apett: 1, certs: 1, bdq: 1, dcadm: 1, bulk: 1, mrreg: 2, petty: 2, dt: 2, census: 2, acct: 2, mine: 2,
+  var LNAV_G = { home: 0, sign: 0, shift: 0, opdp: 0, erx: 0, appt: 1, apecho: 1, apett: 1, certs: 1, bdq: 1, dcadm: 1, bulk: 1, mrreg: 2, petty: 2, dt: 2, census: 2, acct: 2, mine: 2,
     rosters: 3, att: 3, wifi: 3, forms: 4, tmpdoc: 4, lists: 4, settings: 9, myacc: 9, pack: 2, pts: 0, about: 9, signout: 9 };
   var LNAV_H = ['', 'Clinical', 'Registers', 'Staff', 'Tools'];
   function lnavPaint() {
@@ -6518,8 +6548,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (S.view === 'petty') v.innerHTML = '<section class="card">The petty OPD register is switched off.</section>';   // V4.8.0; V5.0.0: removed (a page kept from before shows this)
     else if (S.view === 'mrreg') v.innerHTML = mrRegHtml();
     else if (S.view === 'rgout') v.innerHTML = rgPageHtml();   // V5.1 (item 63): the registers made, one at a time
-    else if (S.view === 'ettrep') v.innerHTML = canClin() ? ettListHtml() : '<section class="card">ETT reports are for doctors and nursing staff.</section>';   // 23-11-2026 (V3.2)
-    else if (S.view === 'ettform') v.innerHTML = canClin() ? ettFormHtml() : '<section class="card">ETT reports are for doctors and nursing staff.</section>';
+    else if (S.view === 'ettrep') v.innerHTML = ettEdOk() ? ettListHtml() : '<section class="card">ETT reports are for the admin, the HOD and the Admin RMO.</section>';   // 23-11-2026 (V3.2); V5.2 (item 70)
+    else if (S.view === 'ettform') v.innerHTML = ettEdOk() ? ettFormHtml() : '<section class="card">ETT reports are for the admin, the HOD and the Admin RMO.</section>';
+    else if (S.view === 'sign') v.innerHTML = signHtml();          // V5.2 (item 73): the HOD's page
+    else if (S.view === 'nshow') v.innerHTML = nshowHtml();        // V5.2 (item 71): No show patients
     else if (S.view === 'dcadm') v.innerHTML = canEnter() && !isPrintId() ? dcHtml() : '<section class="card">Day Care admissions are made by those who register patients.</section>';   // 23-11-2026 (V3.2)
     else if (S.view === 'bdq') v.innerHTML = bdHtml();
     else if (S.view === 'wifi') v.innerHTML = wifiHtml();            // 24-11-2026 (V3.5)
@@ -6981,7 +7013,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     ['death', 'Deceased patients', 'Death details: CNIC, contact No., address', 'sd', ['bd'], ['bdq']],
     ['certs', 'Death certificate', 'Make, find and print', 'd', ['certs'], ['certs']],
     ['appt', 'Echo and ETT appointments', 'Give dates, registration lists', 'sdt', ['apecho', 'apett', 'ap-echo', 'ett-wait'], ['appt', 'apecho', 'apett']],   // V5.1 (item 62): the Echo and ETT tiles
-    ['echo', 'Echo reports', 'Patients registered for echo, make and print', 'sdt', ['echo-wait', 'echo-new', 'echo-list'], ['echo']],
+    ['echo', 'Echo reports', 'Patients registered for echo, make and print', 'sdt', ['echo-wait', 'echo-new', 'echo-list', 'echo-ns'], ['echo', 'nshow']],   // V5.2: + No show patients
     ['ett', 'ETT reports', 'Make, find and print', 'sd', ['ett-rep'], ['ettrep', 'ettform']],
     ['census', 'Census letters', 'Shift, 24-hour, monthly and annual', 'sd', ['census'], ['census', 'letter', 'detail']],
     ['lists', 'List builder', 'Own lists, Excel', 'sd', ['lists'], ['lists']],
@@ -7885,7 +7917,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="row2"><div><label class="lb" for="fAge">Age (years)</label><input class="in" id="fAge" inputmode="numeric" maxlength="3" value="' + h(e.age == null ? '' : e.age) + '"></div>' +
       '<div><label class="lb">Gender <span class="req">*</span></label><div class="seg" id="fSex">' +
       [['M', 'Male'], ['F', 'Female']].map(function (g) { return '<button type="button" data-act="f-sex" data-v="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div></div></div>' +
-      '<label class="lb">Category <span class="req">*</span></label><div class="seg cats c7" id="fCat">' +
+      cmBoxes(e) +
+      '<label class="lb">Category <span class="req">*</span>' + cmChip(e) + '</label><div class="seg cats c7" id="fCat">' +
       formCats().map(function (c) { var cl = [c[2] ? 'onlyb' : '', c[0] === 'BD' ? 'bdb' : ''].filter(Boolean).join(' '); return '<button type="button" data-act="f-cat" data-v="' + c[0] + '"' + (cl ? ' class="' + cl + '"' : '') + '>' + h(c[1]) + '</button>'; }).join('') + '</div>' +
       '<p class="muted small fnote hidden" id="fOnlyNote"></p>' + (entry ? '' : '<div id="fEcgBox" class="ecgbox hidden"></div>') +
       (doctor && !regOnly ? docVitalsHtml(e) + slipLine(e) +
@@ -7932,7 +7965,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<label class="lb" for="fName">Patient name <span class="req">*</span></label><input class="in" id="fName" autocapitalize="characters" value="">' +
       '<div class="r4as"><div><label class="lb" for="fAge">Age (years)</label><input class="in" id="fAge" inputmode="numeric" maxlength="3" value=""></div>' +
       '<div><label class="lb">Gender <span class="req">*</span></label><div class="seg" id="fSex"><button type="button" data-act="f-sex" data-v="M">Male</button><button type="button" data-act="f-sex" data-v="F">Female</button></div></div></div>' +
-      '<label class="lb">Category <span class="req">*</span></label><div class="seg cats4" id="fCat">' +
+      cmBoxes({ cat: S.form && S.form.cat }) +
+      '<label class="lb">Category <span class="req">*</span>' + cmChip({ cat: S.form && S.form.cat }) + '</label><div class="seg cats4" id="fCat">' +
       formCats().map(function (c) { return '<button type="button" data-act="f-cat" data-v="' + c[0] + '"' + (c[0] === 'BD' ? ' class="bdb"' : '') + '>' + h(c[0] === 'EMR' ? 'Emergency / Resus' : c[1]) + '</button>'; }).join('') + '</div>' +
       '<p class="muted small fnote hidden" id="fEnNote" style="margin:6px 0 0">Evening and Night: emergencies and brought dead only.</p>' +
       '<p class="muted small fnote hidden" id="fOnlyNote"></p><div id="fEcgBox" class="ecgbox hidden"></div>' +
@@ -8611,7 +8645,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
     ((S.pts7 && S.pts7.shifts) || []).forEach(function (sh) { add(sh, 'p7:' + sh.id); });
     return out.sort(function (a, b) { return (a.e.t || '') < (b.e.t || '') ? 1 : (a.e.t || '') > (b.e.t || '') ? -1 : 0; });
   }
-  function ptsMatch(x, q) { if (!q) return true; var e = x.e; return (e.name + ' ' + (e.mr || '') + ' ' + (e.tok || '') + ' ' + (canClin() ? CEC.dxOf(e).join(' ') : '')).toLowerCase().indexOf(q) >= 0; }
+  function ptsMatch(x, q) {
+    if (!q) return true; var e = x.e;
+    if ((e.name + ' ' + (e.mr || '') + ' ' + (e.tok || '') + ' ' + (canClin() ? CEC.dxOf(e).join(' ') : '')).toLowerCase().indexOf(q) >= 0) return true;
+    var qd = q.replace(/\D/g, ''); return qd.length >= 4 && (String(e.cnic || '') + ' ' + String(e.mob || '')).replace(/[^\d ]/g, '').indexOf(qd) >= 0;   // V5.2 (item 68): CNIC or mobile
+  }
   function ptsRow(x) {
     var e = x.e, dx = canClin() ? CEC.dxOf(e).join(', ') : '', clinSheet = canClin() && !/^q-/.test(e.id) && (e.cat === 'EMR' || e.cat === 'DC' || e.opd || e.cat === 'OPD') && e.cat !== 'BD';
     var dsl = S.dselOn && x.src === 'work' && isAdmin();
@@ -8660,7 +8698,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var base = ptsAll(), cut = Date.now() - (S.ptsDays || 1) * 86400000, win = base.filter(function (x) { return (new Date(x.e.t).getTime() || 0) >= cut || x.src === 'work'; });
     html += '<div class="catchips ptschips">' + PTS_CATS.map(function (k) { var n = win.filter(function (x) { return ptsCatOk(x.e, k[0]); }).length;
       return '<button class="' + ((S.ptsCat || '') === k[0] ? 'on' : '') + '" data-act="pts-cat" data-v="' + k[0] + '">' + h(k[1]) + ' <span>' + n + '</span></button>'; }).join('') + '</div>';
-    html += '<input class="in" id="ptsQ" type="search" placeholder="Search name, MR No. or OPD No.' + (canClin() ? ' (7 days)' : '') + '" value="' + h(S.ptsQ || '') + '" autocomplete="off" enterkeyhint="search" style="margin:8px 0 6px">';
+    html += '<input class="in" id="ptsQ" type="search" placeholder="Search name, MR No., OPD No., CNIC or mobile' + (canClin() ? ' (7 days)' : '') + '" value="' + h(S.ptsQ || '') + '" autocomplete="off" enterkeyhint="search" style="margin:8px 0 6px">';
     if (canClin() && !S.recent) html += '<p class="muted small" style="margin:0 0 6px"><span class="spin"></span>Reading the last 24 hours&hellip;</p>';
     return html + '<div id="ptsRes">' + ptsListHtml() + '</div></div>';
   }
@@ -9030,6 +9068,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function syncForm() {
     var f = S.form;
     setOn('fAdv', f.adv || []);
+    if (f.cat === 'ECHO' || f.cat === 'ETT') cmOpen();     // V5.2 (item 72): the mobile box shows for Echo / ETT however the category was set (Echo > Register, a booking)
     setOn('fSex', f.sex); setOn('fCat', f.cat); setOn('fProc', f.procs); setOn('fChk', f.procs); setOn('fEr', f.procs); setOn('fMed', f.meds); setOn('fOut', f.out);
     if ($('procX')) $('procX').innerHTML = f.procs.filter(function (p) { return !isStdProc(p); }).map(function (p) {
       return '<span class="chip">' + h(p) + '<button type="button" data-act="proc-remove" data-v="' + h(p) + '" aria-label="Remove ' + h(p) + '">&times;</button></span>';
@@ -9215,8 +9254,24 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function cap(s) { s = s.replace(/[;\s]+/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
   function dxBtn(x) { return '<button type="button" data-act="dx-pick" data-v="' + h(x) + '">' + h(x) + '</button>'; }
 
+  /* V5.2 (items 68 and 72; his words 02-12-2026 12:22 "Add option for cnic and mobile number as optional in the patient registration" and 03-12-2026 01:2x
+     "make phone number compulsory for echo or ett registration"): two boxes under Age and Gender. Kept in the Patient name cell after the name (his answer
+     "Inside the name box"); everywhere else the name shows alone. */
+  function cmShow(e) { return !!(e && (e.cnic || e.mob || e.cat === 'ECHO' || e.cat === 'ETT')); }
+  function cmChip(e) { return '<button type="button" class="cmchip' + (cmShow(e) ? ' hidden' : '') + '" id="fCmChip" data-act="f-cm">+ CNIC / mobile</button>'; }   // the form keeps its height (small phones); Echo / ETT open it by themselves
+  function cmBoxes(e) {
+    return '<div class="row2 cmrow' + (cmShow(e) ? '' : ' hidden') + '" id="fCm"><div><label class="lb" for="fCnic">CNIC No. <span class="muted small">(optional)</span></label><input class="in" id="fCnic" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="42101-1234567-1" value="' + h(e.cnic || '') + '"></div>' +
+      '<div><label class="lb" for="fMob">Mobile No. <span class="muted small" id="fMobN">(Echo / ETT: needed)</span></label><input class="in" id="fMob" inputmode="tel" maxlength="15" autocomplete="off" placeholder="0300-1234567" value="' + h(e.mob || '') + '"></div></div>';
+  }
+  function cmOpen() { var r = $('fCm'), c = $('fCmChip'); if (r) r.classList.remove('hidden'); if (c) c.classList.add('hidden'); }
+  function cnicOf(v) { var d = String(v || '').replace(/\D/g, ''); return !d ? '' : d.length === 13 ? d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12) : null; }
+  function mobOf(v) { var d = String(v || '').replace(/\D/g, ''); if (d.length === 12 && d.slice(0, 2) === '92') d = '0' + d.slice(2); return !d ? '' : d.length === 11 && d.charAt(0) === '0' ? d.slice(0, 4) + '-' + d.slice(4) : null; }
   function readForm(signing) {
     var f = S.form, err = [];
+    var cEl = $('fCnic'), mEl = $('fMob'), cnic = cEl ? cnicOf(cEl.value) : undefined, mob = mEl ? mobOf(mEl.value) : undefined;   // V5.2 (items 68, 72)
+    if (cnic === null) { err.push('CNIC No. (13 digits)'); cnic = ''; }
+    if (mob === null) { err.push('mobile No. (11 digits, e.g. 0300-1234567)'); mob = ''; }
+    if (mEl && !mob && (f.cat === 'ECHO' || f.cat === 'ETT')) err.push('mobile No. (needed for an Echo or ETT patient)');
     var mr = f.auto ? '' : up($('fMr').value.trim()), name = up($('fName').value.trim().replace(/\s+/g, ' ')), age = $('fAge').value.trim(), note = $('fNote') ? up($('fNote').value.trim()) : '';
     var obsH = $('fObs') ? $('fObs').value.trim() : '';
     var vit = readVitals(err), bp = vit.bp || '', rbs = vit.rbs || '';
@@ -9239,12 +9294,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var base = f.editId ? (targetShift().entries.filter(function (x) { return x.id === f.editId; })[0] || {}) : {};
     VIT.forEach(function (x) { if (!(x[0] in vit)) vit[x[0]] = base[x[0]] || ''; });        // registration form: keep vitals entered elsewhere
     var only = f.cat === 'BPO' ? 'BP' : f.cat === 'ECGO' ? 'ECG' : '';
-    return { err: err, entry: { id: f.editId, autoMr: !!f.auto, mr: mr, opd: !!f.opd, echoReg: f.echoOnly ? 1 : 0, name: name, age: age === '' ? '' : +age, sex: f.sex, cat: only ? 'OPD' : f.cat, only: only, petty: f.cat === 'OPD' ? f.petty || '' : '', bp: vit.bp, rbs: vit.rbs,
+    var cmx = cEl || mEl ? { cnic: cnic || '', mob: mob || '', cm: 1 } : {};
+    return { err: err, entry: Object.assign(cmx, { id: f.editId, autoMr: !!f.auto, mr: mr, opd: !!f.opd, echoReg: f.echoOnly ? 1 : 0, name: name, age: age === '' ? '' : +age, sex: f.sex, cat: only ? 'OPD' : f.cat, only: only, petty: f.cat === 'OPD' ? f.petty || '' : '', bp: vit.bp, rbs: vit.rbs,
       pulse: vit.pulse, temp: vit.temp, spo2: vit.spo2, wt: vit.wt, ht: vit.ht,
       procs: canEdit() ? f.procs.slice() : f.procs.filter(function (p) { return CEC.STAFF_PROCS.indexOf(p) >= 0; }), note: canEdit() || f.v4 ? note : '',   // V4.0: everyone's comments at registration
       meds: canEdit() ? f.meds.slice() : [], newOpts: newOpts,
       dxs: canEdit() ? dxs : [], out: canEdit() ? out : '', outTo: canEdit() && out === 'RIN' ? (f.outTo || '') : '', obsH: out === 'OBS' ? obsH : '', signed: !!(signing || f.signed),
-      adv: (function () { var a = f.regOnly ? (base.adv || []).slice() : (f.adv || []).slice(); if (f.cat === 'ECGO' && a.indexOf('ECG') < 0) a.push('ECG'); return a; })() } };   // ECG only: shows on the ECG page
+      adv: (function () { var a = f.regOnly ? (base.adv || []).slice() : (f.adv || []).slice(); if (f.cat === 'ECGO' && a.indexOf('ECG') < 0) a.push('ECG'); return a; })() }) };   // ECG only: shows on the ECG page
   }
   function savePatient(mode) {
     var f0 = S.form;
@@ -9326,7 +9382,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (mode === 'man' || mode === 'next' || mode === 'solo') manPopFill(saved, temp && temp.id);
       if (mode === 'vitals' && !S.form && !S.qe) openQuick(saved, 'vitals', target);
       else if (signing && nowDead && canCertMake() && !anyOverlay()) {      // brought dead / expired: signing off goes straight to the death certificate
-        toast('Signed off. Opening the death certificate\u2026');
+        busyKick('Signed off. Opening the death certificate\u2026');   // V5.1.2 (item 66): the busy screen
         api('apiGetCert', '', saved.id).then(function (c) { if (!anyOverlay()) openCert(c || certFromEntry(saved, sh)); else render(); }, function (x) { toast(errText(x)); render(); });
       }
       else if (!S.form) render();
@@ -9829,11 +9885,45 @@ if (typeof module !== 'undefined') module.exports = CEC;
     'slip-reprint tmp-print tpv-print cert-dl cert-pv cert-pvf dl-all dl-one dl-pdf dl-share dl-pv ec-dl ec-pv ec-pvnow ett-dl ett-dlcur ett-pv lb-pdf lb-pv lst-pdf mine-pdf pv-dl ' +
     'q-pv tmp-pv dtf-get day-letter letter-now month-letter shift-letter year-letter doc-get cert-save ett-save ec-save pp-save dt-save sec-backup doc-upload roster-upload ' +
     'img-upload do-login rgb-pv rgb-dl rgb-pr dbin-undo dbin-undo-sel day-prev day-next ap-day att-month pk-share pk-msg pk-docs pk-pic pk-thanks pk-one pk-all pk-day sh-file ' +
-    'cert-open cert-from-pt ett-open ec-open ec-appt dc-fix acct-shift lb-csv blank-dc dt-form last24 load-log').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });   // V5.1.1 (item 64): + opening and viewing saved records, and the other files
+    'cert-open cert-from-pt ett-open ec-open ec-appt dc-fix acct-shift lb-csv blank-dc dt-form last24 load-log pp-view').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });   // V5.1.1 (item 64): + opening and viewing saved records, and the other files
   var BUSY_MODAL = /^(Preview|Download|Print|Print on paper|One side|Both sides|Test first \(2 sheets\)|One file|Two files|Save referral|Register and save|Open shift|Share)$/;   // popup buttons that start the work (Registers, Death register, both sides, the referral)
   var BUSY_BG = /^api(Unsigned|State|Beat|Ping|Nums|JobTake|DeskPaper|Notices|WifiLog|Wifi|EcgShifts|BdList|PettyQueue|Recent|Info|ReloadAt|Attend|PushSub|PushKey|ProcWait|DcOpen|Accounts|Renew)$/;   // background calls never hold it
   var BUSY_ECG = 'M0 24 L28 24 L34 20 L40 24 L50 24 L54 28 L60 4 L66 40 L71 24 L84 24 L92 18 L100 24 L110 24 L138 24 L144 20 L150 24 L160 24 L164 28 L170 4 L176 40 L181 24 L194 24 L202 18 L210 24 L220 24';
   function busyAllowed() { return !(window.__cecNoBusy && !window.__cecBusyTest); }
+  /* V5.1.2 (item 66, his words 02-12-2026 06:59 "It is still there with no buffer screen": View / download photos of a paper death certificate
+     still said "Opening the photos…"). No list to forget any more: (1) ANY tap or Enter that sends a call to the census starts the busy screen
+     by itself (the list above only makes it start before the page acts); (2) a "working" notice (…) never shows while the busy screen is up,
+     and one that follows a tap starts the busy screen in its place. Not used: the registration and vitals forms (Registration Save never uses
+     it), the Print desk ID, and the quiet calls below (saving the order of tiles, logs, ticks in the queues: nothing to wait for). */
+  var BUSY_QUIET = /^api(AddEntry|UpdateEntry|Spell|MrFind|EcgMr|EcgDone|RbsDone|ErItems|DcFromItems|DcFind|EchoEntryMr|CertSearch|ShareLog|SaveTiles|SaveFormOrder|SaveRosterOrder|SlipsReprinted|SlipsPrinted|SlipPrinted|PhotoSpace|Alerts|OffDraft|EchoPhrases|PackMark|PaperMark|SetTileDef|DashBin)$/;
+  var BUSY_WORK = /(\u2026|\.\.\.)(\s*\([^)]*\))?\s*$/;        // "Opening…", "Saving a copy and resetting… (up to a minute)"
+  function busyAuto(fn) {
+    return busyAllowed() && !!S.me && !S.form && !S.qe && !isPrintId() && !(fn && (BUSY_BG.test(fn) || BUSY_QUIET.test(fn)));
+  }
+  function busyTap(ev) {                                   // the tap (or Enter) being handled now: until the page has acted on it
+    var t = ev.target; if (!t || !t.closest || t.closest('#busy')) return;
+    var el = t.closest('[data-act], #modal .mbtns button, button, a.btn, .btn');
+    if (ev.type === 'keydown') el = el || t;
+    if (!el || /^(INPUT|SELECT|TEXTAREA|OPTION)$/.test(el.tagName) && ev.type !== 'keydown') return;
+    var tap = { el: el, act: el.getAttribute && el.getAttribute('data-act') || '' };
+    S.bzTap = tap; setTimeout(function () { if (S.bzTap === tap) S.bzTap = null; }, 250);   // 0.25 s: a page that loads just after it opens (Death certificate) counts too
+  }
+  function busyHold(msg) {                                 // a busy screen for work that started from a notice: it ends with the result
+    var tp = S.bzTap || {};
+    busyStart(tp.el || null, tp.act || '', msg || '');
+    var B = S.busy; if (!B || B.ended) return false;
+    B.any = true; B.hold = true;
+    B.later(function () { if (B.n <= 0) busyEnd(); }, 20000);
+    return !B.off;
+  }
+  function busyKick(msg) { if (!(busyOn() && !S.busy.off) && !(busyAuto('') && busyHold(msg))) toast(msg); }   // work that does not follow a tap (signed off, then the certificate opens)
+  function busyWork(msg) {                                 // true: the busy screen says it (the notice is not shown)
+    var B = S.busy, s = String(msg == null ? '' : msg);
+    if (!BUSY_WORK.test(s)) { if (B && !B.ended && B.hold && B.n <= 0) busyEnd(); return false; }   // the result (or a failure) of the work
+    if (B && !B.ended) return !B.off;
+    if (!S.bzTap || S.bzTap.used || !busyAuto('')) return false;
+    return busyHold(s);
+  }
   function busyCfg() { var c = S.busyCfg || {}; return { on: c.on !== false, ms: [0, 300, 400, 600, 1000].indexOf(+c.ms) >= 0 ? +c.ms : 0 }; }   // V5.1.1 (item 64): at once by default
   function busyTitle(act, label) {
     var a = String(act || '') + ' ' + String(label || '');
@@ -9896,10 +9986,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!busyAllowed() || (!S.me && act !== 'do-login')) return;
     if (S.busy && !S.busy.ended) return;                     // one at a time
     var c = busyCfg(), B = { t0: Date.now(), el: el, n: 0, any: false, k: busyTitle(act, label), sub: '', shownAt: 0, off: !c.on, tm: [] };
-    S.busy = B;
+    S.busy = B; if (S.bzTap) S.bzTap.used = true;               // V5.1.2: one busy screen for one tap (a quick job that ended is not started again)
     B.later = function (fn, ms) { B.tm.push(setTimeout(function () { if (S.busy === B && !B.ended) fn(); }, ms)); };
     if (!B.off) { var x = busyEl(); x.className = 'bz shield'; x.innerHTML = ''; x.removeAttribute('role'); }
-    B.later(function () { if (el && el.isConnected) el.classList.add('bzbtn'); }, 150);
+    if (B.off) B.later(function () { if (el && el.isConnected) el.classList.add('bzbtn'); }, 150);   // V5.1.2: "Sending…" on the button only when the busy screen is off (the animation says it; item 61: no words)
     if (!B.off) B.later(function () { B.shownAt = Date.now(); busyPaint(B, 'busy'); }, c.ms);
     B.later(function () { if (!B.n && !B.any) busyEnd(); }, 400);   // nothing sent to the census and no result yet: a quick job on the phone
     B.later(function () { if (B.shownAt && !B.carry) busyPaint(B, 'slow'); }, 10000);
@@ -9931,6 +10021,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function busySettled(B) { B.n--; if (B.n <= 0) B.later(function () { if (B.n <= 0) busyEnd(); }, 500); }
   document.addEventListener('click', function (ev) {            // capture: the session starts before the page acts on the tap
     if (!busyAllowed()) return;
+    busyTap(ev);                                               // V5.1.2 (item 66)
     var t = ev.target, el = t && t.closest ? t.closest('[data-act]') : null;
     var B = S.busy;
     if (B && !B.ended && B.off && el && el === B.el) { ev.preventDefault(); ev.stopPropagation(); S.busyIgnored = (S.busyIgnored || 0) + 1; return; }   // Off: that button ignores a second tap
@@ -9938,6 +10029,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var mb = t && t.closest ? t.closest('#modal .mbtns button') : null;
     if (mb && BUSY_MODAL.test((mb.textContent || '').trim())) busyStart(mb, '', mb.textContent.trim());
   }, true);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && busyAllowed()) busyTap(ev); }, true);   // V5.1.2: Enter in a search box
   window.__cecAnim = function (d) { return busyAnimToday(d); }; window.__cecBusyCard = function (m) { return busyCard({ k: 'Loading…', sub: '' }, m); }; window.__cecShareOk = function (n) { return shareOk(n); };   // V4.5: for the tests
   window.__cecBusy = function () { var B = S.busy; return B ? { mode: B.ended ? 'ended' : B.carry ? 'carry' : B.mode || (B.off ? 'off' : 'shield'), k: B.k, sub: B.sub, n: B.n, off: B.off } : null; };   // for the tests
   function deskJob(job, label, sure) {
@@ -10220,7 +10312,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (S.pv.acts.back ? '<button class="btn" data-act="pv-step" data-v="back">&lsaquo; Back</button>' : '') + (S.pv.acts.next ? '<button class="btn pri" data-act="pv-step" data-v="next">Next &rsaquo;</button>' : '') +   // V4.5 (item 22)
       (S.pv.acts.dl ? '<button class="btn" data-act="pv-dl">' + ICON.dl + ' Download</button>' : '') +
       (S.pv.acts.dl && shareOk(title) ? '<button class="btn" data-act="pv-share">' + ICON.share + ' Share</button>' : '') +   // V4.5 (item 18)
-      (S.pv.acts.print ? '<button class="btn pri" data-act="pv-print">' + ICON.print + ' Print</button>' : '') + '</div>';
+      (S.pv.acts.print ? '<button class="btn pri" data-act="pv-print">' + ICON.print + ' Print</button>' : '') +
+      (S.pv.acts.sendBack ? '<button class="btn" data-act="pv-sendback">Send back</button>' : '') + (S.pv.acts.sign ? '<button class="btn pri" data-act="pv-sign">Sign electronically</button>' : '') + '</div>';   // V5.2 (item 73)
     el.classList.remove('hidden'); overlayOpened();
     setTimeout(function () {
       var b = $('pvBody'); if (!b || !S.pv) return;
@@ -10229,11 +10322,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var n = pages.length;
       b.innerHTML = '<p class="pv-n">' + (n > 20 ? 'First 20 pages shown &middot; <b>' + n + ' pages in all</b>' : n + ' page' + (n === 1 ? '' : 's')) + '</p>' +
         pages.slice(0, 20).map(function (pg, i) { return '<div class="pvpage" aria-label="Page ' + (i + 1) + '">' + pg + '</div>'; }).join('');
+      if (S.pv.acts.diff != null) {                          // V5.2 (item 73): what changed since the HOD signed blinks red
+        var nc = sgMark(b, S.pv.acts.diff), pn = b.querySelector('.pv-n');
+        if (pn) pn.innerHTML += ' &middot; <b class="sgchgn">' + (S.pv.acts.diff ? nc + ' changed part' + (nc === 1 ? '' : 's') + ' in red' : 'the signed words were not kept: read it all') + '</b>';
+      }
     }, 30);
   }
   function svgPages(str) { return String(str).split('</svg>').filter(function (x) { return /<svg/.test(x); }).map(function (x) { return x + '</svg>'; }); }
   function closePreview() { var el = $('pvw'); S.pv = null; tpvClose(); if (el) { el.classList.add('hidden'); el.innerHTML = ''; } overlayClosed(); }
-  function pvAct(k) { var a = S.pv && S.pv.acts[k]; if (!a) return; if (k === 'print' || k === 'back' || k === 'next') closePreview(); a(); }
+  function pvAct(k) { var a = S.pv && S.pv.acts[k]; if (!a) return; if (k === 'print' || k === 'back' || k === 'next') closePreview(); a(); }   // V5.2: sign and sendBack close it themselves
   /* a census document (letter, register, list, echo report...): its pages; Print and Download as on the page */
   function previewDoc(fn, args, title, print, dl, up) {
     if (UP_DOCS[fn] && (up || upN()) === 2) return preview(title + ' (2 pages a side)', function () { return CEC.upOf(fn, args.concat([logoBytes()]), null, true, true); }, { print: print, dl: dl });   // V5.1 (item 63): the sheets as you read them
@@ -10870,43 +10967,166 @@ if (typeof module !== 'undefined') module.exports = CEC;
       phoneNoDesk(function () { printPages(CEC.dcCardSvg(o, logoBytes()), lbl.charAt(0).toUpperCase() + lbl.slice(1)); });
     });
   }
+  /* ---------- V5.2 (item 73, his words 03-12-2026 01:28 and the answers 01:3x): the HOD's electronic signature on echo and ETT reports ----------
+     Provisional (P) -> Final = sent to the HOD (W, "waiting for the HOD's signature") -> Signed (S). Only a signed report is in the Final reports, and only it prints,
+     downloads and shares. Unsigned reports: only the editors see them (on screen). A signed report is changed only after an edit request that the HOD allows;
+     what changed blinks red when it comes back to her. Nothing about the electronic signature is printed (the paper still gets the physical signature). */
+  function isSigner() { return !!(S.me && S.me.signer); }
+  function sgSt(x) { return x && x.sgp && x.sgp.st ? x.sgp.st : x && x.rs === 'P' ? 'P' : 'W'; }
+  function sgOk(x) { return sgSt(x) === 'S'; }
+  function sgMine(x) { var r = x && x.sgp && x.sgp.r; return !!(r && r.st === 'ok' && S.me && r.id === S.me.id); }
+  function sgMayEdit(x) { return sgSt(x) !== 'S' || isSigner() || sgMine(x); }
+  function sgBadge(x) {
+    var st = sgSt(x);
+    return st === 'P' ? '<span class="tag prov">Provisional</span>' : st === 'W' ? '<span class="tag sgw' + (isSigner() ? ' blink' : '') + '">Waiting for the HOD’s signature</span>' : '<span class="tag sgs">Final (signed)</span>';
+  }
+  function sgNotes(x) {
+    var g = (x && x.sgp) || {}, o = [];
+    if (g.b && sgSt(x) === 'P') o.push('<div class="sgnote blink">Sent back by ' + h(g.bb || 'the HOD') + ': <b>' + h(g.b) + '</b></div>');
+    if (g.r && g.r.st === 'ask') o.push('<div class="sgnote' + (isSigner() ? ' blink' : '') + '">Edit asked by ' + h(g.r.by) + ': <b>' + h(g.r.why) + '</b>' + (isSigner() ? '' : ' (waiting for the HOD)') + '</div>');
+    if (g.r && g.r.st === 'ok') o.push('<div class="sgnote ok">Edit allowed by the HOD for ' + h(g.r.by) + (g.r.n ? ': ' + h(g.r.n) : '') + '</div>');
+    if (g.r && g.r.st === 'no') o.push('<div class="sgnote">Edit refused by the HOD' + (g.r.n ? ': <b>' + h(g.r.n) + '</b>' : '') + '</div>');
+    if (g.e && sgSt(x) !== 'S') o.push('<div class="sgnote">Changed after signing by ' + h(g.e.by) + ': ' + h(g.e.why) + '</div>');
+    return o.join('');
+  }
+  function sgBtns(kind, x) {                                // the buttons each stage allows (besides Open / Preview)
+    var st = sgSt(x), g = (x && x.sgp) || {}, b = '', id = h(x.id);
+    if (isSigner() && st === 'W') b += '<button class="btn sm pri" data-act="sg-rev" data-v="' + kind + '" data-id="' + id + '">Review &amp; sign</button>';
+    if (isSigner() && g.r && g.r.st === 'ask') b += '<button class="btn sm pri" data-act="sg-ans" data-v="' + kind + ':1" data-id="' + id + '">Allow the edit</button><button class="btn sm" data-act="sg-ans" data-v="' + kind + ':0" data-id="' + id + '">Refuse</button>';
+    if (st === 'S' && !isSigner() && (kind === 'ett' ? ettEdOk() : canEchoMake()) && !(g.r && (g.r.st === 'ask' || (g.r.st === 'ok' && sgMine(x))))) b += '<button class="btn sm" data-act="sg-req" data-v="' + kind + '" data-id="' + id + '">Ask to edit</button>';
+    return b;
+  }
+  function sgUnsignedNote() { return 'Not signed by the HOD yet: it is printed, downloaded and shared once she signs it electronically.'; }
+  function sgReq(kind, id) {
+    modal('Ask the HOD to edit a signed report', '<p class="muted small" style="margin:0 0 6px">The HOD has signed this report. Type the reason; once she allows it, you can change the report and send it to her again.</p>' +
+      '<label class="lb" for="sgWhy">Reason for the edit</label><textarea class="in" id="sgWhy" rows="2" autocapitalize="characters"></textarea>',
+      [{ label: 'Back', value: null }, { label: 'Send the request', cls: 'pri', value: 'form' }]).then(function (v) {
+      var why = v && v.sgWhy ? String(v.sgWhy).trim() : '';
+      if (!v) return;
+      if (!why) return toast('Type the reason for the edit.');
+      api('apiRepReq', JSON.stringify({ kind: kind, id: id, why: why })).then(function () { toast('Sent to the HOD.'); sgReload(kind); }, function (e) { toast(errText(e)); });
+    });
+  }
+  function sgAns(kind, id, ok) {
+    var go = function (n) { api('apiRepAns', JSON.stringify({ kind: kind, id: id, ok: ok, n: n || '' })).then(function () { toast(ok ? 'Edit allowed.' : 'Edit refused.'); sgReload(kind); }, function (e) { toast(errText(e)); }); };
+    if (ok) return go('');
+    modal('Refuse the edit', '<label class="lb" for="sgN">Note (why)</label><textarea class="in" id="sgN" rows="2" autocapitalize="characters"></textarea>',
+      [{ label: 'Back', value: null }, { label: 'Refuse', cls: 'pri', value: 'form' }]).then(function (v) { if (!v) return; var n = String(v.sgN || '').trim(); if (!n) return toast('Type the note.'); go(n); });
+  }
+  function sgReload(kind) {
+    if (kind === 'ett') { var E = ettInit(); E.list = null; if (E.cur && S.view === 'ettform') return ettOpen(E.cur.id); }
+    else { if (S.echo) S.echo.at = 0; loadEcho(); }
+    S.signList = null; if (!isOff()) refresh(true); render();
+  }
+  function sgGet(kind, id) { return kind === 'ett' ? api('apiEttGet', id) : api('apiEchoGet', id); }
+  function sgSvg(kind, r) {                                 // the pages of the report as they print (the ETT machine pages too)
+    if (kind === 'ett') return ettImgsFor(r, true).then(function (imgs) { return CEC.svgOf('ettPdf', [Object.assign({}, r, { imgs: imgs }), S.settings, logoBytes()]); });
+    return Promise.resolve(CEC.svgOf('echoPdf', [echoDated(r), S.settings, logoBytes()]));
+  }
+  function sgTexts(root) { return Array.prototype.map.call((root || document).querySelectorAll('text'), function (t) { return String(t.textContent || '').trim(); }).filter(Boolean); }
+  function sgMark(root, signed) {                           // the words that are not in the version she signed: red and blinking
+    var bag = {}, n = 0;
+    String(signed || '').split('\u0001').forEach(function (t) { t = t.trim(); if (t) bag[t] = (bag[t] || 0) + 1; });
+    Array.prototype.forEach.call(root.querySelectorAll('text'), function (t) { var k = String(t.textContent || '').trim(); if (!k) return; if (bag[k]) bag[k]--; else { t.classList.add('sgchg'); n++; } });
+    return n;
+  }
+  function sgReview(kind, id) {                              // the HOD reads the whole report, then signs it or sends it back
+    ptoast('Opening the report…');
+    sgGet(kind, id).then(function (r) {
+      if (sgSt(r) !== 'W') { toast(sgSt(r) === 'S' ? 'This report is already signed.' : 'This report is provisional.'); return sgReload(kind); }
+      var title = (kind === 'ett' ? 'ETT report ' : 'Echo report ') + UPs(r.name || '');
+      sgSvg(kind, r).then(function (svg) {
+        var g = r.sgp || {};
+        preview(title, function () { return svgPages(svg); }, {
+          note: g.e ? 'Changed after you signed it (' + g.e.why + ', ' + g.e.by + '): the changed words blink red.' : 'Read the whole report, then sign it or send it back.',
+          sign: function () { var b = $('pvBody'), t = b ? sgTexts(b) : []; api('apiRepSign', JSON.stringify({ kind: kind, id: r.id, t: t })).then(function () { closePreview(); toast('Signed: it is now in the Final reports and can be printed.'); sgReload(kind); }, function (e) { toast(errText(e)); }); },
+          sendBack: function () {
+            modal('Send back for correction', '<label class="lb" for="sgBack">What should be corrected</label><textarea class="in" id="sgBack" rows="3" autocapitalize="characters"></textarea>',
+              [{ label: 'Back', value: null }, { label: 'Send back', cls: 'pri', value: 'form' }]).then(function (v) {
+              if (!v) return; var n = String(v.sgBack || '').trim(); if (!n) return toast('Type what should be corrected.');
+              api('apiRepBack', JSON.stringify({ kind: kind, id: r.id, n: n })).then(function () { closePreview(); toast('Sent back with your note.'); sgReload(kind); }, function (e) { toast(errText(e)); });
+            });
+          },
+          diff: g.e ? (r.sgt || '') : null
+        });
+      });
+    }, function (e) { toast(errText(e)); });
+  }
+  /* the HOD's page: everything waiting for her (echo and ETT reports, edit requests) */
+  function signLoad() {
+    if (S.signBusy || isOff()) return;
+    S.signBusy = true;
+    Promise.all([api('apiEchoList').then(null, function () { return []; }), api('apiEttList', JSON.stringify({ q: '' })).then(null, function () { return []; })]).then(function (r) {
+      S.signBusy = false; S.signList = { echo: r[0] || [], ett: r[1] || [], at: Date.now() };
+      if (S.echo) S.echo.list = r[0] || S.echo.list; var E = ettInit(); E.list = r[1] || E.list;
+      S.signN = sgWaitN();
+      if (S.view === 'sign' || S.view === 'home') render();
+    }, function () { S.signBusy = false; });
+  }
+  function sgWaitN() {
+    var L = S.signList; if (!L) return S.signN || 0;
+    var n = 0; ['echo', 'ett'].forEach(function (k) { (L[k] || []).forEach(function (x) { if (sgSt(x) === 'W' || (x.sgp && x.sgp.r && x.sgp.r.st === 'ask')) n++; }); });
+    return n;
+  }
+  function signHtml() {
+    if (!isSigner()) return '<section class="card">This page is for the HOD.</section>';
+    var L = S.signList;
+    if (!L || Date.now() - L.at > 60000) { if (!S.signBusy) setTimeout(signLoad, 0); if (!L) return '<section class="card center muted"><span class="spin"></span>Loading&hellip;</section>'; }
+    var rows = [];
+    ['echo', 'ett'].forEach(function (k) { (L[k] || []).forEach(function (x) { if (sgSt(x) === 'W' || (x.sgp && x.sgp.r && x.sgp.r.st === 'ask')) rows.push({ k: k, x: x }); }); });
+    rows.sort(function (a, b) { var ta = (a.x.sgp && (a.x.sgp.w || (a.x.sgp.r && a.x.sgp.r.at))) || '', tb = (b.x.sgp && (b.x.sgp.w || (b.x.sgp.r && b.x.sgp.r.at))) || ''; return ta < tb ? -1 : 1; });
+    return '<div class="narrow"><div class="listhead"><h3>Waiting for my signature</h3></div>' +
+      '<p class="muted small" style="margin:0 0 8px">Echo and ETT reports sent Final, and edits asked for on signed reports. Open each report, read it, then sign it or send it back. Only signed reports print.</p>' +
+      '<section class="card' + (rows.length ? ' pendc' : '') + '"><div class="ct">Waiting (' + rows.length + ')</div>' +
+      (rows.length ? '<div class="plist" style="margin-top:8px">' + rows.map(function (o) {
+        var x = o.x;
+        return '<div class="drow"><div class="pr-name">' + h(x.name || '') + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
+          '<div class="pr-sub"><span class="tag">' + (o.k === 'ett' ? 'ETT' : 'Echo') + '</span>' + sgBadge(x) + h(x.date ? CEC.dmy(x.date) : '') + (x.sgp && x.sgp.wb ? ' &middot; sent by ' + h(x.sgp.wb) : '') + '</div>' + sgNotes(x) +
+          '<div class="sbtns">' + sgBtns(o.k, x) + '</div></div>';
+      }).join('') + '</div>' : '<p class="muted small" style="margin:8px 0 0"><b>Nothing is waiting.</b></p>') + '</section></div>';
+  }
   /* ---------- 23-11-2026 (V3.2): ETT report. Doctors make it (the HOD signs). The treadmill's numbers are read by AI from its report (Claude, or
      Chrome's own AI on a capable computer) and checked by the doctor; the census works out the figures (AHA / ACC). The machine pages the doctor
      ticks are kept with the report and print after it. Saving the report counts as ETT done. Doctors, nursing staff and the admin see the list. ---------- */
   function UPs(x) { return String(x == null ? '' : x).toUpperCase(); }
-  function canEttRep() { return !!(S.me && (S.me.canEdit || S.me.admin) && !isPrintId() && !isEchoId()); }
+  function canEttRep() { return ettEdOk(); }   // V5.2 (item 70): the admin, the HOD and the Admin RMO
+  function ettEdOk() { return !!(S.me && S.me.ettEd); }
   function ettInit() { return S.ett || (S.ett = { list: null, q: '', cur: null, imgs: [], pick: {}, pageIds: [], busy: '' }); }
   function ettLoadList() {
     var E = ettInit(); if (E.listBusy || isOff()) return;
     E.listBusy = true;
     api('apiEttList', JSON.stringify({ q: '' })).then(function (l) { E.listBusy = false; E.list = l || []; if (S.view === 'ettrep') render(); }, function (e) { E.listBusy = false; E.listErr = errText(e); if (S.view === 'ettrep') render(); });
   }
-  function canEttFinal() { return !!S.me && (isAdmin() || S.me.role === 'doctor'); }   // V4.7.4 (item 50): all doctors and the admin
-  function ettProvN() { var E = S.ett; return E && E.list ? E.list.filter(function (x) { return x.rs === 'P'; }).length : (S.ettProv || 0); }
+  function canEttFinal() { return ettEdOk(); }   // V5.2 (items 70, 73): Final = sent to the HOD for her signature
+  function ettProvN() { var E = S.ett; return E && E.list ? E.list.filter(function (x) { return sgSt(x) === 'P'; }).length : (S.ettProv || 0); }
   function ettListHtml() {
     var E = ettInit();
     if (!E.list && !E.listBusy) setTimeout(ettLoadList, 0);
     var sub = E.sub || '';
-    var q = (E.q || '').trim().toUpperCase(), l = (E.list || []).filter(function (x) { return (!q || String(x.name).toUpperCase().indexOf(q) >= 0 || String(x.mr).toUpperCase().indexOf(q) >= 0) && (sub === 'all' || (sub === 'P' ? x.rs === 'P' : x.rs !== 'P')); });
-    if (!sub) {                                 // V4.7.4 (item 50): two tiles, as Print echo reports
-      var pN = ettProvN(), fN = (E.list || []).filter(function (x) { return x.rs !== 'P'; }).length;
+    var q = (E.q || '').trim().toUpperCase(), l = (E.list || []).filter(function (x) { return (!q || String(x.name).toUpperCase().indexOf(q) >= 0 || String(x.mr).toUpperCase().indexOf(q) >= 0) && (sub === 'all' || sgSt(x) === (sub === 'F' ? 'S' : sub)); });
+    if (!sub) {                                 // V4.7.4 (item 50): two tiles, as Print echo reports; V5.2 (item 73): + Waiting for the HOD's signature; Final = signed
+      var pN = ettProvN(), fN = (E.list || []).filter(function (x) { return sgSt(x) === 'S'; }).length, wN = (E.list || []).filter(function (x) { return sgSt(x) === 'W'; }).length;
       var top = '<div class="narrow"><div class="listhead"><h3>ETT reports</h3><button class="btn sm" data-act="ap-type" data-v="ETT">&lsaquo; ETT</button></div>';
       if (canEttRep()) top += '<section class="card"><div class="ct">Make an ETT report</div><label class="lb" for="ettQ">MR No. of the patient</label><div class="addrow"><input class="in" id="ettQ" autocomplete="off" autocapitalize="characters" enterkeyhint="search">' +
         '<button class="btn pri" data-act="ett-find">Find</button></div><p class="muted small" style="margin:6px 0 0">Or tap <b>Report</b> beside a patient on the ETT page (Patients registered for ETT).</p></section>';
       return top + '<div class="stiles ettiles"><button type="button" class="stile' + (pN ? ' blink' : '') + '" data-act="ett-sub" data-v="P"><span class="sti" aria-hidden="true">' + TSVG(TSV.ecg) + '</span><b>Provisional reports</b><span>' + (E.list ? pN + ' waiting to be made final' : 'Loading\u2026') + '</span></button>' +
-        '<button type="button" class="stile" data-act="ett-sub" data-v="F"><span class="sti" aria-hidden="true">' + TSVG(TSV.ecg) + '</span><b>Final reports</b><span>' + (E.list ? fN + ' report' + (fN === 1 ? '' : 's') : 'Loading\u2026') + '</span></button></div></div>';
+        '<button type="button" class="stile' + (wN && isSigner() ? ' blink' : '') + '" data-act="ett-sub" data-v="W"><span class="sti" aria-hidden="true">' + TSVG(TSV.ecg) + '</span><b>Waiting for the HOD\u2019s signature</b><span>' + (E.list ? wN + ' report' + (wN === 1 ? '' : 's') + (isSigner() ? ': open, read and sign' : '') : 'Loading\u2026') + '</span></button>' +
+        '<button type="button" class="stile" data-act="ett-sub" data-v="F"><span class="sti" aria-hidden="true">' + TSVG(TSV.ecg) + '</span><b>Final reports</b><span>' + (E.list ? fN + ' signed report' + (fN === 1 ? '' : 's') + ': print, download' : 'Loading\u2026') + '</span></button></div></div>';
     }
-    var html = '<div class="narrow"><div class="listhead"><h3>' + (sub === 'P' ? 'Provisional ETT reports' : sub === 'F' ? 'Final ETT reports' : 'ETT reports') + '</h3><button class="btn sm" data-act="' + (sub === 'P' || sub === 'F' ? 'ett-sub" data-v="' : 'ap-type" data-v="ETT') + '">&lsaquo; ' + (sub === 'P' || sub === 'F' ? 'ETT reports' : 'ETT') + '</button></div>';
-    if (sub === 'P') html += '<p class="muted small" style="margin:0 0 6px">Waiting to be made final' + (canEttFinal() ? ': open one and save it as Final.' : ' by a doctor.') + '</p>';
+    var html = '<div class="narrow"><div class="listhead"><h3>' + (sub === 'P' ? 'Provisional ETT reports' : sub === 'W' ? 'Waiting for the HOD\u2019s signature' : sub === 'F' ? 'Final ETT reports' : 'ETT reports') + '</h3><button class="btn sm" data-act="' + (sub === 'P' || sub === 'F' || sub === 'W' ? 'ett-sub" data-v="' : 'ap-type" data-v="ETT') + '">&lsaquo; ' + (sub === 'P' || sub === 'F' || sub === 'W' ? 'ETT reports' : 'ETT') + '</button></div>';
+    if (sub === 'P') html += '<p class="muted small" style="margin:0 0 6px">Open one and save it as Final: it goes to the HOD for her electronic signature. Not printed until she signs it.</p>';
+    if (sub === 'W') html += '<p class="muted small" style="margin:0 0 6px">' + (isSigner() ? 'Open each report, read it, then sign it or send it back.' : 'Sent to the HOD. They can still be changed until she signs them; not printed before.') + '</p>';
+    if (sub === 'F') html += '<p class="muted small" style="margin:0 0 6px">Signed electronically by the HOD: print, download and share. A signed report is changed only after the HOD allows an edit.</p>';
     if (canEttRep() && sub === 'all') html += '<section class="card"><div class="ct">Make an ETT report</div><label class="lb" for="ettQ">MR No. of the patient</label><div class="addrow"><input class="in" id="ettQ" autocomplete="off" autocapitalize="characters" enterkeyhint="search">' +
       '<button class="btn pri" data-act="ett-find">Find</button></div><p class="muted small" style="margin:6px 0 0">Or tap <b>Report</b> beside a patient on the ETT page (Patients registered for ETT).</p></section>';
     html += '<input class="in" id="ettS" type="search" placeholder="Search name or MR No." value="' + h(E.q || '') + '" autocomplete="off" style="margin:8px 0">';
     if (!E.list) return html + '<section class="card center muted"><span class="spin"></span>Loading ETT reports&hellip;</section></div>';
     if (!l.length) return html + '<div class="plist"><div class="empty">' + (q ? 'No ETT report matches.' : 'No ETT report yet.') + '</div></div></div>';
     return html + '<div class="plist">' + l.slice(0, 200).map(function (x) {
-      return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name) + ' <span class="muted">&middot; MR ' + h(x.mr || '-') + '</span>' + (' ' + echoBadge(x.rs === 'P' ? 'P' : 'F')) + '</div><div class="pr-sub">' +
-        [x.date ? CEC.dmy(x.date) : '', x.sex === 'M' ? 'Male' : x.sex === 'F' ? 'Female' : '', x.age ? x.age + ' y' : '', x.conclusion || '', x.pages ? x.pages + ' machine page' + (x.pages === 1 ? '' : 's') : ''].filter(Boolean).map(h).join(' &middot; ') + '</div></div>' +
-        '<div class="sbtns"><button class="btn sm" data-act="ett-open" data-id="' + h(x.id) + '">' + (canEttRep() ? 'Open' : 'View') + '</button><button class="btn sm pri" data-act="ett-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button><button class="btn sm" data-act="ett-dl" data-id="' + h(x.id) + '">' + ICON.dl + '</button></div></div></div>';
+      var ok = sgOk(x);                         // V5.2 (item 73): only a signed report prints
+      return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name) + ' <span class="muted">&middot; MR ' + h(x.mr || '-') + '</span> ' + sgBadge(x) + '</div><div class="pr-sub">' +
+        [x.date ? CEC.dmy(x.date) : '', x.sex === 'M' ? 'Male' : x.sex === 'F' ? 'Female' : '', x.age ? x.age + ' y' : '', x.conclusion || '', x.pages ? x.pages + ' machine page' + (x.pages === 1 ? '' : 's') : ''].filter(Boolean).map(h).join(' &middot; ') + '</div>' + sgNotes(x) + '</div>' +
+        '<div class="sbtns"><button class="btn sm" data-act="ett-open" data-id="' + h(x.id) + '">' + (canEttRep() && sgMayEdit(x) ? 'Open' : 'View') + '</button>' + (ok ? '<button class="btn sm pri" data-act="ett-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button><button class="btn sm" data-act="ett-dl" data-id="' + h(x.id) + '">' + ICON.dl + '</button>' : '') + sgBtns('ett', x) + '</div></div></div>';
     }).join('') + '</div></div>';
   }
   function ettFind(q) {
@@ -10952,8 +11172,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function ettFormHtml() {
     var E = ettInit(), r = E.cur;
     if (!r) return '<div class="narrow"><section class="card">No ETT report is open. <button class="lnk" data-act="go" data-v="ettrep">ETT reports</button></section></div>';
-    var ro = !canEttRep(), dis = ro ? ' disabled' : '';
+    var ro = !canEttRep() || (r.id && !sgMayEdit(r)), dis = ro ? ' disabled' : '';   // V5.2 (item 73): a signed report: only after the HOD allows an edit
     var html = '<div class="narrow ettf"><div class="listhead"><h3>ETT report</h3><button class="btn sm" data-act="go" data-v="ettrep">&lsaquo; ETT reports</button></div>';
+    if (r.id) html += '<section class="card sgcard"><div>' + sgBadge(r) + '</div>' + sgNotes(r) + (sgOk(r) ? '' : '<p class="muted small" style="margin:6px 0 0">' + sgUnsignedNote() + '</p>') + (sgBtns('ett', r) ? '<div class="sbtns">' + sgBtns('ett', r) + '</div>' : '') + '</section>';
     html += '<section class="card"><div class="ct">' + h(UPs(r.name)) + ' <span class="muted small">MR ' + h(r.mr || '-') + ' &middot; ' + h([r.sex === 'M' ? 'Male' : r.sex === 'F' ? 'Female' : '', r.age ? r.age + ' y' : ''].filter(Boolean).join(', ')) + '</span></div>' +
       '<div class="row2">' + ettIn('date', 'Study date', r.date, 'yyyy-mm-dd') + ettIn('ref', 'Referred by', r.ref, 'Dr. ...') + '</div>' +
       '<div class="row2">' + ettIn('wt', 'Weight (kg)', r.wt, '', 'decimal') + ettIn('ht', 'Height (cm)', r.ht, '', 'decimal') + '</div>' +
@@ -10999,8 +11220,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<input class="in" id="et_recTxt" value="' + h(r.recTxt || '') + '" placeholder="Other recommendation (optional)" style="margin-top:6px">' +
       '<label class="lb" for="et_comments">Comments</label><textarea class="in" id="et_comments" rows="2">' + h(r.comments || '') + '</textarea>' +
       ettIn('tech', 'Performed by (technician)', r.tech) + '<p class="muted small" style="margin:6px 0 0">Signed by the Reporting Physician: ' + h((S.settings && S.settings.hod) || 'Dr. Maheen Alvi') + '.</p></section>';
+    var okP = r.id && sgOk(r) && !E.dirty;                // V5.2 (item 73): Print and Download only for a signed, saved report
     html += '<div class="sbtns" style="margin:12px 0 30px">' + (ro ? '' : '<button class="btn pri" data-act="ett-save">' + (r.id ? 'Save changes' : 'Save report') + '</button>') +
-      '<button class="btn" data-act="ett-pv">' + ICON.eye + ' Preview</button><button class="btn" data-act="ett-printcur">' + ICON.print + ' Print</button><button class="btn" data-act="ett-dlcur">' + ICON.dl + ' Download PDF</button></div>';
+      '<button class="btn" data-act="ett-pv">' + ICON.eye + ' Preview</button>' + (okP ? '<button class="btn" data-act="ett-printcur">' + ICON.print + ' Print</button><button class="btn" data-act="ett-dlcur">' + ICON.dl + ' Download PDF</button>' : '') + '</div>';
     if (ro) setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.ettf input,.ettf select,.ettf textarea'), function (x) { if (x.id !== 'ettS') x.disabled = true; }); }, 0);
     return html + '</div>';
   }
@@ -11052,12 +11274,16 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!r) return;
     if (!r.conclusion) return toast('Choose the conclusion before saving.');
     if (isOff()) return toast('Saving needs internet.');
-    if (!rs) {                                  // V4.7.4 (item 50): Provisional or Final (a Final report stays Final)
+    if (r.id && sgSt(r) === 'S' && isSigner() && !sgMine(r) && r.why == null) {   // V5.2 (item 73): the HOD changes a report she signed: the reason first
+      return modal('Change a signed report', '<label class="lb" for="sgWhy2">Reason for the change</label><textarea class="in" id="sgWhy2" rows="2" autocapitalize="characters"></textarea>',
+        [{ label: 'Back', value: null }, { label: 'Save', cls: 'pri', value: 'form' }]).then(function (v) { if (!v) return; var w = String(v.sgWhy2 || '').trim(); if (!w) return toast('Type the reason for the change.'); r.why = w; ettSave(rs); });
+    }
+    if (!rs) {                                  // V4.7.4 (item 50): Provisional or Final (a Final report stays Final); V5.2: Final = sent to the HOD
       if (r.id && r.rs !== 'P' && r.rs !== undefined) return ettSave('F');
       if (r.id && !r.rs) return ettSave('F');           // saved before V4.7.4: Final
       if (!canEttFinal()) return ettSave('P');
-      return modal('Save the ETT report', '<p style="margin:0">Save it as <b>Provisional</b> (to be checked; prints with the line "Kindly collect final report") or as <b>Final</b>?</p>',
-        [{ label: 'Back', value: null }, { label: 'Provisional', value: 'P' }, { label: 'Final', cls: 'pri', value: 'F' }]).then(function (v) { if (v) ettSave(v); });
+      return modal('Save the ETT report', '<p style="margin:0">Save it as <b>Provisional</b> (to be checked; not printed) or as <b>Final</b>? Final sends it to the HOD for her electronic signature; it prints once she signs it.</p>',
+        [{ label: 'Back', value: null }, { label: 'Provisional', value: 'P' }, { label: 'Final: send to the HOD', cls: 'pri', value: 'F' }]).then(function (v) { if (v) ettSave(v); });
     }
     if (rs) r.rs = rs;
     var picks = E.imgs.map(function (u, k) { return E.pick[k] ? { u: u, k: k } : null; }).filter(Boolean), ids = picks.length || E.imgs.length ? [] : E.pageIds.slice();
@@ -11067,21 +11293,24 @@ if (typeof module !== 'undefined') module.exports = CEC;
       E.busy = 'Sending machine page ' + (i + 1) + ' of ' + picks.length + '…'; var b = document.querySelector('.ettf .sbtns .muted'); if (b) b.textContent = E.busy;
       return greyUrl(picks[i].u).then(function (gu) { return apiRetry('apiEttPagePut', JSON.stringify({ data: gu.split(',')[1], mime: 'image/jpeg', mr: r.mr, k: picks[i].k + 1 })); }).then(function (x) { ids.push(x.id); return up(i + 1); });   // V4.0: kept as a black-and-white scan
     };
-    var data = Object.assign({}, r); delete data.paste; delete data.pages; delete data.imgs;
-    up(0).then(function () { return apiRetry('apiEttSave', JSON.stringify({ id: r.id || '', entryId: r.entryId || '', data: data, pages: ids, rs: rs || '' })); }).then(function (saved) {
+    var data = Object.assign({}, r), why = r.why || ''; delete data.paste; delete data.pages; delete data.imgs; delete data.sgp; delete data.why; delete r.why;
+    up(0).then(function () { return apiRetry('apiEttSave', JSON.stringify({ id: r.id || '', entryId: r.entryId || '', data: data, pages: ids, rs: rs || '', why: why })); }).then(function (saved) {
       keepDel('ett'); E.busy = ''; E.cur = Object.assign(r, { id: saved.id, pages: saved.pages || ids }); E.pageIds = (saved.pages || ids).slice(); E.imgs = []; E.pick = {}; E.dirty = false; E.saved = true; E.list = null;
       if (S.ettWait) S.ettWait.at = 0;
       if (rs) E.cur.rs = saved.rs || rs;
-      render(); toast((rs === 'P' ? 'Provisional ETT report saved' : rs === 'F' ? 'Final ETT report saved' : 'ETT report saved') + (r.entryId ? '; ETT done is ticked.' : '.'));
+      E.cur.sgp = saved.sgp || E.cur.sgp; S.signList = null;
+      render(); toast((rs === 'P' ? 'Provisional ETT report saved' : rs === 'F' ? 'Final: sent to the HOD for her signature' : 'ETT report saved') + (r.entryId ? '; ETT done is ticked.' : '.'));
     }, function (e) { E.busy = ''; render(); toast(errText(e)); });
   }
   function ettOut(how, r) {                                  // how: pv, print, dl
     var E = ettInit(); r = r || ettCollect(); if (!r) return;
+    var signed = !!r.id && sgOk(r) && !(r === E.cur && E.dirty);   // V5.2 (item 73): only a signed report prints, downloads and shares
+    if (how !== 'pv' && !signed) return toast(sgUnsignedNote());
     var label = 'ETT report ' + UPs(r.name || '');
     ettImgsFor(r, true).then(function (imgs) {
       var rr = Object.assign({}, r, { imgs: imgs });
       if (how === 'dl') return offerFile(CEC.ettFileName(r), CEC.ettPdf(rr, S.settings, logoBytes()), 'application/pdf', false);
-      if (how === 'pv') return preview(label, function () { return CEC.svgOf('ettPdf', [rr, S.settings, logoBytes()]); }, { print: function () { ettOut('print', r); }, dl: function () { ettOut('dl', r); } });
+      if (how === 'pv') return preview(label, function () { return CEC.svgOf('ettPdf', [rr, S.settings, logoBytes()]); }, signed ? { print: function () { ettOut('print', r); }, dl: function () { ettOut('dl', r); } } : { note: sgUnsignedNote() });
       withDesk(function () {
         if (canDesk()) {
           if (E.imgs.some(function (u, k) { return E.pick[k]; }) || (!r.id && (r.pages || []).length)) return toast('Save the report first: the print desk takes the machine pages from the saved report.');
@@ -11136,9 +11365,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
       function (e) { S.bdBusy = false; S.bdErr = errText(e); if (S.view === 'bdq' && !anyOverlay()) render(); });
   }
   function bdAgeOf(x) { var b = x.bd || {}; return b.age || (x.age !== '' && x.age != null ? String(x.age) : ''); }
-  function bdMissing(x) {                                // V4.0: the CNIC No., a contact No. and the address (each may be "Not available")
+  function bdMissing(x, old) {                           // V4.0: the CNIC No., a contact No. and the address (each may be "Not available")
     var b = x.bd || {}, m = [];
     if (!b.cnic) m.push('CNIC No.'); if (!b.cell) m.push('contact No.'); if (!b.addr) m.push('address');
+    if (!old && !b.rv && !b.at) m.push('who took the body');   // V5.2 (item 74): a new completion needs it (or "Not provided by the attendants")
     return m;
   }
   function bdKind(x) { return x.kind === 'EXP' ? 'EXPIRED IN CEC' : 'BROUGHT DEAD'; }
@@ -11154,7 +11384,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (b.reo ? '<div class="decmiss">A death certificate was added: type the CNIC No. of the deceased</div>' : '<div class="decmiss">Needed: ' + h(miss.join(', ')) + '</div>') + '</div><span class="decgo" aria-hidden="true">&rsaquo;</span></button>';
     return '<button type="button" class="decrow done" data-act="bd-open" data-id="' + h(x.id) + '"><span class="decok" aria-hidden="true">&#10003;</span><div class="decm"><div class="dect"><b>MR ' + h(b.mr || x.mr || '-') + '</b><span class="muted small"> &middot; ' +
       (x.kind === 'EXP' ? 'Expired in CEC' : 'Brought dead') + ' &middot; ' + h(CEC.shiftName(x.shift)) + ' ' + h(String(x.censusDate || '').split('-').reverse().slice(0, 2).join('-')) + '</span></div><div class="decn">' + who + '</div>' +
-      '<div class="decw">' + (b.ref ? 'No CNIC: referred to tertiary care for the death certificate' : [b.cnic ? 'CNIC ' + h(b.cnic) : '', b.cell ? 'Contact ' + h(b.cell) : ''].filter(Boolean).join(' &middot; ')) + '</div></div></button>';
+      '<div class="decw">' + (b.ref ? 'No CNIC: referred to tertiary care for the death certificate' : [b.cnic ? 'CNIC ' + h(b.cnic) : '', b.cell ? 'Contact ' + h(b.cell) : ''].filter(Boolean).join(' &middot; ')) +
+        (b.rv ? '<br>Body taken by: ' + (b.rv.np ? 'not provided by the attendants' : h(b.rv.n) + (b.rv.rel ? ' (' + h(b.rv.rel.toLowerCase()) + ')' : '') + (b.rv.cnic ? ', CNIC ' + h(b.rv.cnic) : '')) : '') + '</div></div></button>';
   }
   function bdHtml() {
     var R = S.bd;
@@ -11178,7 +11409,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var R = S.bd || {}, x = (R.open || []).concat(R.done || []).filter(function (y) { return y.id === id; })[0]; if (!x) return;
     var NA = 'NOT AVAILABLE', b = x.bd || {}, lg = b.log || {};
     var p = pre || { bdMr: b.mr || x.mr || '', bdAge: bdAgeOf(x), bdCnic: b.cnic === NA ? '' : b.cnic || '', bdCell: b.cell === NA ? '' : b.cell || '', bdAddr: b.addr === NA ? '' : b.addr || '',
-      naCnic: b.cnic === NA ? 'on' : '', naCell: b.cell === NA ? 'on' : '', naAddr: b.addr === NA ? 'on' : '', bdSo: b.so || '', bdSoName: b.soName || '' };
+      naCnic: b.cnic === NA ? 'on' : '', naCell: b.cell === NA ? 'on' : '', naAddr: b.addr === NA ? 'on' : '', bdSo: b.so || '', bdSoName: b.soName || '',
+      rvN: b.rv && b.rv.n || '', rvRel: b.rv && b.rv.rel || '', rvCnic: b.rv && b.rv.cnic || '', rvNp: b.rv && b.rv.np ? 'on' : '' };   // V5.2 (item 74): who took the body
     /* 24-11-2026 (V3.3): "Not available" for each detail; who typed it first and who changed it last; the death certificate's details */
     var who = function (k) { var L = lg[k]; return L ? '<div class="muted small">Typed by ' + h(L.f) + (L.l && L.l !== L.f ? '; changed by ' + h(L.l) : '') + '</div>' : ''; };
     var na = function (k, idn) { return '<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="' + idn + '"' + (p[idn] ? ' checked' : '') + '> Not available (family does not have it)</label>'; };
@@ -11196,6 +11428,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
         '<span class="decline">NO CNIC AVAILABLE. THE FAMILY IS REFERRED TO A TERTIARY CARE HOSPITAL FOR THE DEATH CERTIFICATE. NO DEATH CERTIFICATE IS ISSUED BY CEC, SGH LIAQUATABAD.</span></span></label>') +
       inp('bdCell', 'Contact number (relative)', MOB_ATTR.replace('maxlength="12"', 'maxlength="16"')) + na('cell', 'naCell') + who('cell') +
       '<label class="lb" for="bdAddr">Address</label><textarea class="in" id="bdAddr" rows="2" maxlength="200" autocomplete="off">' + h(p.bdAddr || '') + '</textarea>' + na('addr', 'naAddr') + who('addr') +
+      /* V5.2 (item 74, his words 03-12-2026 01:47 "It does not record name of relative and his cnic who is taking the body there. It should"): optional, with a tick */
+      '<div class="fsec" style="margin-top:12px">Body taken by</div>' +
+      '<div class="row2" style="grid-template-columns:minmax(0,1fr) 120px"><div>' + inp('rvN', 'Name of the person taking the body', 'autocapitalize="characters"') + '</div><div><label class="lb" for="rvRel">Relation</label><select class="in" id="rvRel">' +
+        [['', '-'], ['SON', 'Son'], ['DAUGHTER', 'Daughter'], ['HUSBAND', 'Husband'], ['WIFE', 'Wife'], ['FATHER', 'Father'], ['MOTHER', 'Mother'], ['BROTHER', 'Brother'], ['SISTER', 'Sister'], ['OTHER', 'Other']]
+          .map(function (o) { return '<option value="' + o[0] + '"' + ((p.rvRel || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div>' +
+      inp('rvCnic', 'His / her CNIC No. (13 digits)', CNIC_ATTR) +
+      '<label class="small" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="rvNp"' + (p.rvNp ? ' checked' : '') + '> Not provided by the attendants</label>' + who('rv') +
       (x.regBy ? '<p class="muted small" style="margin:8px 0 0">Registered by ' + h(x.regBy) + '. Stays in the ' + h(CEC.shiftName(x.shift)) + ' register of ' + h(String(x.censusDate || '').split('-').reverse().slice(0, 2).join('-')) + '. Kept for our record; never put into a death certificate.</p>' : '') +
       (b.cert ? '<div class="note" style="margin-top:8px">From the death certificate (' + h(b.cert) + '): those details are changed in the certificate.' +
         (x.repl && x.repl.length ? '<div class="small" style="margin-top:4px">Staff entered: ' + x.repl.map(function (r) { var o = r.staff || {}; return h([o.name, o.cnic, o.cell, o.addr].filter(Boolean).join(', ')) + (r.by ? ' (' + h(r.by) + ')' : ''); }).join('; ') + '</div>' : '') + '</div>' : '');
@@ -11210,8 +11449,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
         });
       }
       if (v.naCnic || v.bdRef) v.bdCnic = ''; if (v.naCell) v.bdCell = ''; if (v.naAddr) v.bdAddr = '';
-      var dg = String(v.bdCnic || '').replace(/\D/g, ''), cd = String(v.bdCell || '').replace(/\D/g, ''), why = '';
+      if (v.rvNp) { v.rvN = ''; v.rvRel = ''; v.rvCnic = ''; }
+      var dg = String(v.bdCnic || '').replace(/\D/g, ''), cd = String(v.bdCell || '').replace(/\D/g, ''), rg = String(v.rvCnic || '').replace(/\D/g, ''), why = '';
+      var rvN = String(v.rvN || '').trim().toUpperCase().replace(/\|/g, ' ').replace(/\s+/g, ' ');
       if (dg && dg.length !== 13) why = 'The CNIC No. has 13 digits (' + dg.length + ' typed).';
+      else if (rg && rg.length !== 13) why = 'The CNIC No. of the person taking the body has 13 digits (' + rg.length + ' typed).';
+      else if ((rg || v.rvRel) && !rvN) why = 'Type the name of the person taking the body (or tick "Not provided by the attendants").';
       else if (cd && (cd.length < 10 || cd.length > 13)) why = 'Check the contact number (10 to 13 digits).';
       if (why) { toast(why); return bdEdit(id, v); }
       /* 19-11-2026 (V2.7): shown as saved at once (the patient moves from Details missing straight away); the census is told in the background */
@@ -11221,15 +11464,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var nb = { mr: mr0 && mr0 !== U(x.mr) ? mr0 : '', age: age0 && age0 !== U(x.age) ? age0 : '', ref: v.bdRef ? 1 : 0, cnic: v.naCnic || v.bdRef ? NA : dg ? dg.slice(0, 5) + '-' + dg.slice(5, 12) + '-' + dg.slice(12) : '',
         cell: v.naCell ? NA : !cd ? '' : /^0\d{10}$/.test(cd) ? cd.slice(0, 4) + '-' + cd.slice(4) : String(v.bdCell || '').trim(), addr: v.naAddr ? NA : U(v.bdAddr) };
       if (v.bdSo != null) { nb.so = v.bdSo || ''; nb.soName = U(v.bdSoName); }   // V4.7.6 (item 53)
+      var rv = v.rvNp ? { np: true } : rvN ? { n: rvN, rel: v.rvRel || '', cnic: rg ? rg.slice(0, 5) + '-' + rg.slice(5, 12) + '-' + rg.slice(12) : '' } : null;   // V5.2 (item 74)
+      nb.rv = rv;
       x.bd = Object.assign({}, was || {}, nb);
-      var full = !bdMissing(x).length;
+      var full = !bdMissing(x).length || !!(was && was.at && !bdMissing(x, true).length);
       x.bd.at = full ? (was && was.at) || new Date().toISOString() : '';
       if (full && R.open.indexOf(x) >= 0) { R.open.splice(R.open.indexOf(x), 1); R.done = [x].concat(R.done || []); }
       if (!full && (R.done || []).indexOf(x) >= 0) { R.done.splice(R.done.indexOf(x), 1); R.open = [x].concat(R.open || []); }
       S.bdOpen = (R.open || []).length; render();
       toast(full ? 'Saved: complete. It leaves this page in 24 hours.' : 'Saved. Still missing: ' + bdMissing(x).join(', ') + '.');
       S.bdSaving = (S.bdSaving || 0) + 1; S.bdMark = (S.bdMark || 0) + 1;
-      apiRetry('apiBdSave', JSON.stringify({ id: x.id, mr: v.bdMr, age: v.bdAge, cnic: v.bdCnic, cell: v.bdCell, addr: v.bdAddr, ref: !!v.bdRef, na: { cnic: !!v.naCnic, cell: !!v.naCell, addr: !!v.naAddr }, so: v.bdSo == null ? null : v.bdSo, soName: v.bdSo == null ? null : v.bdSoName })).then(function (r) {
+      apiRetry('apiBdSave', JSON.stringify({ id: x.id, mr: v.bdMr, age: v.bdAge, cnic: v.bdCnic, cell: v.bdCell, addr: v.bdAddr, ref: !!v.bdRef, na: { cnic: !!v.naCnic, cell: !!v.naCell, addr: !!v.naAddr }, so: v.bdSo == null ? null : v.bdSo, soName: v.bdSo == null ? null : v.bdSoName,
+        rv: v.rvNp ? { np: true } : rvN ? { n: rvN, rel: v.rvRel || '', cnic: rg } : {} })).then(function (r) {
         S.fu = (S.fu || []).filter(function (f) { return !(f.kind === 'bd' && f.id === x.id && !r.open); });
         S.bdSaving--; x.bd = r.bd; if (!S.bdSaving) bdLoad();
       }, function (e) {
@@ -12308,8 +12554,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="pr-sub"><span class="tag ' + (p.cat === 'BD' ? 'BD' : 'EXP') + '">' + (p.cat === 'BD' ? 'Brought dead' : 'Expired in CEC') + '</span>' +
       h(CEC.weekday(p.censusDate).slice(0, 3) + ' ' + CEC.dmy(p.censusDate) + ' \u00b7 ' + CEC.hm(p.t) + ' hrs \u00b7 ' + CEC.shiftName(p.shift) + ' shift') +
       (p.age !== '' && p.age != null ? ' \u00b7 ' + h(p.age) + ' y' : '') + (p.sex ? ' \u00b7 ' + (p.sex === 'M' ? 'Male' : 'Female') : '') + '</div>' +
-      '<div class="sbtns">' + (canCertMake() ? '<button class="btn sm pri" data-act="cert-pend" data-id="' + h(p.id) + '">Make certificate</button>' : '') +
-      '<button class="btn sm' + (canCertMake() ? '' : ' pri') + '" data-act="cert-paper" data-id="' + h(p.id) + '">' + ICON.cam + ' ' + (canCertMake() ? 'Issued on paper (photo)' : 'Upload the paper certificate (photo)') + '</button>' +
+      '<div class="sbtns">' + (canCertUp() ? '<button class="btn sm pri" data-act="cert-paper" data-id="' + h(p.id) + '">' + ICON.cam + ' Upload the paper certificate (photo)</button>' : '') +
       '<button class="btn sm" data-act="ref-pend" data-id="' + h(p.id) + '">Referred (no CNIC)</button></div></div>';
   }
   /* 24-11-2026 (V3.3): titles; the Head Nurse (none allotted: the Admin RMO; none: the admin) follows up missing details */
@@ -12383,7 +12628,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<label class="lb" for="ttl_ea">Echo aide (a student)</label>' + sel('ea', stu) + '<p class="muted small" style="margin:4px 0 0">At any hour: echo appointments, the patients registered for echo and printing echo reports; in the morning shift also registering echo patients. Everything else stays morning-only, as for every student.</p>' +   // V3.8
       '<button class="btn pri block" data-act="ttl-save" style="margin-top:10px">Save titles</button></section>';
   }
-  function canCertMake() { return !!(S.me && (S.me.canCertMake || S.me.canEdit || S.me.admin)); }
+  function canCertMake() { return false; }   // V5.2 (item 69, his words "Hide option to make death certiifcate online"): no certificate is made online any more
+  function canCertEdit() { return !!(S.me && canCert() && (S.me.canEdit || S.me.admin)); }   // a certificate made online before V5.2 can still be corrected by a doctor
+  function canCertUp() { return !!(S.me && S.me.canCertUp); }   // V5.2: the photo of a hand-filled certificate: the admin, the Head Nurse, the Admin RMO
   function anyIso(v) { v = String(v || ''); return /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : dmyToIso(v.slice(0, 10)); }
   /* One list of all certificates (online and on paper), newest death first, grouped by the date of death. */
   function certList(src) {                               // src: the search results (V4.0, item 4); else the newest
@@ -12420,7 +12667,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       return '<div class="drow"><div class="pr-name">' + h(p.name) + ' <span class="muted">&middot; MR ' + h(p.mr) + '</span></div><div class="pr-sub"><span class="tag ppr">On paper</span>' + diedTags(p) + (p.paperNo ? 'No. ' + h(p.paperNo) + ' &middot; ' : '') +
         'photo saved ' + h(fmtTime(p.at)) + (p.by ? ' by ' + h(p.by) : '') + '</div>' +
         (ppCnicNeed(p).length ? '<div class="pr-proc"><b class="cnicmiss blink">CNIC missing</b> <span class="small">' + h(ppCnicNeed(p).map(function (w) { return w === 'cnic' ? 'deceased' : 'receiver'; }).join(' and ')) + '</span></div>' : '') +
-        '<div class="sbtns ico">' + diedFixBtn(p) + (ppCnicNeed(p).length ? '<button class="btn sm pri" data-act="pp-addcnic" data-id="' + h(p.id) + '">' + ICON.cam + ' Add CNIC photo</button>' : '') +
+        '<div class="sbtns ico">' + diedFixBtn(p) + (ppCnicNeed(p).length && canCertUp() ? '<button class="btn sm pri" data-act="pp-addcnic" data-id="' + h(p.id) + '">' + ICON.cam + ' Add CNIC photo</button>' : '') +
         '<button class="btn sm" data-act="pp-view" data-id="' + h(p.id) + '">' + ICON.eye + ' View / download photo' + (p.hasCnic || p.hasRCnic ? 's' : '') + '</button>' +
         (isAdmin() ? '<button class="btn sm dan" data-act="pp-del" data-id="' + h(p.id) + '">Delete</button>' : '') + '</div></div>';
     }
@@ -12432,26 +12679,26 @@ if (typeof module !== 'undefined') module.exports = CEC;
         (c.hnOk ? '<div class="small muted">Head Nurse OK: ' + h(c.hnOk) + '</div>' : '') + '</div>' : '') +
       '<div class="sbtns ico">' + diedFixBtn(c) + (gap ? '<button class="btn sm pri" data-act="cert-fill" data-id="' + h(c.id) + '">' + ICON.pen + ' Add missing details</button>' : '') +
       (gap && !c.hnOk && isHn() ? '<button class="btn sm" data-act="cert-gapok" data-id="' + h(c.id) + '">OK (Head Nurse)</button>' : '') + '<button class="btn sm" data-act="cert-pv" data-id="' + h(c.id) + '">' + ICON.eye + ' Preview</button><button class="btn sm" data-act="cert-printx" data-id="' + h(c.id) + '">' + ICON.print + ' Print</button>' +
-      (canCertMake() ? '<button class="btn sm" data-act="cert-open" data-id="' + h(c.id) + '">' + ICON.pen + ' Edit</button>' : '') +
+      (canCertEdit() ? '<button class="btn sm" data-act="cert-open" data-id="' + h(c.id) + '">' + ICON.pen + ' Edit</button>' : '') +
       '<button class="btn sm" data-act="cert-dl" data-id="' + h(c.id) + '">' + ICON.dl + ' Download</button></div></div>';
   }
   function certsHtml() {
-    if (!canCert()) return '<section class="card">Death certificates are for doctors and nursing staff only.</section>';
+    if (!canCert()) return '<section class="card">Death certificates are for the doctors, the Head Nurse, the Admin RMO, the HOD and the admin.</section>';
     if (!S.certs) { setTimeout(loadCerts, 0); return '<section class="card center muted"><span class="spin"></span>Loading certificates&hellip;</section>'; }
     var pend = S.pend || [], list = certList(), groups = [], last = null;
     list.forEach(function (x) { if (!last || last.date !== x.date) { last = { date: x.date, items: [] }; groups.push(last); } last.items.push(x); });
     var mk = canCertMake();
     return '<div class="narrow"><section class="card' + (pend.length ? ' pendc' : '') + '"><div class="ct">Pending death certificates (' + pend.length + ')</div>' +
-      '<p class="muted small" style="margin:0">Every patient entered as Brought dead or Expired in CEC appears here until a certificate is ' + (mk ? 'made' : 'uploaded') + '.</p>' +
+      '<p class="muted small" style="margin:0">Every patient entered as Brought dead or Expired in CEC appears here until the photo of the certificate filled by hand is uploaded' + (canCertUp() ? '' : ' (by the admin, the Head Nurse or the Admin RMO)') + '.</p>' +
       (pend.length ? '<div class="plist" style="margin-top:8px">' + pend.map(pendRowHtml).join('') + '</div>' : '<p class="muted small" style="margin:8px 0 0"><b>None pending.</b></p>') + '</section>' +
       (mk ? '<section class="card"><div class="ct">Make death certificate</div><p class="muted small" style="margin:0 0 4px">Fill the certificate here to keep its details in the system and print it filled. ' +
         'You can also open it from a Brought dead or Expired patient\u2019s record. To fill one by hand, download a blank copy.</p>' +
         '<button class="btn pri block" data-act="cert-new">+ New death certificate</button><button class="btn block" data-act="blank-dc" style="margin-top:8px">' + ICON.dl + ' Blank certificate (to fill by hand)</button>' +
         '<button class="btn block" data-act="pp-new" style="margin-top:8px">' + ICON.cam + ' Upload a certificate filled by hand (photo)</button>' +
         '<button class="btn block" data-act="ref-new" style="margin-top:8px">Referred for death certificate (no CNIC)</button></section>'
-        : '<section class="card"><div class="ct">Death certificate written by hand</div><p class="muted small" style="margin:0 0 4px">Online certificates are made by the doctors. When the certificate is written by hand, upload a photo of it here (once for each patient). ' +
+        : '<section class="card"><div class="ct">Death certificate written by hand</div><p class="muted small" style="margin:0 0 4px">The certificate is filled by hand' + (canCertUp() ? '; upload a photo of it here (once for each patient)' : '; its photo is uploaded by the admin, the Head Nurse or the Admin RMO') + '. ' +
           'A blank certificate can be downloaded to fill by hand.</p>' +
-          '<button class="btn pri block" data-act="pp-new">' + ICON.cam + ' Upload a certificate filled by hand (photo)</button><button class="btn block" data-act="blank-dc" style="margin-top:8px">' + ICON.dl + ' Blank certificate (to fill by hand)</button>' +
+          (canCertUp() ? '<button class="btn pri block" data-act="pp-new">' + ICON.cam + ' Upload a certificate filled by hand (photo)</button>' : '') + '<button class="btn' + (canCertUp() ? '' : ' pri') + ' block" data-act="blank-dc" style="margin-top:8px">' + ICON.dl + ' Blank certificate (to fill by hand)</button>' +
           '<button class="btn block" data-act="ref-new" style="margin-top:8px">Referred for death certificate (no CNIC)</button></section>') +
       '<section class="card"><div class="ct">Death register</div><p class="muted small" style="margin:0">Every death of a day or of dates, with the certificate particulars: brought dead, expired in CEC and expired in ward. ' +
         'A death still without a certificate shows PENDING.</p><div class="sbtns"><button class="btn sm pri" data-act="dr-go" data-v="dl">' + ICON.dl + ' Download</button><button class="btn sm" data-act="dr-go" data-v="pv">' + ICON.eye + ' Preview</button>' +
@@ -12812,17 +13059,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
      FINAL ECHO REPORT come by themselves from what is ticked. A line typed by hand is kept for everyone for next time.
      Made and changed by doctors, the admin and the Echo technician; nursing staff can view and print. Printed like the certificates. */
   function isEchoId() { return !!(S.me && S.me.echo); }
-  function canEchoFinal() { return !!S.me && (isAdmin() || S.me.role === 'doctor' || isEchoId()); }   // V4.6 (item 35): doctors, the admin, the Echo technician (not nursing staff, not students)
-  function canEchoMake() { return !!(S.me && (S.me.canEcho || (S.me.canEcho == null && (S.me.canEdit || S.me.admin)))); }
-  function canEchoSee() { return !!(S.me && (S.me.seeEcho || canEchoMake() || canClin())); }
+  function canEchoFinal() { return canEchoMake(); }   // V5.2 (items 67, 73): Final = sent to the HOD: the Echo technician, the admin, the HOD, the Admin RMO   // V4.6 (item 35): doctors, the admin, the Echo technician (not nursing staff, not students)
+  function canEchoMake() { return !!(S.me && S.me.echoEd); }   // V5.2 (item 67): the Echo technician, the admin, the HOD, the Admin RMO
+  function canEchoSee() { return !!(S.me && (S.me.echoEd || S.me.echoAide)); }   // V5.2: + the Echo aide (patients registered, signed reports)
   function canEchoReg() { return !!(S.me && !S.aideOff && (canEnter() && !isEchoId() && featOn('reg'))); }   // V4.5 (item 23, his words 17:20 and 17:24): only the registration desk registers echo patients (not the Echo ID, not the Echo aide)   // V3.8: who registers Echo patients (the Echo aide in the morning)
   function loadEcho(force) {
     if (S.echoBusy && !force) return Promise.resolve();
     S.echoBusy = true;
     var t = pkToday();
     return Promise.all([api('apiEchoList'), api('apiEchoPhrases').then(null, function () { return []; }), api('apiAppts', 'ECHO', CEC.addDays(t, -1), t).then(null, function () { return []; }),
-      api('apiProcWait', 'ECHO').then(null, function () { return null; })]).then(function (r) {
-      S.echoBusy = false; S.echo = Object.assign(S.echo || {}, { list: r[0] || [], at: Date.now(), apToday: r[2] || [], wait: r[3] }); S.echoPhr = r[1] || [];
+      api('apiProcWait', 'ECHO', JSON.stringify({ full: 1 })).then(null, function () { return null; })]).then(function (r) {
+      var w = r[3] && !Array.isArray(r[3]) && r[3].list ? r[3] : { list: r[3], ns: null };   // V5.2 (item 71): the waiting list and the No show patients
+      S.echoBusy = false; S.echo = Object.assign(S.echo || {}, { list: r[0] || [], at: Date.now(), apToday: r[2] || [], wait: w.list, ns: w.ns }); S.echoPhr = r[1] || [];
       if (S.view === 'echo') render();
     }, function (e) { S.echoBusy = false; S.echo = Object.assign(S.echo || {}, { err: errText(e), errAt: Date.now() }); if (S.view === 'echo') render(); });   // 16-11-2026: no instant retry loop
   }
@@ -12840,9 +13088,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     });
     var bk = {}; (E.apToday || []).forEach(function (a) { if (a.date === t && a.status !== 'C') bk[echoNameKey(a.name)] = a.id; });   // a booking registered today: its report stays linked to the booking
     wl.forEach(function (e) {
-      if (have['e' + e.id] || (e.day === t && have['n' + echoNameKey(e.name)])) return;
+      var keep = e.until === '' && e.day;              // V5.2 (item 71): from 02-12-2026 the census itself decides (a report linked or with the MR No., No show, duplicates)
+      if (have['e' + e.id] || (!keep && e.day === t && have['n' + echoNameKey(e.name)])) return;
       if (e.day === t) have['n' + echoNameKey(e.name)] = 1;
-      regs.push({ kind: 'entry', id: e.id, apptId: e.day === t ? bk[echoNameKey(e.name)] || '' : '', name: e.name, age: e.age, sex: e.sex, mr: e.mr, noMr: !e.mr,
+      regs.push({ kind: 'entry', id: e.id, apptId: e.day === t ? bk[echoNameKey(e.name)] || '' : '', name: e.name, age: e.age, sex: e.sex, mr: e.mr, noMr: !e.mr, ns: !!e.ns, dup: e.dup || null, day: e.day, t: e.t, mob: e.mob || '',
         sub: 'Registered ' + (e.day === t ? 'today ' : CEC.weekday(e.day).slice(0, 3) + ' ' + CEC.dmy(e.day) + ' ') + CEC.hm(e.t) + (e.until && e.until !== t ? ' · on the list until ' + CEC.weekday(e.until) + ' ' + CEC.dmy(e.until) : '') });
     });
     (E.apToday || []).forEach(function (a) {
@@ -12850,10 +13099,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       have['n' + echoNameKey(a.name)] = 1;
       books.push({ kind: 'appt', id: a.id, name: a.name, age: a.age, sex: a.sex, mr: a.mr, sub: 'Echo booking No. ' + a.no + (a.time ? ', ' + a.time + ' hrs' : '') });
     });
+    regs.sort(function (a, b) { return (a.t || '') < (b.t || '') ? 1 : -1; });   // V5.2: the newest first, the oldest at the bottom
     return regs.concat(books);
   }
   function echoPageHtml() {
-    if (!canEchoSee()) return '<section class="card">Echo reports are for doctors, nursing staff, students and the Echo technician.</section>';
+    if (!canEchoSee()) return '<section class="card">Echo reports are for the Echo technician, the admin, the HOD and the Admin RMO (the Echo aide: the patients registered and the signed reports).</section>';
     var E = S.echo;
     if (!E || !E.list) { if (!S.echoBusy && !(E && E.errAt && Date.now() - E.errAt < 30000)) setTimeout(loadEcho, 0); return '<section class="card center muted">' + (E && E.err ? h(E.err) : '<span class="spin"></span>Loading echo reports&hellip;') + '</section>'; }
     if (Date.now() - (E.at || 0) > 120000 && !S.echoBusy) setTimeout(loadEcho, 0);
@@ -12862,22 +13112,27 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var html = '<div class="narrow"><div class="listhead"><h3>' + (tab === 'make' ? 'Make echo report' : tab === 'wait' ? 'Patients registered for echo' : 'Print echo reports') + '</h3>' + (isEchoId() || S.aideOff ? '' : '<button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button>') + '</div>';
     html += echoDraftHtml();                            // V3.8: unsaved reports kept on this phone
     if (tab === 'list') {                      // V4.6 (item 34, his words 29-11-2026 00:32 and 00:36): two tiles, Provisional (blinks while reports wait) and Final
-      var pN = echoProvN(), fN = (E.list || []).filter(function (x) { return x.rs !== 'P'; }).length, sub = S.echoSub;
+      var pN = echoProvN(), fN = (E.list || []).filter(function (x) { return sgSt(x) === 'S'; }).length, wN = (E.list || []).filter(function (x) { return sgSt(x) === 'W'; }).length, sub = S.echoSub;
+      if (!canEchoMake()) sub = 'F';                   // V5.2 (items 67, 73): the Echo aide: the signed (final) reports only
       if (!sub) return html + '<div class="stiles ectiles"><button type="button" class="stile' + (pN ? ' blink' : '') + '" data-act="ec-sub" data-v="P"><span class="sti" aria-hidden="true">' + TSVG(TSV.enew) + '</span><b>Provisional reports' + (pN ? ' <span class="tcount">' + pN + '</span>' : '') + '</b><span>' + (pN ? pN + ' waiting to be made final' : 'None waiting') + '</span></button>' +
-        '<button type="button" class="stile" data-act="ec-sub" data-v="F"><span class="sti" aria-hidden="true">' + TSVG(NAV_ICON.echo) + '</span><b>Final reports</b><span>' + fN + ' report' + (fN === 1 ? '' : 's') + ': find, preview, share, print</span></button></div></div>';
-      var ql = q.toLowerCase(), l2 = (E.list || []).filter(function (x) { return (sub === 'P' ? x.rs === 'P' : x.rs !== 'P') && (!ql || (x.name + ' ' + (x.mr || '') + ' ' + (x.ref || '')).toLowerCase().indexOf(ql) >= 0); }), g2 = [], l2last = null;
+        '<button type="button" class="stile' + (wN && isSigner() ? ' blink' : '') + '" data-act="ec-sub" data-v="W"><span class="sti" aria-hidden="true">' + TSVG(TSV.enew) + '</span><b>Waiting for the HOD\u2019s signature' + (wN ? ' <span class="tcount">' + wN + '</span>' : '') + '</b><span>' + (wN ? wN + ' report' + (wN === 1 ? '' : 's') + (isSigner() ? ': open, read and sign' : ': can still be changed') : 'None waiting') + '</span></button>' +
+        '<button type="button" class="stile" data-act="ec-sub" data-v="F"><span class="sti" aria-hidden="true">' + TSVG(NAV_ICON.echo) + '</span><b>Final reports</b><span>' + fN + ' signed report' + (fN === 1 ? '' : 's') + ': find, preview, share, print</span></button></div></div>';
+      var ql = q.toLowerCase(), l2 = (E.list || []).filter(function (x) { return sgSt(x) === (sub === 'F' ? 'S' : sub) && (!ql || (x.name + ' ' + (x.mr || '') + ' ' + (x.ref || '')).toLowerCase().indexOf(ql) >= 0); }), g2 = [], l2last = null;
       l2.forEach(function (x) { if (!l2last || l2last.date !== x.date) { l2last = { date: x.date, items: [] }; g2.push(l2last); } l2last.items.push(x); });
-      return html + '<button type="button" class="btn sm" data-act="ec-sub" data-v="" style="margin-bottom:10px">&lsaquo; Print echo reports</button><section class="card' + (sub === 'P' && pN ? ' provc' : '') + '"><div class="ct">' + (sub === 'P' ? 'Provisional reports (' + pN + ')' : 'Final reports (' + fN + ')') + '</div>' +
-        (sub === 'P' ? '<p class="muted small" style="margin:0 0 6px">Waiting to be made final' + (canEchoFinal() ? ': open one and save it as Final.' : ' by a doctor or the Echo technician.') + '</p>' : '') +
+      return html + (canEchoMake() ? '<button type="button" class="btn sm" data-act="ec-sub" data-v="" style="margin-bottom:10px">&lsaquo; Print echo reports</button>' : '') + '<section class="card' + (sub === 'P' && pN ? ' provc' : '') + '"><div class="ct">' + (sub === 'P' ? 'Provisional reports (' + pN + ')' : sub === 'W' ? 'Waiting for the HOD\u2019s signature (' + wN + ')' : 'Final reports (' + fN + ')') + '</div>' +
+        (sub === 'P' ? '<p class="muted small" style="margin:0 0 6px">Open one and save it as Final: it goes to the HOD for her electronic signature. Not printed until she signs it.</p>' : '') +
+        (sub === 'W' ? '<p class="muted small" style="margin:0 0 6px">' + (isSigner() ? 'Open each report, read it, then sign it or send it back.' : 'Sent to the HOD. They can still be changed until she signs them; not printed before.') + '</p>' : '') +
+        (sub === 'F' ? '<p class="muted small" style="margin:0 0 6px">Signed electronically by the HOD: preview, print, download and share.</p>' : '') +
         '<input class="in" id="ecQ" type="search" placeholder="Search name, MR No. or doctor" value="' + h(q) + '" autocomplete="off" style="margin:6px 0 0"><div id="ecRes">' + echoListHtml(g2) + '</div></section></div>';
     }
-    if (tab === 'list') html += echoProvHtml();
+    if (tab === 'list' && canEchoMake()) html += echoProvHtml();
     if (tab !== 'list') {                               // V3.8: a report is made only for a patient registered for echo, with an MR No.
       var mq = (E.mq || '').trim().toLowerCase(), reg = canEchoReg();
       var shown = pend.filter(function (p) { return !mq || (p.name + ' ' + (p.mr || '')).toLowerCase().indexOf(mq) >= 0; });
       html += (tab === 'make' && reg ? '<button class="btn pri block" data-act="echo-reg" style="margin-bottom:10px">+ Register an echo patient</button>' : '') +
         '<section class="card' + (pend.length ? ' pendc' : '') + '"><div class="ct">' + (tab === 'make' ? 'Registered for echo: choose the patient (' : 'Waiting for a report (') + pend.length + ')</div>' +
-        '<p class="muted small" style="margin:0">Every Echo patient registered (at any desk) until the report is made in their name, or until the next echo day has passed; and today’s echo bookings (to be registered first). A report is made only for a registered patient with an MR No.</p>' +
+        '<p class="muted small" style="margin:0">Every Echo patient registered (at any desk) stays here until the report is made (linked, or with the same MR No.) or until marked <b>No show</b> (offered once the day of registration has passed); and today’s echo bookings (to be registered first). A report is made only for a registered patient with an MR No.</p>' +
+        (mk ? '<p style="margin:6px 0 0"><button class="btn sm" data-act="go" data-v="nshow">No show patients' + (E.ns && E.ns.length ? ' (' + E.ns.length + ')' : '') + ' &rsaquo;</button></p>' : '') +
         (pend.length > 4 || mq ? '<input class="in" id="ecQm" type="search" placeholder="Search name or MR No." value="' + h(E.mq || '') + '" autocomplete="off" style="margin:8px 0 0">' : '') +
         '<div id="ecMk">' + echoMakeRows(shown, mk, reg) + '</div></section>';
       return html + '</div>';
@@ -12893,10 +13148,42 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return '<div class="plist" style="margin-top:8px">' + l.map(function (p) {
       var btn = p.kind === 'appt' ? (reg ? '<button class="btn sm" data-act="ec-regb" data-id="' + h(p.id) + '">Register first</button>' : '<span class="tag nomr">' + ('Register at the desk first') + '</span>')
         : p.noMr ? (reg || mk ? '<button class="btn sm" data-act="ec-addmr" data-id="' + h(p.id) + '">Add MR No. first</button>' : '<span class="tag nomr">No MR No.</span>')
-        : mk ? '<button class="btn sm pri" data-act="ec-from" data-v="entry" data-id="' + h(p.id) + '">' + ICON.pen + ' Make report</button>' : '';
+        : mk ? '<button class="btn sm pri" data-act="ec-from" data-v="entry" data-id="' + h(p.id) + '">' + ICON.pen + ' Make echo report</button>' : '';
+      if (p.kind === 'entry' && mk && p.ns) btn += '<button class="btn sm" data-act="ec-ns" data-id="' + h(p.id) + '">No show</button>';   // V5.2 (item 71): once the day of registration has passed
+      var dup = p.kind === 'entry' && p.dup ? '<div class="sgnote blink">Possible duplicate: an echo report of ' + h(p.dup.date ? CEC.dmy(p.dup.date) : '') + ' in the same name (' + h(p.dup.name || '') + (p.dup.mr ? ', MR ' + h(p.dup.mr) : ', no MR No.') + ').' +
+        (mk ? ' <button class="btn sm" data-act="ec-dup" data-v="1:' + h(p.dup.id) + '" data-id="' + h(p.id) + '">Same person</button><button class="btn sm" data-act="ec-dup" data-v="0:' + h(p.dup.id) + '" data-id="' + h(p.id) + '">Not the same person</button>' : '') + '</div>' : '';
       return '<div class="drow" data-ecmk="' + h(p.id) + '"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(p.name) + (p.mr ? ' <span class="muted">&middot; MR ' + h(p.mr) + '</span>' : p.noMr ? ' <span class="tag nomr">No MR No.</span>' : '') + '</div>' +
-        '<div class="pr-sub">' + [p.sex === 'M' ? 'Male' : p.sex === 'F' ? 'Female' : '', p.age !== '' && p.age != null ? h(p.age) + ' y' : '', h(p.sub) + (p.kind === 'appt' ? ' · not registered yet' : '')].filter(Boolean).join(' &middot; ') + '</div></div>' + btn + '</div></div>';
+        '<div class="pr-sub">' + [p.sex === 'M' ? 'Male' : p.sex === 'F' ? 'Female' : '', p.age !== '' && p.age != null ? h(p.age) + ' y' : '', p.mob ? 'Mobile ' + h(p.mob) : '', h(p.sub) + (p.kind === 'appt' ? ' · not registered yet' : '')].filter(Boolean).join(' &middot; ') + '</div>' + dup + '</div><div class="sbtns">' + btn + '</div></div></div>';
     }).join('') + '</div>';
+  }
+  /* ---------- V5.2 (item 71, his words 03-12-2026 01:19 and 01:39): No show (once the day of registration has passed) and the No show patients ---------- */
+  function echoNoShow(id, on) {
+    var w = on ? ((S.echo && S.echo.wait) || []).filter(function (x) { return x.id === id; })[0] : ((S.echo && S.echo.ns) || []).filter(function (x) { return x.id === id; })[0];
+    var nm = w ? w.name + (w.mr ? ' (MR ' + w.mr + ')' : '') : 'this patient';
+    confirmBox(on ? 'No show' : 'Restore to Make echo report', on ? '<b>' + h(nm) + '</b> did not have the echo? The patient leaves Make echo report and goes to <b>No show patients</b> (it can be restored).' :
+      '<b>' + h(nm) + '</b> goes back to Make echo report, so the report can be made (for example from the form kept by hand).', on ? 'No show' : 'Restore', false).then(function (ok) {
+      if (!ok) return;
+      api('apiEchoNoShow', JSON.stringify({ id: id, on: on })).then(function () { toast(on ? 'Marked No show.' : 'Restored to Make echo report.'); if (S.echo) S.echo.at = 0; loadEcho(true).then(function () { render(); }); }, function (e) { toast(errText(e)); });
+    });
+  }
+  function echoDupSet(id, rep, same) {
+    api('apiEchoDup', JSON.stringify({ id: id, rep: rep, same: same })).then(function () {
+      toast(same ? 'The same person: the report counts as hers.' : 'Not the same person: kept on the list.' + (((S.echo && S.echo.wait) || []).some(function (x) { return x.id === id && !x.mr; }) ? ' Add her MR No. first.' : ''));
+      loadEcho(true).then(function () { render(); });
+    }, function (e) { toast(errText(e)); });
+  }
+  function nshowHtml() {
+    if (!canEchoMake()) return '<section class="card">No show patients are for the Echo technician, the admin, the HOD and the Admin RMO.</section>';
+    var E = S.echo;
+    if (!E || !E.list) { if (!S.echoBusy) setTimeout(loadEcho, 0); return '<section class="card center muted"><span class="spin"></span>Loading&hellip;</section>'; }
+    var l = E.ns || [];
+    return '<div class="narrow"><div class="listhead"><h3>No show patients</h3><button class="btn sm" data-act="echo-tab" data-v="make">&lsaquo; Make echo report</button></div>' +
+      '<p class="muted small" style="margin:0 0 8px">Registered for echo but marked No show. If the report was kept by hand (for discussion), Restore the patient: back to Make echo report.</p>' +
+      '<section class="card"><div class="ct">No show (' + l.length + ')</div>' + (l.length ? '<div class="plist" style="margin-top:8px">' + l.map(function (x) {
+        return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name || '') + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
+          '<div class="pr-sub">' + ['Registered ' + (x.day ? CEC.weekday(x.day).slice(0, 3) + ' ' + CEC.dmy(x.day) : ''), x.mob ? 'Mobile ' + x.mob : '', 'No show ' + fmtTime(x.at) + (x.by ? ' by ' + x.by : '')].filter(Boolean).map(h).join(' &middot; ') + '</div></div>' +
+          '<div class="sbtns"><button class="btn sm pri" data-act="ec-nsback" data-id="' + h(x.id) + '">Restore</button></div></div></div>';
+      }).join('') + '</div>' : '<p class="muted small" style="margin:8px 0 0"><b>None.</b></p>') + '</section></div>';
   }
   /* V3.8: "Add MR No. first": an Echo patient registered without one (before V3.8): the number from the registration counter, typed */
   function echoAddMr(id, extra) {
@@ -12935,17 +13222,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
     echoRegister(); if (!S.form || !a) return;
     var set = function (k, v) { var el = $(k); if (el && v != null && v !== '') { el.value = String(v).toUpperCase(); el.dispatchEvent(new Event('input', { bubbles: true })); } };
     set('fName', a.name); set('fAge', a.age);
+    var mb = $('fMob'); if (mb && a.phone && !mb.value) mb.value = mobOf(a.phone) || a.phone;   // V5.2 (item 72): the booking's phone (it can be checked and changed)
     if (a.sex) { var sb = document.querySelector('[data-act="f-sex"][data-v="' + a.sex + '"]'); if (sb) sb.click(); }
     if (a.mr && S.form) { S.form.echoAuto = false; syncMr(); set('fMr', a.mr); }
   }
-  function echoProvN() { return ((S.echo && S.echo.list) || []).filter(function (x) { return x.rs === 'P'; }).length; }   // V4.6 (item 34)
+  function echoProvN() { return canEchoMake() ? ((S.echo && S.echo.list) || []).filter(function (x) { return sgSt(x) === 'P'; }).length : 0; }   // V4.6 (item 34); V5.2: the editors only
   /* 15-11-2026: provisional reports until they are saved as final */
   function echoProvHtml() {
-    var l = ((S.echo && S.echo.list) || []).filter(function (x) { return x.rs === 'P'; });
+    var l = ((S.echo && S.echo.list) || []).filter(function (x) { return sgSt(x) === 'P'; });
     return '<section class="card' + (l.length ? ' provc' : '') + '"><div class="ct">Provisional reports waiting to be finalised (' + l.length + ')</div>' +
       (l.length ? '<div class="plist" style="margin-top:8px">' + l.slice(0, 60).map(function (x) {
-        return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + echoBadge('P') + '</div>' +
-          '<div class="pr-sub">' + h(CEC.weekday(x.date) + ', ' + CEC.dmy(x.date)) + (x.ref ? ' &middot; Ref: ' + h(x.ref) : '') + '</div></div>' +
+        return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
+          '<div class="pr-sub">' + h(CEC.weekday(x.date) + ', ' + CEC.dmy(x.date)) + (x.ref ? ' &middot; Ref: ' + h(x.ref) : '') + '</div>' + sgNotes(x) + '</div>' +
           (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + '</div></div>';
       }).join('') + '</div>' : '<p class="muted small" style="margin:6px 0 0"><b>None waiting.</b></p>') + '</section>';
   }
@@ -12953,11 +13241,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!groups.length) return '<p class="muted small" style="margin:6px 0 0">' + ((S.echo && S.echo.q) ? 'No report matches.' : 'No echo reports yet.') + '</p>';
     return groups.slice(0, 120).map(function (g) {
       return '<div class="gh2">' + (g.date ? h(CEC.weekday(g.date) + ', ' + CEC.dmy(g.date)) : 'Date not written') + ' (' + g.items.length + ')</div><div class="plist">' + g.items.map(function (x) {
-        return '<div class="drow"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + echoBadge(x.rs) + '</div>' +
-          '<div class="pr-sub">' + [x.sex === 'M' ? 'Male' : x.sex === 'F' ? 'Female' : '', x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : '', isAdmin() && x.by ? 'made by ' + h(x.by) : ''].filter(Boolean).join(' &middot; ') + '</div>' +
-          '<div class="sbtns ico"><button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button><button class="btn sm" data-act="ec-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
-          '<button class="btn sm" data-act="ec-dl" data-id="' + h(x.id) + '">' + ICON.dl + ' Download</button>' +
-          (canEchoMake() ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + '</div></div>';
+        var ok = sgOk(x);                       // V5.2 (item 73): only a signed report prints, downloads and shares
+        return '<div class="drow"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
+          '<div class="pr-sub">' + [x.sex === 'M' ? 'Male' : x.sex === 'F' ? 'Female' : '', x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : '', isAdmin() && x.by ? 'made by ' + h(x.by) : ''].filter(Boolean).join(' &middot; ') + '</div>' + sgNotes(x) +
+          '<div class="sbtns ico"><button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>' + (ok ? '<button class="btn sm" data-act="ec-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
+          '<button class="btn sm" data-act="ec-dl" data-id="' + h(x.id) + '">' + ICON.dl + ' Download</button>' : '') +
+          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + '</div></div>';
       }).join('') + '</div>';
     }).join('');
   }
@@ -12965,10 +13254,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* 15-11-2026: a provisional report prints with the date of that print */
   function echoDated(r) { return Object.assign({}, r, { prDate: pkToday() }); }
   function echoPrint(r, asked) {
+    if (!sgOk(r)) return toast(sgUnsignedNote());          // V5.2 (item 73)
     if (!asked && !String(r.mr || '').trim()) return echoMrAsk(r, 'print').then(function (r2) { if (r2) echoPrint(r2, true); });
     printDoc('echoPdf', [echoDated(r), S.settings], (CEC.echoProv(r) ? 'provisional ' : '') + 'echo report' + (r.name ? ' ' + r.name : ''));
   }
   function echoDownload(r, asked) {
+    if (!sgOk(r)) return toast(sgUnsignedNote());          // V5.2 (item 73)
     if (!asked && !String(r.mr || '').trim()) return echoMrAsk(r, 'download').then(function (r2) { if (r2) echoDownload(r2, true); });
     offerFile(CEC.echoFileName(r), CEC.echoPdf(echoDated(r), S.settings, logoBytes()), 'application/pdf', false);
   }
@@ -12996,8 +13287,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
       return preview('Not saved yet' + (r.name ? ': ' + r.name : ''), function () { return CEC.svgOf('echoPdf', [echoDated(r), S.settings, logoBytes()]); },
         { back: function () { if (inPrev) ewGo(S.ef.st - 1); }, next: inPrev ? function () { ewGo(S.ef.st + 1); } : null, note: 'Print, Download and Share come after it is saved Provisional or Final.' });
     }
+    var src = fromForm && S.ef && S.ef.r && S.ef.r.id ? S.ef.r : r;
+    if (!sgOk(src) || fromForm) return preview('Echo report' + (r.name ? ': ' + r.name : ''), function () { return CEC.svgOf('echoPdf', [echoDated(r), S.settings, logoBytes()]); }, { note: sgUnsignedNote() });   // V5.2 (item 73): on screen only
     previewDoc('echoPdf', [echoDated(r), S.settings], 'Echo report' + (r.name ? ': ' + r.name : ''),
-      function () { if (fromForm && S.ef) { var rp = echoRead(); echoOk(rp).then(function (ok) { if (ok) echoPrint(rp); }); } else echoPrint(r); }, function () { echoDownload(r); });
+      function () { if (fromForm && S.ef) { var rp = echoRead(); rp.sgp = src.sgp; echoOk(rp).then(function (ok) { if (ok) echoPrint(rp); }); } else echoPrint(r); }, function () { echoDownload(r); });
   }
   function echoBadge(rs) { return rs === 'P' ? '<span class="tag eprv">Provisional</span>' : '<span class="tag efin">Final</span>'; }
   /* ---------- the report sheet ---------- */
@@ -13009,7 +13302,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!r.id) { var tech = store_('cec_echotech'); if (tech) r.tech = tech; else if (isEchoId()) r.tech = S.me.name; }
     if (!r.id && !r.nid) r.nid = 'ec' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // 15-11-2026: saved twice (double tap, lost answer): one report
     r.phys = (S.settings && S.settings.hod) || r.phys;
-    if (from) ['name', 'age', 'sex', 'mr', 'apptId', 'entryId'].forEach(function (k) { if (from[k] != null && from[k] !== '') r[k] = from[k]; });
+    if (from) ['name', 'age', 'sex', 'mr', 'apptId', 'entryId', 'date'].forEach(function (k) { if (from[k] != null && from[k] !== '') r[k] = from[k]; });   // V5.2: + date (an earlier registration)
     if (r.id && !r.rs) r.rs = 'F';                    // saved before 15-11-2026: final
     r.cg = r.cg || {}; r.none = Array.isArray(r.none) ? r.none : [];
     S.ef = { r: r, st: r.id ? EW.length : 0, skip: {}, openJs: JSON.stringify(r), openAt: Date.now() };   // 17-11-2026: step by step; a saved report opens on "Check and save" (V3.8: openJs: autosave from the first change)
@@ -13475,7 +13768,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
           (says.length ? says.map(function (t) { return '<div class="ewl">' + h(t).replace(/__/g, '<span class="ewblank">…</span>') + '</div>'; }).join('') : '<div class="ewl muted">' + (S.ef.skip[x.k] ? 'Skipped' : 'Nothing chosen') + '</div>') + '</div>';
       }).join('') +
       (old.length ? '<div class="ewsum"><div class="ewst"><b>Lines from an older report</b></div>' + old.map(function (s) { return r.cus[s].map(function (t) { return echoChosenRow({ t: t, old: 1 }, s); }).join(''); }).join('') + '</div>' : '') + '</div>' +
-      '<label class="tog" style="margin-top:12px"><input type="checkbox" id="efPrintAfter"' + (store_('cec_ewprint') ? ' checked' : '') + '> <span>Print after saving</span></label>' +
+      '' +   // V5.2 (item 73): no "Print after saving": a saved report prints once the HOD signs it
       (r.id && r.rs === 'F' ? '<p class="muted small">This report is final; it stays final when changed.</p>' : '<p class="muted small"><b>Provisional</b> prints: <i>This is the provisional report as per (date of print). Kindly collect final report from Cardiac Emergency Centre, SGHL.</i> <b>Final</b> prints nothing extra and stays final when changed later.</p>');
   }
   function ewHtml() {
@@ -13487,9 +13780,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (cur < n) return '<button class="btn" data-act="ew-back"' + (cur ? '' : ' disabled') + '>&lsaquo; Back</button><button class="btn" data-act="ew-skip">Skip</button>' +
       '<button class="btn pri" data-act="ew-next">' + (cur === n - 1 ? 'Check &rsaquo;' : 'Next &rsaquo;') + '</button>';
     return '<button class="btn" data-act="ew-back">&lsaquo; Back</button><button class="btn" data-act="ec-pvnow">' + ICON.eye + ' Preview only</button>' +
-      (!canEchoFinal() ? (r.id && r.rs === 'F' ? '<span class="muted small ewfn">A final report: a doctor or the Echo technician changes it.</span>' : '<button class="btn provb" data-act="ew-save" data-v="P">Save provisional</button>') :   // V4.6 (item 35)
-      r.id && r.rs === 'F' ? '<button class="btn pri" data-act="ew-save" data-v="F">Save changes</button>'
-        : '<button class="btn provb" data-act="ew-save" data-v="P">Provisional</button><button class="btn pri" data-act="ew-save" data-v="F">Final</button>');
+      (!canEchoFinal() ? '<span class="muted small ewfn">Echo reports are made by the Echo technician, the admin, the HOD and the Admin RMO.</span>' :   // V4.6 (item 35); V5.2 (items 67, 73)
+      r.id && sgSt(r) === 'S' && !sgMayEdit(r) ? '<span class="muted small ewfn">Signed by the HOD: ask her to allow an edit first.</span>'
+      : r.id && r.rs === 'F' ? '<button class="btn pri" data-act="ew-save" data-v="F">' + (sgSt(r) === 'S' ? 'Save and send to the HOD again' : 'Save changes (waiting for the HOD)') + '</button>'
+        : '<button class="btn provb" data-act="ew-save" data-v="P">Provisional</button><button class="btn pri" data-act="ew-save" data-v="F">Final: send to the HOD</button>');
   }
   function ewRender(top) {
     var b = $('efBody'), f = $('efFoot'); if (!S.ef || !b) return;
@@ -13537,9 +13831,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function ewSave(rs) {
     if (!S.ef || S.ef.busy) return;
-    if (!canEchoFinal() && (rs === 'F' || (S.ef.r.id && S.ef.r.rs === 'F'))) { toast('Only doctors, the admin and the Echo technician make an echo report final.'); return; }   // V4.6 (item 35)
-    var r = echoRead(), pa = $('efPrintAfter'), print = !!(pa && pa.checked);
-    store_('cec_ewprint', print);
+    if (!canEchoFinal()) { toast('Echo reports are made by the Echo technician, the admin, the HOD and the Admin RMO.'); return; }   // V4.6 (item 35); V5.2 (item 67)
+    var r = echoRead(), print = false;                 // V5.2 (item 73): never printed at saving (a report prints once the HOD signs it)
+    if (S.ef.r.id && sgSt(S.ef.r) === 'S') {
+      if (!sgMayEdit(S.ef.r)) { toast('Signed by the HOD: ask her to allow an edit first.'); return; }
+      if (isSigner() && !sgMine(S.ef.r) && r.why == null) {   // the HOD changes a report she signed: the reason first
+        return modal('Change a signed report', '<label class="lb" for="sgWhy3">Reason for the change</label><textarea class="in" id="sgWhy3" rows="2" autocapitalize="characters"></textarea>',
+          [{ label: 'Back', value: null }, { label: 'Save', cls: 'pri', value: 'form' }]).then(function (v) { if (!v || !S.ef) return; var w = String(v.sgWhy3 || '').trim(); if (!w) return toast('Type the reason for the change.'); S.ef.r.why = w; ewSave(rs); });
+      }
+    }
     if (!r.name || !r.date) { toast('Enter the ' + (!r.name ? 'name' : 'date') + ' first.'); ewGo(0); return; }
     if (!(r.id && r.rs === 'F')) { r.rs = rs; S.ef.r.rs = rs; }
     S.ef.busy = true;
@@ -13666,7 +13966,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* 15-11-2026: every save is Provisional or Final; a final report stays final when it is changed */
   function echoAskStatus(r) {
     if (r.rs === 'F' && r.id) return Promise.resolve(r);
-    return modal('Save as provisional or final?', '<p class="small" style="margin:0">A <b>provisional</b> report prints: <i>This is the provisional report as per (date of print). Kindly collect final report from Cardiac Emergency Centre, SGHL.</i><br>A <b>final</b> report prints nothing extra, and stays final when changed later.</p>',
+    return modal('Save as provisional or final?', '<p class="small" style="margin:0">A <b>provisional</b> report is kept to be checked (not printed). <b>Final</b> sends it to the HOD for her electronic signature; it prints once she signs it.</p>',
       [{ label: 'Go back', value: null }, { label: 'Provisional', cls: 'provb', value: 'P' }, { label: 'Final', cls: 'pri', value: 'F' }]).then(function (v) {
       if (!v) return null;
       r.rs = v; if (S.ef) S.ef.r.rs = v;
@@ -13728,9 +14028,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       api('apiEchoSave', JSON.stringify(r)).then(function (saved) {
         echoBusy(false);
         if (S.ef) { echoDraftDel(echoDraftKey(S.ef.r)); if (S.ef.oldKey) echoDraftDel(S.ef.oldKey); } echoDraftDel(String(r.nid || '')); echoDraftDel(String(saved.id || ''));   // V3.8: saved: the phone draft goes
-        toast('Echo report saved (' + (saved.rs === 'F' ? 'final' : 'provisional') + '): ' + saved.name + (saved.acct === 'added' ? '; added to the census (Echo)' : saved.acct === 'attached' ? '; attached to the census record' : saved.acct === 'skipped' ? '; marked not a CEC patient' : '')); closeEcho();
+        toast((saved.rs === 'F' ? 'Final: sent to the HOD for her signature' : 'Echo report saved (provisional)') + ': ' + saved.name + (saved.acct === 'added' ? '; added to the census (Echo)' : saved.acct === 'attached' ? '; attached to the census record' : saved.acct === 'skipped' ? '; marked not a CEC patient' : '')); closeEcho();
         if (S.echo && S.echo.list) { var l = S.echo.list, i = l.map(function (x) { return x.id; }).indexOf(saved.id), row = { id: saved.id, date: saved.date, name: saved.name, mr: saved.mr, age: saved.age, sex: saved.sex, ref: saved.ref, apptId: saved.apptId, entryId: saved.entryId, at: saved.at };
-          row.rs = saved.rs;
+          row.rs = saved.rs; row.sgp = saved.sgp; S.signList = null;   // V5.2 (item 73)
           if (i >= 0) l[i] = row; else l.unshift(row); l.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.at || '') < (b.at || '') ? 1 : -1; }); }
         if (S.view === 'echo' || S.view === 'appt') render();
         if (print) echoPrint(saved);
@@ -14396,9 +14696,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!e) return;
     closeForm(); ptoast('Opening certificate\u2026');
     api('apiGetCert', '', e.id).then(function (c) {
-      if (canCertMake()) return openCert(c || certFromEntry(e, sh));
-      if (c) return certPreview(c);                        // nursing staff: preview, print and download (15-11-2026: Preview replaces View)
-      openPaper({ id: e.id, name: e.name, mr: e.mr, cat: e.cat, censusDate: sh.censusDate });
+      if (c) return certPreview(c);                        // V5.2 (item 69): a certificate made online before: preview, print and download
+      if (canCertUp()) return openPaper({ id: e.id, name: e.name, mr: e.mr, cat: e.cat, censusDate: sh.censusDate });   // the photo of the certificate filled by hand
+      toast('No certificate yet: it is filled by hand, and its photo is uploaded by the admin, the Head Nurse or the Admin RMO.');
     }, function (err) { toast(errText(err)); });
   }
 
@@ -14564,7 +14864,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'lists', act: 'go', v: 'lists', i: NAV_ICON.lists, l: 'List builder', s: 'Your own lists: columns, presets, Excel', ok: canClin() },
       { k: 'census', act: 'go', v: 'census', i: NAV_ICON.census, l: 'Census letters', s: 'Shift, 24-hour (or till now), monthly and annual letters', ok: canClin() },
       { k: 'acct', act: 'go', v: 'acct', i: TSV.acct, l: 'Accounting check', s: S.acctN ? S.acctN + ' not accounted for' : 'Every patient counted in the census', ok: canAcct(), count: S.acctN, blink: !!S.acctD },   // V4.0: blinks only for death problems
-      { k: 'certs', act: 'go', v: 'certs', i: NAV_ICON.certs, l: 'Death certificate', s: S.pendCerts ? S.pendCerts + ' waiting' + (S.cnicMiss ? ', ' + S.cnicMiss + ' CNIC missing' : '') : S.cnicMiss ? S.cnicMiss + ' CNIC missing' : 'Make, find and print',
+      { k: 'certs', act: 'go', v: 'certs', i: NAV_ICON.certs, l: 'Death certificate', s: S.pendCerts ? S.pendCerts + ' waiting' + (S.cnicMiss ? ', ' + S.cnicMiss + ' CNIC missing' : '') : S.cnicMiss ? S.cnicMiss + ' CNIC missing' : 'Find and print; photos of hand-filled certificates',
         ok: canCert(), count: (S.pendCerts || 0) + (S.cnicMiss || 0), blink: !!S.cnicMiss },   // 24-11-2026 (V3.3): + paper certificates without a CNIC photo
       { k: 'forms', act: 'go', v: 'forms', i: NAV_ICON.forms, l: 'Download forms', s: 'Paper forms to print', ok: canClin() || isPrintId() },
       { k: 'tmpdoc', act: 'go', v: 'tmpdoc', i: NAV_ICON.tmpdoc, l: 'Print a document', s: 'A PDF or photo, kept 1 hour', ok: canTmp() },
@@ -14575,8 +14875,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'echo-reg', act: 'echo-reg', i: TSV.ereg, l: 'Register echo patient', s: 'The MR No. from the counter (or the next one)', ok: canEchoReg() },   // V4.5 (item 23): canEchoReg (was the same test before V4.5)   // V3.8: + the Echo aide in the morning
       { k: 'echo-wait', act: 'echo-tab', v: 'wait', i: TSV.ewait, l: 'Patients registered for echo', s: nw == null ? 'Waiting for their report' : nw + ' waiting for a report', ok: canEchoSee() },
       { k: 'echo-new', act: 'ec-new', i: TSV.enew, l: 'Make echo report', s: 'For a patient registered for echo', ok: canEchoMake() },
+      { k: 'echo-ns', act: 'go', v: 'nshow', i: TSV.ewait, l: 'No show patients', s: 'Registered for echo, no echo: restore if the report was kept by hand', ok: canEchoMake() },   // V5.2 (item 71)
       { k: 'echo-list', act: 'echo-tab', v: 'list', i: NAV_ICON.echo, l: 'Print echo reports', s: S.echo && S.echo.list && echoProvN() ? echoProvN() + ' provisional waiting' : 'Find, preview and print', ok: canEchoSee(), count: S.echo && S.echo.list ? echoProvN() : 0, blink: !!(S.echo && S.echo.list && echoProvN()) },   // V4.6 (item 34)
-      { k: 'ett-rep', act: 'go', v: 'ettrep', i: TSV.ecg, l: 'ETT reports', s: ettProvN() ? ettProvN() + ' provisional waiting' : 'Make, find and print ETT reports', ok: canClin() && !isEchoId(), count: ettProvN(), blink: !!ettProvN() },   // 23-11-2026 (V3.2); V4.7.4 (item 50): blinks while provisional reports wait
+      { k: 'ett-rep', act: 'go', v: 'ettrep', i: TSV.ecg, l: 'ETT reports', s: ettProvN() ? ettProvN() + ' provisional waiting' : 'Make, find and print ETT reports', ok: ettEdOk(), count: ettProvN(), blink: !!ettProvN() },   // V5.2 (item 70): the admin, the HOD, the Admin RMO
+      { k: 'sign', act: 'go', v: 'sign', i: TSV.enew, l: 'Waiting for my signature', s: S.signN ? S.signN + ' echo / ETT report' + (S.signN === 1 ? '' : 's') + ' or edit request' + (S.signN === 1 ? '' : 's') : 'Echo and ETT reports to sign', ok: isSigner(), count: S.signN || 0, blink: !!S.signN },   // V5.2 (item 73)   // 23-11-2026 (V3.2); V4.7.4 (item 50): blinks while provisional reports wait
       { k: 'ett-wait', act: 'ap-type', v: 'ETT', i: TSV.ecg, l: 'Patients registered for ETT', s: 'Until ETT done; ETT bookings', ok: canEttList() && canAppt() },
       { k: 'wifi', act: 'go', v: 'wifi', i: NAV_ICON.wifi, l: 'Wi-Fi password', s: 'CEC Wi-Fi: the password to copy (also without internet)', ok: canWifi() },   // 24-11-2026 (V3.5): not a standard tile
       { k: 'mine', act: 'go', v: 'mine', i: NAV_ICON.mine, l: 'My registrations', s: 'This phone: 30 days, sent or waiting; register pages without internet', ok: canEnter() },   // 25-11-2026 (V3.7): not a standard tile
@@ -14589,7 +14891,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var TILE_STD_DOC = ['slipgen', 'reg', 'mrreg', 'opdp', 'dc', 'erp', 'certs'];
   var TILE_STD = ['slipgen', 'reg', 'mrreg', 'vit', 'ecg', 'bd', 'petty', 'slip', 'rbs', 'acct', 'opdp', 'dc', 'erp'];
   function tileStd() { return S.aideOff ? ['ap-echo', 'echo-wait', 'echo-list'] : isAide() && !canEnter() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list'] : isEchoId() ? TILE_STD_ECHO : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
-  var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list'];
+  var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'];   // V5.2 (item 71): + No show patients
   function myTiles() {          // a change made here wins for a minute over a state that was already on its way from the server
     if (S.tLoc && Date.now() - S.tLoc.at < 60000) return S.tLoc.k;
     return S.me && Array.isArray(S.me.tiles) ? S.me.tiles : null;
@@ -14602,6 +14904,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var keys = (S.aideOff ? tileStd() : mine || tileStd()).map(function (k) { return k === 'slipgen' && !S.eslips ? 'reg' : k === 'reg' && S.eslips ? 'slipgen' : k === 'erx' ? 'erp' : k; });
     if (!isEchoId()) keys = keys.map(function (k) { return k === 'dash' || k === 'opdp' || k === 'erp' ? 'pts' : k; });
     keys = apSplit(keys);   // V5.1 (item 62): a saved Procedures tile shows as Echo and ETT   // V4.6 (item 32): one Patients tile where the first of the three was (saved orders too)
+    if (isSigner() && keys.indexOf('sign') < 0) keys.unshift('sign');   // V5.2 (item 73): the HOD always sees her signature tile first
     if (mine && mine.indexOf('erx') >= 0 && keys.indexOf('opdp') < 0) keys.splice(keys.indexOf('erp'), 0, 'opdp');   // 24-11-2026 (V3.3): an order saved before V3.3: OPD Patients goes before ER Patients   // 23-11-2026 (V3.2): one registration tile in its place
     return keys.filter(function (k, i) { return okK[k] && keys.indexOf(k) === i; });
   }
@@ -14741,7 +15044,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var K = keep && S.pk && S.pk.day === day ? S.pk : (S.pk = { day: day, busy: true, files: [], err: '' });
     if (keep) { K.docsBusy = true; K.files = []; } else busyLoad('The pack of ' + CEC.weekday(day) + ' ' + CEC.dmy(day));
     Promise.all([api('apiGetShiftsInRange', day, day), api('apiTodayList', JSON.stringify({ scope: 'range', from: day, to: day })),
-      canCert() ? api('apiDeathRegister', JSON.stringify({ from: day, to: day, quiet: true })).then(null, function () { return null; }) : Promise.resolve(null),
+      canCert() || packWho() ? api('apiDeathRegister', JSON.stringify({ from: day, to: day, quiet: true })).then(null, function () { return null; }) : Promise.resolve(null),   // V5.2 (item 69): the pack is the same whoever makes it
       api('apiOffGet', day).then(null, function () { return null; })]).then(function (R) {   // V4.7.6 (item 53): the saved official group form
       if (S.pk !== K) return;
       var shifts = R[0] || [], reg = R[1] || {}, rs = reg.shifts || [], ward = R[2] && (R[2].rows || []).filter(function (x) { return x.how === 'WARD'; });
@@ -16409,7 +16712,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'ecg-mr': ecgGive(id); break;
       case 'f-cat':
         if (S.form.cat === 'BD' && v !== 'BD') { S.form.out = ''; }
-        S.form.cat = v; syncForm(); syncMr(); break;
+        S.form.cat = v; syncForm(); syncMr();
+        if (v === 'ECHO' || v === 'ETT') cmOpen();   // V5.2 (item 72): the mobile is needed
+        break;
+      case 'f-cm': cmOpen(); var fc0 = $('fCnic'); if (fc0) fc0.focus(); break;
       case 'f-proc': {
         var i = S.form.procs.indexOf(v);
         if (i >= 0) S.form.procs.splice(i, 1); else S.form.procs.push(v);
@@ -16496,7 +16802,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'solo-save': soloSave(false, v); break;
       case 'save-next': savePatient('next'); break;
       case 'save-vit': savePatient('vitals'); break;
-      case 'pp-new': openPaper(null); break;
+      case 'pp-new': if (canCertUp()) openPaper(null); break;   // V5.2 (item 69)
       case 'pp-close': ppCancel(); break;                 // V3.8: asked when something was entered (kept on the phone until then)
       case 'pp-save': savePaper(); break;
       case 'pp-view': viewPaper(id); break;
@@ -16609,13 +16915,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
         if (pp) openCert(certFromEntry({ id: pp.id, mr: pp.mr, name: pp.name, age: pp.age, sex: pp.sex, cat: pp.cat, t: pp.t }, { id: pp.shiftId }));
         break;
       }
-      case 'cert-paper': {
+      case 'cert-paper': if (!canCertUp()) break; {
         var pq = (S.pend || []).filter(function (x) { return x.id === id; })[0];
         if (!pq) break;
         openPaper(pq);
         break;
       }
-      case 'cert-open': if (canCertMake()) getCert(id).then(function (c) { if (c) openCert(c); }); break;
+      case 'cert-open': if (canCertEdit()) getCert(id).then(function (c) { if (c) openCert(c); }); break;   // V5.2: a certificate made online before
       case 'cert-pv': getCert(id).then(function (c) { if (c) certPreview(c); }); break;
       case 'cert-pvf': { var cpv = readCert(); certPreview(cpv, function () { var cp2 = readCert(); if (certTimesOk(cp2) && certNeededOk(cp2)) certMissingOk(cp2).then(function (ok) { if (ok) certPrintNow(cp2); }); }); break; }
       case 'cert-dl': getCert(id).then(function (c) { if (c) certPrint(c); }); break;
@@ -16673,6 +16979,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         if (!ef0) { toast('Refresh the page.'); break; }
         if (!ef0.mr) { echoAddMr(id); break; }              // V3.8: an MR No. first
         var pi0 = echoPending().filter(function (x) { return x.id === id; })[0]; if (pi0 && pi0.apptId) ef0.apptId = pi0.apptId;
+        if (ew0 && ew0.day && ew0.day < pkToday()) ef0.date = ew0.day;   // V5.2 (item 71): a report for an earlier registration starts with that day (it can be changed)
         echoOpenAsk(echoDraftFor(function (r) { return r.entryId === id; }), function () { openEcho(null, ef0); }); break; }
       case 'ec-appt': { var ea1 = apById(id); if (!ea1) break;
         var had = ((S.echo && S.echo.list) || []).filter(function (x) { return x.apptId === id; })[0];
@@ -16731,10 +17038,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'tpv-print': if (S.tpv && S.tpv.sel.length && !S.tpv.err) { var tpid = S.tpv.id, tpn = S.tpv.n, tps = S.tpv.sel; closePreview(); tmpPrint(tpid, tps.length === tpn ? '' : pgText(tps)); } break;
       case 'tmp-del': confirmBox('Remove this document?', 'It is deleted for good from the census and this device.', 'Remove', true).then(function (ok) { if (ok) tmpDel(id); }); break;
       case 'pv-print': pvAct('print'); break;
+      case 'pv-sign': pvAct('sign'); break;                 // V5.2 (item 73)
+      case 'pv-sendback': pvAct('sendBack'); break;
+      case 'sg-rev': sgReview(v, id); break;
+      case 'sg-req': sgReq(v, id); break;
+      case 'sg-ans': sgAns(String(v).split(':')[0], id, String(v).split(':')[1] === '1'); break;
       case 'pv-dl': S.shareAt = 0; pvAct('dl'); break;
       case 'pv-share': S.shareAt = Date.now(); pvAct('dl'); break;   // V4.5 (item 18)
       case 'pv-step': pvAct(v); break;   // V4.5 (item 22)
-      case 'ec-printnow': { var rp = echoRead(); echoOk(rp).then(function (ok) { if (ok) echoPrint(rp); }); break; }
+      case 'ec-printnow': toast('Save the report first: it prints from Print echo reports once the HOD signs it.'); break;   // V5.2 (item 73): never from the form (what is typed is not what she signed)
       case 'ec-save': echoSave(false); break;
       case 'ec-saveprint': echoSave(true); break;
       case 'ec-del': {
@@ -16746,6 +17058,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
         break;
       }
       case 'echo-reg': if (!canEchoReg()) { toast('Echo patients are registered at the registration desk.'); break; } echoRegister(); break;   // V4.5 (item 23)
+      case 'ec-ns': echoNoShow(id, true); break;          // V5.2 (item 71)
+      case 'ec-nsback': echoNoShow(id, false); break;
+      case 'ec-dup': echoDupSet(id, String(v).slice(2), String(v).charAt(0) === '1'); break;
       case 'ec-sub': S.echoSub = v || null; if (S.echo) S.echo.q = ''; render(); window.scrollTo(0, 0); break;   // V4.6 (item 34)
       case 'echo-tab': S.echoTab = v; S.echoSub = null; setView('echo'); loadEcho(); if (v === 'wait' && !isOff()) refresh(true); break;     // fresh: bookings and registrations made on other devices
       case 'dr-go': drGo(v); break;
