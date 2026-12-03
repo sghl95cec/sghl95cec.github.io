@@ -1507,6 +1507,12 @@ button.pkhome.pkdone1 svg{width:16px;height:16px;color:var(--g7)}
 .vwrap .vrow{display:flex;align-items:center;gap:10px}
 .vwrap .vwn{background:none;border:0;padding:2px 2px;font:inherit;font-size:11.5px;font-weight:600;color:var(--g7);cursor:pointer}
 .vwrap .vok{background:rgba(255,255,255,.75);border:1px solid rgba(10,74,43,.3);border-radius:999px;padding:2px 14px;font:inherit;font-size:12px;font-weight:700;color:var(--g9);cursor:pointer}
+/* V6.0 (item 89, his words 03-12-2026 22:13: "the update logo should be a bit bigger"): the notice in the middle about a third bigger, same look */
+.vwrap .vcard{padding:14px 30px;border-radius:18px;gap:8px}
+.vwrap .vcard b{font-size:19.5px}
+.vwrap .vwn{font-size:14px;padding:4px 4px}
+.vwrap .vok{font-size:15px;padding:5px 22px}
+.vwrap .vrow{gap:14px}
 @media (prefers-reduced-motion:no-preference){
 .vwrap{animation:vwbg .45s ease-out both}
 .vwrap .vrise{animation:vrise .7s cubic-bezier(.2,.8,.25,1) both}
@@ -1613,6 +1619,20 @@ html.kbsegshow .kbbox{display:none!important}   /* older tests: the old buttons 
   html.dk1 .stiles{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px}
   html.dk1 .stiles .stile{padding-top:12px;padding-bottom:12px;min-height:0}
 }
+
+/* V6.0 (item 83, his answer 03-12-2026 21:3x: "capitals while typing in every census box"): what is typed shows in CAPITALS (it is saved in
+   CAPITALS as before). Not: passwords, login IDs, e-mail, links, Wi-Fi, echo and ETT reporting, admin texts (notices, titles, reasons, settings).
+   :where() keeps this rule weakest, so every exception below wins. */
+:where(input.in:not([type=password]):not([type=email]):not([type=number]):not(.kbin), textarea.in){text-transform:uppercase}
+:where(input.in, textarea.in)::placeholder{text-transform:none}
+#dlId,#doId,#rLogin,#lId,#fgId,#fgCode,#uPw,#rName,#sEmail,#apLink,#wfSsid,#wfPw,.wfin,.wfsel,#chipTxt,#gnTxt,#sTo,#sFreq,#sHod,#sPhone,#uNote,#whyO,
+#sgWhy,#sgWhy2,#sgWhy3,#sgN,#sgBack,#cStatus,#cComm,#dTitle,#docTitle,#lbTitle,#lbName,#rosTitle,#rdNames,#logQ,#saQ,#ewEdT,#ewPhT,#efAddIn,#efTapse,
+#tpvPg,#atLat,#atLng,#atR,[id^=efm_],[id^=efi_],[id^=et_],.emeas,.eblank,.echof input,.echof textarea{text-transform:none}
+.brec{padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.35}
+/* V6.0 (item 88): the steps for the A6 paper (a quarter of A4) */
+.a6steps{margin:8px 0 4px;padding:8px 12px;border:1px solid #e3c46a;border-radius:10px;background:#fffaf0;line-height:1.4}
+.a6steps ol{margin:4px 0 4px 18px;padding:0}
+.a6steps li{margin:2px 0}
 
 </style>
 <script>
@@ -3234,7 +3254,7 @@ var CEC = (function () {
   /* 14-11-2026: an Emergency / Resus slip prints alone on a whole A4 page (no blank spare slips beside it); the other slips 2 or 4 a sheet. */
   function isErSlip(e) { return !!e && !e.blank && e.cat === 'EMR'; }
   function slipPages(list, paper) {
-    var per = paper === 'a5' ? 1 : paper === 'a4q' ? 4 : 2, pages = [], er = [], rest = list;      // 'a4h': 2 on each half sheet
+    var per = paper === 'a5' || paper === 'a6' ? 1 : paper === 'a4q' ? 4 : 2, pages = [], er = [], rest = list;      // 'a4h': 2 on each half sheet; V6.0 'a6': 1 a sheet
     if (per > 1) { er = list.filter(isErSlip); rest = list.filter(function (e) { return !isErSlip(e); }); }
     er.forEach(function (e) { var pg = [e]; pg.er = true; pages.push(pg); });
     var first = pages.length;
@@ -3243,9 +3263,40 @@ var CEC = (function () {
     return pages;
   }
   function slipSheets(list, paper) { return slipPages(list, paper).length; }
+  /* ---------- V6.0 (item 88, his words 03-12-2026 21:58: "add one more option where ... 1/4th of the A4 paper will be used hence new slip soon
+     after registration ... shorter edge should go in ... ensure orientation of print gets perfect"): paper 'a6' = A4 cut into four (105 x 148 mm),
+     ONE slip on each piece, fed short edge first (portrait). The same slip as 4 a sheet, upright, its top at the edge that goes in first; nothing
+     printed within 5 mm of any edge (the P2035 cannot print the outer 4 mm). Every slip (Emergency / Resus too) has its own piece. ---------- */
+  var A6_W = 297.64, A6_H = 419.53, A6_DY = 10, A6_M = 15;
+  function slipOpsA6(e, dateYmd) { return shiftOps(slipOps6(e, dateYmd, 0, 0), 0, A6_DY); }
+  function drawSlipOps(d, ops, logo) {
+    ops.forEach(function (o) {
+      if (o.k === 't') { if (o.sw) d.textS(o.x, o.y, o.s, o.f, o.size, o.sw); else d.text(o.x, o.y, o.s, o.f, o.size); }
+      else if (o.k === 'l') d.line(o.x1, o.y, o.x2, o.y, o.lw);
+      else if (o.k === 'r') d.rect(o.x, o.y, o.w, o.h, null, 0, o.lw);
+      else if (o.k === 'rr') d.rrect(o.x, o.y, o.w, o.h, o.r, o.lw);
+      else if (o.k === 'img' && logo) d.image(o.x, o.y, o.w, o.h);
+    });
+  }
+  function slipPdfA6(list, logo, dateYmd) {
+    var P = PDFGen, d = new P.Doc(false); d.W = A6_W; d.H = A6_H;
+    d.title = list.length === 1 ? (String(list[0].tok || 'OPD').split(' ')[0] === 'ER' ? 'ER' : 'OPD') + ' slip ' + (list[0].tok || '') + ' - ' + UP(list[0].name || '') : list.length + ' OPD / ER slips';
+    if (logo) d.setImage(logo.bytes, logo.w, logo.h);
+    slipPages(list, 'a6').forEach(function (pg, pi) {
+      if (pi) d.addPage();
+      drawSlipOps(d, slipOpsA6(pg[0], dateYmd), logo);
+      if (DEMO.on) d.mark(A6_M, A6_M, A6_W - 2 * A6_M, A6_H - 2 * A6_M, [112 - A6_M, A6_H - 2 * A6_M - 30]);   // inside the 5 mm margin
+    });
+    return d.output();
+  }
+  function slipSvgA6(pg, logoUrl, dateYmd) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="slipsvg a6" width="105mm" height="148mm" viewBox="0 0 ' + A6_W + ' ' + A6_H + '">' +
+      opsSvg(slipOpsA6(pg[0], dateYmd), logoUrl) + demoSvg(A6_M, A6_M, A6_W - 2 * A6_M, A6_H - 2 * A6_M, [112 - A6_M, A6_H - 2 * A6_M - 30]) + '</svg>';
+  }
   /* The A5 slip enlarged to fill an A4 page (portrait), at least 20 pt from every edge. On a sideways (2 a sheet) print the page is turned. */
   var ER_S = 1.36, ER_OX = (595.28 - SLIP_W * 1.36) / 2, ER_OY = 20;
   function slipPdfMany(list, logo, paper, dateYmd) {
+    if (paper === 'a6') return slipPdfA6(list, logo, dateYmd);   // V6.0 (item 88)
     var P = PDFGen, q = portraitPaper(paper), half = paper === 'a4h', d = new P.Doc(!q), a5 = paper === 'a5';
     if (a5) d.W = SLIP_W;
     d.title = list.length === 1 ? (String(list[0].tok || 'OPD').split(' ')[0] === 'ER' ? 'ER' : 'OPD') + ' slip ' + (list[0].tok || '') + ' - ' + UP(list[0].name || '') : list.length + ' OPD / ER slips';
@@ -3300,6 +3351,7 @@ var CEC = (function () {
   /* The same slips as SVG pages for printing from the browser (sizes in points; text stretched to the exact PDF widths so it looks the same on every device). */
   var SVG_FONT = { B: "'Times New Roman',Times,'Liberation Serif','Nimbus Roman',Tinos,'Noto Serif',serif", H: "Helvetica,Arial,'Liberation Sans','Nimbus Sans',Arimo,Roboto,sans-serif" };
   function slipSvgPage(pg, logoUrl, paper, dateYmd) {
+    if (paper === 'a6') return slipSvgA6(pg, logoUrl, dateYmd);   // V6.0 (item 88)
     var a5 = paper === 'a5', q = portraitPaper(paper), half = paper === 'a4h', W = a5 ? SLIP_W : q ? 595.28 : 841.89, H = q ? 841.89 : SLIP_H, x = function (v) { return Math.round(v * 100) / 100; };
     var out = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="slipsvg" width="' + (a5 ? '148.5mm' : q ? '210mm' : '297mm') + '" height="' + (q ? '297mm' : '210mm') + '" viewBox="0 0 ' + W + ' ' + H + '">';
     if (pg.er && half) return out + '<g class="erpage erhalf">' + opsSvg(slipOpsHalfEr(pg[0], dateYmd), logoUrl) + demoSvg(0, 0, HALF_W, HALF_H, HER_BANDS) + '</g></svg>';
@@ -5538,7 +5590,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V5.3.0 (03-12-2026 19:47)';
+  var APP_VER = 'CEC V6.0 (03-12-2026 22:51)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6436,20 +6488,42 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (v === 'settings' && isAdmin()) api('apiState').then(function (st) { applyCustom(st.custom); if (S.view === 'settings' && !typing()) render(); }, function () { });   // latest options added by users
   }
   /* 19-11-2026 (V2.7): a refresh (reload) opens the page you were on (within 30 minutes), not Home */
-  var VIEW_BACK = ['sign', 'nshow', 'rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl'];
-  function viewKeep() { try { store_('cec_view', { v: S.view, ap: S.ap && S.ap.type || '', apStep: S.ap && S.ap.step || '', et: S.echoTab || '', uid: S.me && S.me.id, at: Date.now() }); } catch (e) { } }
+  var VIEW_BACK = ['sign', 'nshow', 'rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl',
+    'att', 'roster', 'detail'];   // V6.0 (item 86): + attendance, a roster, a shift's details
+  function viewKeep() { try { store_('cec_view', { v: S.view, ap: S.ap && S.ap.type || '', apStep: S.ap && S.ap.step || '', et: S.echoTab || '', rs: S.rosterShift || '', did: S.view === 'detail' && S.detail && S.detail.id || '', uid: S.me && S.me.id, at: Date.now() }); } catch (e) { } }
+  /* V6.0 (item 86, his words 03-12-2026 21:46 "refreshing also gets glitchy some time home some time same page"; his answer: Home after 30 minutes
+     or more on the page): the 30 minutes are counted from the LAST TAP on the page, not from when it opened */
+  function viewTouch() {
+    if (!S.me || (S.viewHold && Date.now() - S.viewHold < 120000)) return;
+    var now = Date.now(); if (now - (S.vtAt || 0) < 10000) return; S.vtAt = now;
+    var r = store_('cec_view'); if (r && r.v === S.view && r.uid === S.me.id) { r.at = now; try { store_('cec_view', r); } catch (e) { } } else viewKeep();
+  }
   /* V4.7.0 (item 45, his words 30-11-2026 03:28: "when refeeshing at any other page. Automatically takes to home page"): while the census opens
      it draws Home for a moment before viewBack() reopens the page you were on; since V4.6 (item 29) every drawing was kept, so that first Home
      replaced the kept page and every refresh opened Home. S.viewHold (set at start-up, cleared here) keeps the page untouched until it is read. */
-  function viewBack() {
-    var r = store_('cec_view'); S.viewHold = 0;
-    if (!r || !r.v || r.v === 'home' || !S.me || r.uid !== S.me.id || Date.now() - (r.at || 0) > 30 * 60000 || VIEW_BACK.indexOf(r.v) < 0) return;
-    if (OWN_HIST && typeof window.CloseWatcher !== 'function') return;   // V3.6: an old Chrome could not keep Back inside the census: Home instead
+  function viewBack() {                                    // V6.0 (item 86): every refresh goes into the Back record, with why
+    var r = store_('cec_view'), ok = viewBack0(r);
+    if (r && r.v && r.v !== 'home' && S.me && r.uid === S.me.id) backRec('Refresh', pgName(r.v), ok ? pgName(r.v) : 'Home (' + (S.vbWhy || 'not reopened') + ')');
+    if (!ok && S.me) trailSet([]);                          // Home: Back from here closes, as on a fresh start
+  }
+  function viewBack0(r) {
+    S.viewHold = 0; S.vbWhy = '';
+    if (!r || !r.v || r.v === 'home' || !S.me || r.uid !== S.me.id) return false;
+    if (Date.now() - (r.at || 0) > 30 * 60000) { S.vbWhy = 'no tap for ' + Math.round((Date.now() - (r.at || 0)) / 60000) + ' minutes'; return false; }
+    if (VIEW_BACK.indexOf(r.v) < 0) { S.vbWhy = 'this page is not reopened'; return false; }
+    if (OWN_HIST && typeof window.CloseWatcher !== 'function') { S.vbWhy = 'old browser'; return false; }   // V3.6: an old Chrome could not keep Back inside the census: Home instead
+    if (r.v === 'roster') { if (!r.rs) return false; S.rosterShift = r.rs; }   // V6.0 (item 86)
+    if (r.v === 'detail') {                                 // V6.0 (item 86): the shift's details are read again
+      if (!r.did) return false;
+      api('apiGetShift', r.did).then(function (sh) { if (sh && S.view === 'home' && !anyOverlay()) { S.detail = sh; S.day = sh.censusDate || S.day; setView('detail'); } }, function () { });
+      return true;
+    }
     if (r.v === 'appt' && S.ap) { S.ap.type = r.ap || null; S.ap.step = r.apStep || ''; S.ap.date = null; S.ap.list = null; S.ap.key = ''; }
     if (r.v === 'echo') { S.echoTab = r.et || 'list'; loadEcho(); }
-    if (Q_KINDS[r.v]) return openQueue(r.v);
+    if (Q_KINDS[r.v]) { openQueue(r.v); return true; }
     setView(r.v);
     if (r.v === 'erx' || r.v === 'shift') refresh(true);
+    return S.view !== 'home';
   }
   /* ---------- main menu: a drop-down on phones, a bar with a census submenu on computers ---------- */
   var NAV_ICON = { bdq: '<path d="M12 3v6M9 6h6"/><path d="M6 21V12a6 6 0 0 1 12 0v9z"/>',
@@ -7505,13 +7579,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function settingsHtml() {
     var me = S.me, st = S.settings;
     var html = me.demo ? '<section class="card"><div class="ct">My account</div><div class="kv" style="margin:0"><b>' + h(me.name) + '</b> &middot; ' + h(me.roleLabel) +
-      ' <span class="pill demo">Demonstration ID</span><div class="muted small">Login ID: ' + h(me.login) + ' &middot; Rights: ' + h(rightsText(me)) + '</div></div>' +
+      ' <span class="pill demo">Demonstration ID</span><div class="muted small">Login ID: ' + h(me.login) + ' &middot; Rights: ' + h(rightsText(me)) + '</div><button class="lnk small" data-act="back-rec">Back record</button></div>' +
       '<p class="small" style="margin:8px 0 0">This is a shared ID for teaching. It works like a real ' + h(me.roleLabel.toLowerCase()) + ' ID, but everything saved goes into the practice data, never into the real census. ' +
       'Many people can use it at the same time; each sign-in lasts 24 hours. Its password is set by the admin.</p>' +
       '<div class="sbtns"><button class="btn sm dan" data-act="sign-out">Sign out</button></div>' +
       (APP_BUILD ? '<p class="muted small" style="margin:12px 0 0;word-break:break-all">Census link: ' + h(apiUrl()) + ' <button class="lnk" data-act="app-relink">Change</button></p>' : '') + '</section>'
       : '<section class="card"><div class="ct">My account</div><div class="kv" style="margin:0"><b>' + h(me.name) + '</b> &middot; ' + h(me.roleLabel) +
-      '<div class="muted small">Login ID: ' + h(me.login) + ' &middot; Rights: ' + h(rightsText(me)) + '</div><div class="small' + (verSame() ? ' muted' : ' vbad') + '" id="verLine">' + h(verText()) + '</div></div>' +
+      '<div class="muted small">Login ID: ' + h(me.login) + ' &middot; Rights: ' + h(rightsText(me)) + '</div><div class="small' + (verSame() ? ' muted' : ' vbad') + '" id="verLine">' + h(verText()) + '</div><button class="lnk small" data-act="back-rec">Back record</button></div>' +
       '<label class="lb" for="pOld">Current password</label><input class="in" id="pOld" type="password" autocomplete="current-password">' +
       '<div class="row2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label class="lb" for="pNew">New password</label><input class="in" id="pNew" type="password" autocomplete="new-password"></div>' +
       '<div><label class="lb" for="pNew2">Repeat</label><input class="in" id="pNew2" type="password" autocomplete="new-password"></div></div>' +
@@ -8564,7 +8638,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       head += apCardHtml() + '<div class="sliptop">' + (apOn() ? '' : '<div class="seg" id="qPaper">' +
         '<button type="button" data-act="q-paper" data-v="a4h" class="' + (S.paperNow === 'a4h' ? 'on' : '') + '">Half-cut A4 (2 slips)</button>' +
         '<button type="button" data-act="q-paper" data-v="a4" class="' + (S.paperNow === 'a4' ? 'on' : '') + '">A4 (2 slips a sheet)</button>' +
-        '<button type="button" data-act="q-paper" data-v="a4q" class="' + (S.paperNow === 'a4q' ? 'on' : '') + '">A4 (4 slips a sheet)</button></div>') +
+        '<button type="button" data-act="q-paper" data-v="a4q" class="' + (S.paperNow === 'a4q' ? 'on' : '') + '">A4 (4 slips a sheet)</button>' +
+        '<button type="button" data-act="q-paper" data-v="a6" class="' + (S.paperNow === 'a6' ? 'on' : '') + '">A6: 1 slip (a quarter of A4)</button></div>' + (S.paperNow === 'a6' ? a6Steps() : '')) +
+        (apOn() && apPaper() === 'a6' ? a6Steps() : '') +
         '<div class="qpb"><button class="btn" data-act="q-pv"' + (ready ? '' : ' disabled') + '>' + ICON.eye + ' Preview</button><button class="btn" data-act="q-printsel" id="qPrintSel"' + (nsel ? '' : ' disabled') + '>' + ICON.print + ' Print selected' + (nsel ? ' (' + nsel + ')' : '') + '</button>' +
         '<button class="btn pri" data-act="q-printall"' + (ready ? '' : ' disabled') + '>' + ICON.print + ' Print all' + (ready ? ' (' + ready + ')' : '') + '</button></div></div>';
     }
@@ -9880,13 +9956,28 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* Slip paper: 'a5' (1 slip a page), 'a4' (A4 sideways, 2 slips a sheet), 'a4q' (A4 upright, 4 A6 slips a sheet: 13-11-2026). */
   /* 14-11-2026 (night): 'a4h' = A4 already cut in half across (210 x 148.5 mm, put in long side first): 2 small slips on each half sheet.
      The printer is still sent a plain A4 page; the slips are on its top half (see report.js). */
-  function normPaper(p) { return p === 'a4q' || p === 'a4h' ? p : 'a4'; }      // 13-11-2026: A4 only (A5 jammed); an old A5 setting prints 2 slips a sheet
-  function paperShort(p) { return p === 'a4q' ? 'A4 \u00d7 4' : p === 'a4h' ? 'Half A4 \u00d7 2' : p === 'a4' ? 'A4' : 'A5'; }
+  function normPaper(p) { return p === 'a4q' || p === 'a4h' || p === 'a6' ? p : 'a4'; }      // 13-11-2026: A4 only (A5 jammed); an old A5 setting prints 2 slips a sheet; V6.0 (item 88): + A6
+  function paperShort(p) { return p === 'a4q' ? 'A4 \u00d7 4' : p === 'a4h' ? 'Half A4 \u00d7 2' : p === 'a6' ? 'A6 \u00d7 1' : p === 'a4' ? 'A4' : 'A5'; }
+  function paperSheet(p) { return p === 'a6' ? 'A6' : p === 'a5' ? 'A5' : 'A4'; }
+  /* V6.0 (item 88): A6 = A4 cut into four (105 x 148 mm), one slip a piece, short edge first; the steps shown wherever A6 is chosen */
+  function a6Steps() {
+    return '<div class="a6steps small"><b>A6 paper (a quarter of A4):</b><ol><li>Cut A4 into 4 with a paper cutter (each piece 105 &times; 148 mm).</li>' +
+      '<li>Load the pieces <b>short edge first</b> in Tray 2 (or Tray 1), guides snug against the paper.</li><li>Print one test slip: ' +
+      '<button type="button" class="lnk" data-act="a6-test">Print one test slip</button></li></ol>' +
+      '<span class="muted">Tray 2 needs pieces of at least 105 &times; 148 mm; Tray 1 also takes pieces cut a little small. Printer setting: paper A6, portrait, 100% (no fit to page).</span></div>';
+  }
+  function a6Test() {                                       // one blank slip on A6, here or at the Registration desk
+    var one = [{ e: { blank: true } }];
+    if (canPrintHere()) return printSlips(one, 'a6', { claimed: true, blank: true });
+    if (canDesk()) return deskJob({ kind: 'blankslips', n: 1, paper: 'a6' }, '1 blank OPD slip (A6 test)');
+    phoneNoDesk(function () { printSlips(one, 'a6', { claimed: true, blank: true }); });
+  }
   function paperPer(p) { return p === 'a4q' ? 4 : p === 'a4' || p === 'a4h' ? 2 : 1; }
   function askPaper() {
     return modal('Which paper and how many slips?', '<p class="muted small" style="margin:0"><b>Half-cut A4:</b> A4 cut in half across, put in the long side first; 2 small slips on each half sheet. ' +
-      '<b>A4, 2 slips:</b> cut in the middle (each slip the size of A5). <b>A4, 4 slips:</b> four small slips, cut in four.</p>',
-      [{ label: 'Half-cut A4: 2 slips', cls: 'pri', value: 'a4h' }, { label: 'A4: 2 slips a sheet', value: 'a4' }, { label: 'A4: 4 slips a sheet', value: 'a4q' }, { label: 'Not now', value: null }], true);
+      '<b>A4, 2 slips:</b> cut in the middle (each slip the size of A5). <b>A4, 4 slips:</b> four small slips, cut in four. ' +
+      '<b>A6, 1 slip:</b> A4 cut into four beforehand, one slip on each piece, put in short edge first (each slip prints at once).</p>',
+      [{ label: 'Half-cut A4: 2 slips', cls: 'pri', value: 'a4h' }, { label: 'A4: 2 slips a sheet', value: 'a4' }, { label: 'A4: 4 slips a sheet', value: 'a4q' }, { label: 'A6: 1 slip (a quarter of A4)', value: 'a6' }, { label: 'Not now', value: null }], true);
   }
   function withPaper(fn, pdf) {
     if (!canPrintHere() && apOn()) return fn(normPaper(S.auto.paper));     // 13-11-2026: sent to the Registration desk, which uses its own paper
@@ -9909,7 +10000,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function askBlankSlips0() {
     var lastP = normPaper(store_('cec_blankp'));
     modal('Blank OPD slips', '<p class="muted small">The standard OPD / ER slip with empty lines, to fill by hand.</p>' +
-      '<label class="lb" for="bsPaper">Paper</label><select class="in" id="bsPaper"><option value="a4h"' + (lastP === 'a4h' ? ' selected' : '') + '>Half-cut A4: two small slips on each half sheet</option><option value="a4q"' + (lastP === 'a4q' ? ' selected' : '') + '>A4: four small slips a sheet (cut in four)</option><option value="a4"' + (lastP === 'a4' ? ' selected' : '') + '>A4: two slips a sheet (cut in the middle)</option></select>' +
+      '<label class="lb" for="bsPaper">Paper</label><select class="in" id="bsPaper"><option value="a4h"' + (lastP === 'a4h' ? ' selected' : '') + '>Half-cut A4: two small slips on each half sheet</option><option value="a4q"' + (lastP === 'a4q' ? ' selected' : '') + '>A4: four small slips a sheet (cut in four)</option><option value="a6"' + (lastP === 'a6' ? ' selected' : '') + '>A6: one slip on each quarter of A4 (short edge first)</option><option value="a4"' + (lastP === 'a4' ? ' selected' : '') + '>A4: two slips a sheet (cut in the middle)</option></select>' +
       '<label class="lb" for="bsN">How many slips</label><input class="in" id="bsN" type="number" inputmode="numeric" min="1" max="200" value="20">',
       [{ label: 'Cancel', value: null }, { label: 'Preview', value: 'form:pv' }, { label: 'Download PDF', value: 'form:pdf' }, { label: 'Print', cls: 'pri', value: 'form:print' }]).then(function (v) {
       if (!v) return;
@@ -9917,10 +10008,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (!(n >= 1 && n <= 200)) return toast('Type a number of slips from 1 to 200.');
       store_('cec_blankp', paper);
       var list = []; for (var i = 0; i < n; i++) list.push({ blank: true });
-      var dlB = function () { offerFile('Blank_OPD_slips_' + n + '_' + (paper === 'a4q' ? 'A4x4' : paper === 'a4h' ? 'HalfA4x2' : paper.toUpperCase()) + '.pdf', CEC.slipPdfMany(list, slipLogoBytes(), paper), 'application/pdf', false); };
+      var dlB = function () { offerFile('Blank_OPD_slips_' + n + '_' + (paper === 'a4q' ? 'A4x4' : paper === 'a4h' ? 'HalfA4x2' : paper === 'a6' ? 'A6x1' : paper.toUpperCase()) + '.pdf', CEC.slipPdfMany(list, slipLogoBytes(), paper), 'application/pdf', false); };
       var prB = function () { if (canDesk()) return deskJob({ kind: 'blankslips', n: n }, n + ' blank OPD slip' + (n === 1 ? '' : 's')); phoneNoDesk(function () { printSlips(list.map(function (e) { return { e: e }; }), paper, { claimed: true, blank: true }); }); };
       if (v._b === 'pv') return preview(n + ' blank OPD slip' + (n === 1 ? '' : 's') + ' (' + paperShort(paper) + ')', function () { return svgPages(CEC.slipSvgMany(list, SLIP_LOGO, paper)); }, { print: prB, dl: dlB });
-      if (v._b === 'pdf') return offerFile('Blank_OPD_slips_' + n + '_' + (paper === 'a4q' ? 'A4x4' : paper === 'a4h' ? 'HalfA4x2' : paper.toUpperCase()) + '.pdf', CEC.slipPdfMany(list, slipLogoBytes(), paper), 'application/pdf', false);
+      if (v._b === 'pdf') return offerFile('Blank_OPD_slips_' + n + '_' + (paper === 'a4q' ? 'A4x4' : paper === 'a4h' ? 'HalfA4x2' : paper === 'a6' ? 'A6x1' : paper.toUpperCase()) + '.pdf', CEC.slipPdfMany(list, slipLogoBytes(), paper), 'application/pdf', false);
       if (canDesk()) return deskJob({ kind: 'blankslips', n: n }, n + ' blank OPD slip' + (n === 1 ? '' : 's'));   // on the Registration desk's own paper
       phoneNoDesk(function () { printSlips(list.map(function (e) { return { e: e }; }), paper, { claimed: true, blank: true }); });
     });
@@ -9956,7 +10047,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     pa.innerHTML = CEC.slipSvgMany(list, SLIP_LOGO, paper);
     var ps = $('pageSize');
     if (!ps) { ps = document.createElement('style'); ps.id = 'pageSize'; document.head.appendChild(ps); }
-    ps.textContent = '@page{size:' + (paper === 'a5' ? '148.5mm 210mm' : paper === 'a4q' || paper === 'a4h' ? 'A4 portrait' : 'A4 landscape') + ';margin:0}';
+    ps.textContent = '@page{size:' + (paper === 'a6' ? '105mm 148mm' : paper === 'a5' ? '148.5mm 210mm' : paper === 'a4q' || paper === 'a4h' ? 'A4 portrait' : 'A4 landscape') + ';margin:0}';   // V6.0 (item 88): A6 upright, no margin, no scaling
+    document.body.classList.toggle('pa6', paper === 'a6');
     document.body.classList.add('printing');
     clearTimeout(printEnd);
     var end = function () { document.body.classList.remove('printing'); ps.textContent = ''; };
@@ -9967,9 +10059,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     /* 15-11-2026: printed once the small logos are drawn (printed at once, the logo could be missing on the paper) */
     whenDrawn(pa, function () { try { window.print(); sentOnce(); } catch (x) { done(); slipsPdfOffer(list, paper); } });     // Chrome returns from print() once the job is sent (kiosk printing: at once)
     var sheets = CEC.slipSheets(list, paper);                // 14-11-2026: an Emergency / Resus slip has a whole A4 page
-    if (opt.blank) return toast(list.length + ' blank slips sent to the printer (' + sheets + ' ' + (paper === 'a5' ? 'A5' : 'A4') + ' sheet' + (sheets === 1 ? '' : 's') + ').');
-    toast((opt.auto ? 'Autoprint: ' : again.length && again.length === list.length ? 'Printing again (same numbers): ' : '') + (list.length === 1 ? (list[0].tok || 'Slip') + ' sent to the printer.' + (CEC.isErSlip(list[0]) && paper !== 'a5' ? (paper === 'a4h' ? ' Emergency / Resus: it prints alone on the whole half sheet.' : ' Emergency / Resus: it prints alone on a whole A4 page.') : paper === 'a4' ? ' It prints on the left half of the A4 sheet.' : paper === 'a4h' ? ' It prints on the left of the half sheet.' : paper === 'a4q' ? ' It prints in the top left quarter of the A4 sheet; the other three are blank slips.' : '')
-      : list.length + ' slips sent to the printer (' + sheets + ' ' + (paper === 'a5' ? 'A5' : 'A4') + ' sheet' + (sheets === 1 ? '' : 's') + ').'));
+    if (opt.blank) return toast(list.length + ' blank slip' + (list.length === 1 ? '' : 's') + ' sent to the printer (' + sheets + ' ' + paperSheet(paper) + ' sheet' + (sheets === 1 ? '' : 's') + ').');
+    toast((opt.auto ? 'Autoprint: ' : again.length && again.length === list.length ? 'Printing again (same numbers): ' : '') + (list.length === 1 ? (list[0].tok || 'Slip') + ' sent to the printer.' + (CEC.isErSlip(list[0]) && paper !== 'a5' && paper !== 'a6' ? (paper === 'a4h' ? ' Emergency / Resus: it prints alone on the whole half sheet.' : ' Emergency / Resus: it prints alone on a whole A4 page.') : paper === 'a4' ? ' It prints on the left half of the A4 sheet.' : paper === 'a4h' ? ' It prints on the left of the half sheet.' : paper === 'a4q' ? ' It prints in the top left quarter of the A4 sheet; the other three are blank slips.' : '')
+      : list.length + ' slips sent to the printer (' + sheets + ' ' + paperSheet(paper) + ' sheet' + (sheets === 1 ? '' : 's') + ').'));
   }
   function printSlip(e, sh, paper) { printSlips([{ e: e, sh: sh }], paper); }
   function whenDrawn(box, go) {
@@ -10051,7 +10143,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var BUSY_QUIET = /^api(AddEntry|UpdateEntry|Spell|MrFind|EcgMr|EcgDone|RbsDone|ErItems|DcFromItems|DcFind|EchoEntryMr|CertSearch|ShareLog|SaveTiles|SaveFormOrder|SaveRosterOrder|SlipsReprinted|SlipsPrinted|SlipPrinted|PhotoSpace|Alerts|OffDraft|EchoPhrases|PackMark|PaperMark|SetTileDef|DashBin)$/;
   var BUSY_WORK = /(\u2026|\.\.\.)(\s*\([^)]*\))?\s*$/;        // "Opening…", "Saving a copy and resetting… (up to a minute)"
   function busyAuto(fn) {
-    return busyAllowed() && !!S.me && !S.form && !S.qe && !isPrintId() && !(fn && (BUSY_BG.test(fn) || BUSY_QUIET.test(fn)));
+    return busyAllowed() && !!S.me && !S.form && !S.qe && !isPrintId() && !(fn && (BUSY_BG.test(fn) || BUSY_QUIET.test(fn))) && !(S.bgPh && /^apiDt(Batches|PhotoGet)$/.test(fn || ''));   // V6.0 (item 85): photos read behind an open preview
   }
   function busyTap(ev) {                                   // the tap (or Enter) being handled now: until the page has acted on it
     var t = ev.target; if (!t || !t.closest || t.closest('#busy')) return;
@@ -10215,7 +10307,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* Every 20 seconds, the Registration desk state for the "Registration desk: on / asleep" line, on every page (also with a form open). */
   function deskState(r) {
     if (!r) return;
-    if ('autoprint' in r && S.open && r.shiftId === S.open.id) S.auto = r.autoprint || null;
+    if ('autoprint' in r && S.open && r.shiftId === S.open.id) apAdopt(r.autoprint);
     S.realDesk = r.real || null;
     deskSeen(r.age);
   }
@@ -10271,7 +10363,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var paper = apPaper(), list = [], i;
     if (j.err) return toast('Registration desk: ' + j.err);
     if (j.kind === 'slips') return printSlips((j.list || []).map(function (e) { return { e: e }; }), paper, { claimed: true });
-    if (j.kind === 'blankslips') { for (i = 0; i < j.n; i++) list.push({ e: { blank: true } }); return printSlips(list, paper, { claimed: true, blank: true }); }
+    if (j.kind === 'blankslips') { for (i = 0; i < j.n; i++) list.push({ e: { blank: true } }); return printSlips(list, j.paper === 'a6' ? 'a6' : paper, { claimed: true, blank: true }); }   // V6.0 (item 88): the A6 test slip
     if (j.kind === 'tmpdoc') {                        // 18-11-2026: a long document: its pages taken in parts, printed 50 at a time
       var jp = function (b) { return 'data:image/jpeg;base64,' + b; };
       if (j.next == null) return printImages((j.pages || []).map(jp), 'Registration desk: ' + j.what);
@@ -10468,10 +10560,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (S.pv.acts.print ? '<button class="btn pri" data-act="pv-print">' + ICON.print + ' Print</button>' : '') +
       (S.pv.acts.sendBack ? '<button class="btn" data-act="pv-sendback">Send back</button>' : '') + (S.pv.acts.sign ? '<button class="btn pri" data-act="pv-sign">Sign electronically</button>' : '') + '</div>';   // V5.2 (item 73)
     el.classList.remove('hidden'); overlayOpened();
-    setTimeout(function () {
-      var b = $('pvBody'); if (!b || !S.pv) return;
+    var me = S.pv;
+    me.redraw = function (fn2) { draw(fn2); };              // V6.0 (item 85): drawn again when the down-time photos come
+    var draw = function (fn) {
+      var b = $('pvBody'); if (!b || !S.pv || S.pv !== me) return;
       var pages;
-      try { pages = pagesFn() || []; } catch (x) { b.innerHTML = '<div class="err" style="margin:16px">The preview could not be made: ' + h(x && x.message || String(x)) + '</div>'; return; }
+      try { pages = fn() || []; } catch (x) { b.innerHTML = '<div class="err" style="margin:16px">The preview could not be made: ' + h(x && x.message || String(x)) + '</div>'; return; }
       var n = pages.length;
       b.innerHTML = '<p class="pv-n">' + (n > 20 ? 'First 20 pages shown &middot; <b>' + n + ' pages in all</b>' : n + ' page' + (n === 1 ? '' : 's')) + '</p>' +
         pages.slice(0, 20).map(function (pg, i) { return '<div class="pvpage" aria-label="Page ' + (i + 1) + '">' + pg + '</div>'; }).join('');
@@ -10479,7 +10573,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
         var nc = sgMark(b, S.pv.acts.diff), pn = b.querySelector('.pv-n');
         if (pn) pn.innerHTML += ' &middot; <b class="sgchgn">' + (S.pv.acts.diff ? nc + ' changed part' + (nc === 1 ? '' : 's') + ' in red' : 'the signed words were not kept: read it all') + '</b>';
       }
-    }, 30);
+    };
+    setTimeout(function () { draw(pagesFn); }, 30);
+  }
+  function previewRedraw(fn, args, up) {                    // V6.0 (item 85): the open preview drawn again with new pages
+    if (!S.pv || !S.pv.redraw) return;
+    if (UP_DOCS[fn] && (up || upN()) === 2) S.pv.redraw(function () { return CEC.upOf(fn, args.concat([logoBytes()]), null, true, true); });
+    else S.pv.redraw(function () { return CEC.svgOf(fn, args.concat([logoBytes()])); });
   }
   function svgPages(str) { return String(str).split('</svg>').filter(function (x) { return /<svg/.test(x); }).map(function (x) { return x + '</svg>'; }); }
   function closePreview() { var el = $('pvw'); S.pv = null; tpvClose(); if (el) { el.classList.add('hidden'); el.innerHTML = ''; } overlayClosed(); }
@@ -10668,7 +10768,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function apOn() { return !isDemo() && !!(S.auto && S.auto.on && S.open && S.auto.shift === S.open.id); }   // a practice ID uses the real Registration desk (S.realDesk)
   function apHere() { return apOn() && S.auto.dev === myDev() && canPrintHere(); }
   function apModeText(m) { return m === 'now' ? 'without vitals' : 'with vitals'; }
-  function apPaperText(p) { return p === 'a4q' ? 'A4 (4 slips a sheet)' : p === 'a4h' ? 'Half-cut A4 (2 slips on each half sheet)' : p === 'a4' ? 'A4 (2 slips a sheet)' : 'A5 (1 slip a page)'; }
+  function apPaperText(p) { return p === 'a4q' ? 'A4 (4 slips a sheet)' : p === 'a4h' ? 'Half-cut A4 (2 slips on each half sheet)' : p === 'a6' ? 'A6 (1 slip on each quarter of A4, short edge first)' : p === 'a4' ? 'A4 (2 slips a sheet)' : 'A5 (1 slip a page)'; }
   /* the slips this device would print now (the running shift only) */
   function apReady(sh) {
     sh = sh || S.open; if (!apOn() || !sh) return [];
@@ -10739,7 +10839,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var body = '<p class="small" style="margin:0 0 6px">For this shift, for everyone. The next shift starts with it off.</p>' +
       '<label class="lb">Print each slip</label>' + seg('mode', [['vit', 'With vitals', 'prints once the vitals are saved'], ['now', 'Without vitals', 'prints as soon as the patient is registered']]) +
       '<p class="muted small" style="margin:4px 0 0">Short-staffed: without vitals. Enough staff: with vitals.</p>' +
-      '<label class="lb">Slips on each A4 sheet</label>' + seg('paper', [['a4h', 'Half A4 \u00d7 2', 'A4 already cut in half across: 2 small slips on each half sheet'], ['a4', 'A4 \u00d7 2', '2 slips a sheet, cut in the middle'], ['a4q', 'A4 \u00d7 4', '4 small slips a sheet, cut in four']]) +
+      '<label class="lb">Paper</label>' + seg('paper', [['a4h', 'Half A4 \u00d7 2', 'A4 already cut in half across: 2 small slips on each half sheet'], ['a4', 'A4 \u00d7 2', '2 slips a sheet, cut in the middle'], ['a4q', 'A4 \u00d7 4', '4 small slips a sheet, cut in four'], ['a6', 'A6 \u00d7 1', 'A4 cut into four: one slip on each piece, at once']]) +   // V6.0 (item 88)
       '<label class="lb">Timer: print the ready slips</label>' + seg('every', AP_EVERY.map(function (x) { return [String(x[0]), x[1], x[2]]; })) +
       '<p class="muted small" style="margin:4px 0 0">Off: each slip prints by itself as soon as it is ready (with vitals: once the vitals are saved). Emergency / Resus slips always print at once, without vitals.</p>' +
       (!canPrintHere() ? '<p class="muted small" style="margin:10px 0 0">The slips print at the <b>Registration desk</b> (the device signed in with the Registration desk ID), not on this device.</p>'
@@ -10779,7 +10879,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       api('apiDeskPaper', JSON.stringify({ paper: p, dev: myDev() })).then(function (a) {
         S.auto = a || null; S.apSeen = null; S.paperNow = p; store_('cec_deskpaper', p); if (S.auto && normPaper(S.auto.paper) === p) S.deskPaperLocal = null;
         if (apHere()) { S.apNext = Date.now() + (apInstant() ? AP_POLL : apEvery()); apSaveNext(); }
-        var t = (p === 'a4h' ? 'Half-cut A4, 2 slips on each half sheet' : 'A4, ' + (p === 'a4q' ? '4' : '2') + ' slips a sheet') + '. Autoprint is on here (' + (a && a.mode === 'now' ? 'without vitals' : 'with vitals') + ', ' + apEveryText(a ? a.every : 300) + ').';
+        var t = (p === 'a4h' ? 'Half-cut A4, 2 slips on each half sheet' : p === 'a6' ? 'A6, 1 slip on each quarter of A4' : 'A4, ' + (p === 'a4q' ? '4' : '2') + ' slips a sheet') + '. Autoprint is on here (' + (a && a.mode === 'now' ? 'without vitals' : 'with vitals') + ', ' + apEveryText(a ? a.every : 300) + ').';
         toast('Set by the CEC Printer app: ' + t);
         if (!S.form) render(); else apPaintLine();
         res({ ok: true, text: t });
@@ -10790,7 +10890,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   (function () {                                     // ?paper=a4 / a4q in the census link (the app opened this window): once per window
     var take = function (q) {
       var p = q && q.paper;
-      if (p !== 'a4' && p !== 'a4q' && p !== 'a4h') return;
+      if (p !== 'a4' && p !== 'a4q' && p !== 'a4h' && p !== 'a6') return;   // V6.0 (item 88): + a6
       try { if (sessionStorage.getItem('cec_deskparam') === p) return; sessionStorage.setItem('cec_deskparam', p); } catch (x) { }
       S.deskPaperWant = p; S.deskPaperLocal = p; S.paperNow = p;
       if (S.me && S.token) { S.deskPaperWant = null; deskPaperApply(p); }
@@ -10812,6 +10912,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!want && S.wake) { try { S.wake.release(); } catch (x) { } S.wake = null; }
   }
   document.addEventListener('visibilitychange', function () { S.wakeNo = false; });
+  /* V6.0 (item 87, found by the end-to-end test): autoprint changed on a phone (e.g. the timer switched off, or "without vitals") reached the
+     Registration desk, but the desk kept waiting for the countdown of its OLD timer (up to 5 minutes) before printing. A change of the timer,
+     the mode, the paper or the printing device now starts the countdown again from the new setting. */
+  function apAdopt(a) {
+    var o = S.auto; S.auto = a || null;
+    if (!o || !a || o.every !== a.every || o.mode !== a.mode || o.paper !== a.paper || o.dev !== a.dev) { S.apNext = 0; S.apCheck = 0; }
+  }
   function apTick() {
     try { apWake(); } catch (x) { }
     if (!S.me || !apHere()) { if (S.apNext) { S.apNext = 0; apSaveNext(); } apPaintCd(); return; }
@@ -10861,7 +10968,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var s = st && st.open;
       if (st && st.reprintN) setTimeout(deskReprint, 0);
       if (st && st.jobsN) setTimeout(deskJobs, 300);
-      if (st && typeof st === 'object' && 'autoprint' in st) S.auto = st.autoprint || null;
+      if (st && typeof st === 'object' && 'autoprint' in st) apAdopt(st.autoprint);
       if (s && s.entries && S.open && S.open.id === s.id) {
         s.entries.forEach(function (en) { var cur = (S.open.entries || []).filter(function (y) { return y.id === en.id; })[0]; if (!S.opt[en.id] && (!cur || (cur.tokPr || '') <= (en.tokPr || ''))) putEntry(S.open, en); });
       }
@@ -11765,6 +11872,23 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var per = (qq === 'night' ? 'Last_night_' : '') + (sp.from === sp.to ? CEC.dmy(sp.from) : CEC.dmy(sp.from) + '_to_' + CEC.dmy(sp.to)), name = 'CEC_Registers_' + per + '.pdf';
       var what = specs.length === 1 ? DT_LBL[specs[0].reg] || 'register' : specs.length + ' registers';
       var all = [], one = function (i) { if (i >= specs.length) return Promise.resolve(); return regPhotosInto(specs[i]).then(function (x) { all.push(x); return one(i + 1); }); };
+      /* V6.0 (item 85, his words 03-12-2026 21:38 "when I do the preview first it shows buffer screen but the document does not load. I had to
+         do it again"): one register to preview opens AT ONCE from the patients just read; the photos of the down-time forms (read from Drive one
+         by one, slow the first time on a phone) are added into the open preview afterwards. Download and Print still wait for them. */
+      if (specs.length === 1 && mode !== 'dl' && mode !== 'print') {
+        var full = null, ready = false, photos = function () { if (!full) full = regPhotosQuiet(specs[0]).then(function (x) { ready = true; return [x]; }); return full; };
+        var wait1 = function (go) { if (!ready) toast('Adding the photos of the down-time forms…'); photos().then(go); };
+        var ttl = 'Registers: ' + rgSpanTxt(qq, sp) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : '');
+        var pr1 = function () { wait1(function (A) { printDoc('regsPdf', [A.map(CEC.regLite), false], what); }); };
+        var dl1 = function () { wait1(function (A) { dlSides('regsPdf', [A, true], name, function () { offerFile(name, CEC.regsPdf(A, false), 'application/pdf', false); }); }); };
+        previewDoc('regsPdf', [specs, false], ttl, pr1, dl1);
+        var pv1 = S.pv;
+        photos().then(function (A) {                        // the photos woven in (the same spec, now with its down-time pages): drawn again
+          var withPh = (A[0].shifts || []).some(function (sh) { return (sh.dt || []).some(function (m) { return m.imgs && m.imgs.length; }); });
+          if (S.pv && S.pv === pv1 && withPh) previewRedraw('regsPdf', [A, false]);
+        });
+        return;
+      }
       one(0).then(function () {
         /* V4.3 (item 12, his words 17:20: "They should always generate as three separate pdfs same for echo or ett. And then a badge should
            have in a way preview download or print"): two registers or more → one file each, a badge with Preview / Download / Print */
@@ -11774,9 +11898,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
         if (mode === 'dl') return dl();
         if (mode === 'print') return pr();
         previewDoc('regsPdf', [all, false], 'Registers: ' + rgSpanTxt(qq, sp) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : ''), pr, dl);
-      });
-    }, function (e) { S.tlBusy = false; toast(errText(e)); });
+      }).then(null, rgFail);
+    }, function (e) { S.tlBusy = false; toast(errText(e)); }).then(null, rgFail);
   }
+  function rgFail(x) { S.tlBusy = false; try { busyEnd(); } catch (e) { } toast('The registers could not be made: ' + errText(x) + '. Try again.'); }   // V6.0 (item 85): never silence
   function regGoOld(mode) {                           // 19-11-2026 (V2.7): the period and what to put in, then the file
     var L = store_('cec_dl') || {}, today = currentCensus(), span = L.span || 'shift', what = L.what || 'mr', ks = Array.isArray(L.kinds) ? L.kinds : CEC.DL_KINDS.map(function (x) { return x.k; });
     var lab = mode === 'dl' ? 'Download' : mode === 'print' ? 'Print' : 'Preview', opt = function (v, t, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>'; };
@@ -11840,7 +11965,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* 24-11-2026 (V3.5): the register pages: the photos of a down-time form after the pages of its shift (doctors, nursing staff and the admin) */
   var REG_PAGES = { mr: 'MR_register', opd: 'OPD_register', dc: 'Day_Care_register', echo: 'Echo_register' };
   function regPages(w) { return !!REG_PAGES[w]; }
-  function regPhotosInto(spec) {
+  function regPhotosInto(spec, quiet) {                    // V6.0 (item 85): quiet = behind an open preview (no notice, no busy screen)
     var want = {};
     (spec.shifts || []).forEach(function (sh) { (sh.rows || []).forEach(function (r) { if (r.dtb) want[r.dtb] = 1; }); });
     var bl = Object.keys(want);
@@ -11849,7 +11974,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return api('apiDtBatches', JSON.stringify(bl)).then(function (info) {
       var need = [], map = {};
       (info || []).forEach(function (b) { (b.photos || []).forEach(function (p) { if (need.indexOf(p) < 0) need.push(p); }); });
-      if (need.some(function (p) { return !S.dtPh[p]; })) toast('Adding the photos of the down-time forms…');
+      if (!quiet && need.some(function (p) { return !S.dtPh[p]; })) toast('Adding the photos of the down-time forms…');
       var next = function () {
         var id = need.shift();
         if (!id) return Promise.resolve();
@@ -11858,6 +11983,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       };
       return next().then(function () { return CEC.regWeave(spec, info, map); });
     }, function () { return spec; });
+  }
+  function regPhotosQuiet(spec) {                           // V6.0 (item 85)
+    S.bgPh = (S.bgPh || 0) + 1;
+    var end = function (x) { S.bgPh = Math.max(0, (S.bgPh || 1) - 1); return x; };
+    return regPhotosInto(spec, true).then(end, function () { end(); return spec; });
   }
   /* 19-11-2026 (V2.6): registers with patients entered from down-time forms: those patients in number order, then the photos of the form
      (staff, doctors and the admin; the photos are read once per session). */
@@ -14982,7 +15112,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (W.facilities.length ? '<h4>Facilities</h4><ul>' + W.facilities.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
       '<h4>Faculty</h4><div class="leaders">' + leaderHtml('hod', W.hod, W.hodTitle) + leaderHtml('rmo', W.rmo, W.rmoTitle) + leaderHtml('cmo', W.cmo, W.cmoTitle) + '</div>' +
       (team ? '<h4>Our team</h4><img class="teamimg" data-slot="team" src="' + team + '" alt="' + h(W.teamCaption || 'Team photo') + '">' + (W.teamCaption ? '<div class="muted small" style="margin-top:6px">' + h(W.teamCaption) + '</div>' : '') : '') +
-      (isAdmin() ? '<button class="btn block" data-act="wel-edit" style="margin-top:12px">Edit this page (admin)</button>' : '') + '</section>';
+      (isAdmin() ? '<button class="btn block" data-act="wel-edit" style="margin-top:12px">Edit this page (admin)</button>' : '') +
+      '<p class="small" style="margin:12px 0 0"><button class="lnk" data-act="back-rec">Back record</button> <span class="muted">(Back and refresh on this device)</span></p></section>';   // V6.0 (item 86)
   }
   /* The same home page for everyone: the big buttons and the live patient dashboard (first for doctors, after the buttons for nursing staff
      and students), then pending death certificates. */
@@ -16423,7 +16554,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
           .then(function (ok) { if (ok) setUser({ id: id, reset: v }, v === 'approve' ? 'New password approved for ' + ru.name : 'Request rejected'); });
         break;
       }
-      case 'q-paper': S.paperNow = normPaper(v); S.deskPaperLocal = null; toast(v === 'a4q' ? 'A4: four small slips on each sheet (cut in four)' : v === 'a4h' ? 'Half-cut A4: two small slips on each half sheet' : 'A4: two slips on each sheet (cut in the middle)'); render(); break;
+      case 'q-paper': S.paperNow = normPaper(v); S.deskPaperLocal = null; toast(v === 'a4q' ? 'A4: four small slips on each sheet (cut in four)' : v === 'a4h' ? 'Half-cut A4: two small slips on each half sheet' : v === 'a6' ? 'A6: one slip on each quarter of A4 (short edge first)' : 'A4: two slips on each sheet (cut in the middle)'); render(); break;
+      case 'a6-test': a6Test(); break;   // V6.0 (item 88)
       case 'sel-one': if (id) { var fe1 = findEntry(id); if (el.checked) S.slipSel[id] = { at: new Date().toISOString(), ready: !(fe1 && fe1.e.tokPr) }; else delete S.slipSel[id]; } selPaint(); break;
       case 'sel-all': qItems(Q_KINDS.slipq.lists[0][1]).forEach(function (x) { if (el.checked) S.slipSel[x.e.id] = { at: new Date().toISOString(), ready: true }; else delete S.slipSel[x.e.id]; }); selPaint(); break;
       case 'pr-round': { S.prOpen = S.prOpen || {}; var pro = printedRounds().map(function (r, i) { return r.key === v ? (S.prOpen[v] != null ? S.prOpen[v] : i === 0) : null; }).filter(function (x) { return x !== null; })[0]; S.prOpen[v] = !pro; render(); break; }
@@ -16761,6 +16893,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'roster-docs': editShiftDoctors(); break;
       case 'roster-upload': uploadRoster(); break;
       case 'wel-edit': setView('wedit'); break;
+      case 'back-rec': backRecShow(); break;   // V6.0 (item 86)
       case 'wel-save': saveWelcome(readWedit(), 'About page saved').then(function (ok) { if (ok) setView('about'); }); break;
       case 'img-upload': uploadImage(v); break;
       case 'img-remove': removeImage(v); break;
@@ -17614,11 +17747,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var sv = root.querySelector('.sh-foot .btn.pri') || root.querySelector('.sh-foot .btn'); if (sv) { sv.focus(); sv.classList.add('kbready'); } else if (from) from.blur();
   }
   /* CNIC and mobile get their dashes while typing (42101-1234567-1, 0300-1234567) */
+  var CM_IDS = { fCnic: 'c', bdCnic: 'c', rvCnic: 'c', fMob: 'm', bdCell: 'm' };
   document.addEventListener('input', function (ev) {
-    var t = ev.target; if (!t || (t.id !== 'fCnic' && t.id !== 'fMob')) return;
-    var atEnd = t.selectionStart === t.value.length, d = t.value.replace(/\D/g, '');
-    if (t.id === 'fMob' && /^92/.test(d) && d.length > 11) d = '0' + d.slice(2);
-    var v = t.id === 'fCnic' ? (d.slice(0, 5) + (d.length > 5 ? '-' + d.slice(5, 12) : '') + (d.length > 12 ? '-' + d.slice(12, 13) : '')) : (d.slice(0, 4) + (d.length > 4 ? '-' + d.slice(4, 11) : ''));
+    var t = ev.target; if (!t || !CM_IDS[t.id]) return;   // V6.0 (item 83): also the Deceased popup (deceased, person taking the body, contact No.)
+    var atEnd = t.selectionStart === t.value.length, d = t.value.replace(/\D/g, ''), cn = CM_IDS[t.id] === 'c';
+    if (!cn && t.id === 'bdCell' && !/^(03|92)/.test(d)) return;   // a landline or another number: as typed
+    if (!cn && /^92/.test(d) && d.length > 11) d = '0' + d.slice(2);
+    var v = cn ? (d.slice(0, 5) + (d.length > 5 ? '-' + d.slice(5, 12) : '') + (d.length > 12 ? '-' + d.slice(12, 13) : '')) : (d.slice(0, 4) + (d.length > 4 ? '-' + d.slice(4, 11) : ''));
     if (atEnd && v !== t.value && !/[^\d\s+-]/.test(t.value)) t.value = v;
   });
   document.addEventListener('keydown', function (ev) {
@@ -17648,6 +17783,48 @@ if (typeof module !== 'undefined') module.exports = CEC;
       setTimeout(function () { var x = $('fDx'); if (x) x.focus(); }, 20);
     }
     else kbFlow(ev.target, ev.shiftKey);   // V5.3 (item 76): MR No. > name > age > gender > CNIC > mobile > category > Save
+  });
+  /* ---------- V6.0 (item 83, his words 03-12-2026 21:30 "Enter button functionality not optimised for this"; 21:3x: "Enter in every popup"):
+     in every popup with typing boxes, Enter goes box to box in screen order (tick boxes skipped; a two-column popup: the left column, then the
+     right), then the main button lights up and Enter again presses it; Shift+Enter goes back. In an Address box Enter moves on (no new line);
+     in a choice list a typed letter chooses and Enter moves on. Enter in a popup never reaches the page behind it (the registration form). ---------- */
+  function popOpen() { var m = $('modal'); return m && !m.classList.contains('hidden') && m.innerHTML ? m : null; }
+  function popAll(m) { return Array.prototype.filter.call(m.querySelectorAll('input:not([type=hidden]):not([type=file]), select, textarea'), function (el) { return kbVisible(el) && !el.readOnly; }); }
+  function popTyping(el) { return !(el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio' || el.type === 'button' || el.type === 'submit')); }
+  function popMain(m) {
+    var bs = Array.prototype.filter.call(m.querySelectorAll('.mbtns button, .mbtns .btn'), kbVisible);
+    return $('mpNext') && m.contains($('mpNext')) ? $('mpNext') : m.querySelector('.mbtns .btn.pri:not([disabled])') ||
+      bs.filter(function (b) { return !/^(cancel|back|close|no|not now|later|‹ go back)$/i.test(b.textContent.trim()); }).pop() || bs.pop() || null;
+  }
+  function popLight(b) { var m = popOpen(); if (m) Array.prototype.forEach.call(m.querySelectorAll('.kbready'), function (x) { if (x !== b) x.classList.remove('kbready'); }); if (b) { b.focus(); b.classList.add('kbready'); } }
+  function popMove(m, from, back) {
+    var all = popAll(m), L = all.filter(popTyping), i = all.indexOf(from);
+    if (back) { for (var j = i - 1; j >= 0; j--) if (popTyping(all[j])) { all[j].focus(); return; } return; }
+    for (var k = i + 1; k < all.length; k++) if (popTyping(all[k])) { all[k].focus(); return; }
+    if (L.length || from) popLight(popMain(m));
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || ev.isComposing) return;
+    var m = popOpen(); if (!m) return;
+    var t = ev.target;
+    if (!t || !m.contains(t)) {                           // the cursor is still in the page behind: Enter goes to the popup, never to the page
+      if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) {
+        ev.preventDefault(); ev.stopPropagation();
+        var f = popAll(m).filter(popTyping)[0]; if (f) f.focus(); else popLight(popMain(m));
+      }
+      return;
+    }
+    if (/^(BUTTON|A|SUMMARY)$/.test(t.tagName)) {          // a button: Enter presses it as always; Shift+Enter goes back to the last box
+      if (ev.shiftKey) { var L2 = popAll(m).filter(popTyping); if (L2.length) { ev.preventDefault(); ev.stopPropagation(); t.classList.remove('kbready'); L2[L2.length - 1].focus(); } }
+      return;
+    }
+    if (!/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+    ev.preventDefault(); ev.stopPropagation();
+    popMove(m, t, ev.shiftKey);
+  }, true);
+  document.addEventListener('focusin', function (ev) {      // the lit button goes out when the cursor goes elsewhere
+    var m = popOpen(); if (!m || !ev.target || !m.contains(ev.target)) return;
+    Array.prototype.forEach.call(m.querySelectorAll('.kbready'), function (x) { if (x !== ev.target) x.classList.remove('kbready'); });
   });
   document.addEventListener('submit', function (ev) { ev.preventDefault(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.loaded && S.me && !idleOut()) wakeRefresh(); });
@@ -17900,6 +18077,53 @@ if (typeof module !== 'undefined') module.exports = CEC;
      Before V3.2: pages only, recorded during a tap; popups had no entry; the website's sheets had none; a reopened app had one entry. */
   var GH = window.google && google.script && google.script.history ? google.script.history : null;
   var OWN_HIST = !GH && !!(window.history && history.pushState);
+  /* ---------- V6.0 (item 86, his words 03-12-2026 21:46 "pressing back is taking directly to home not the previous menu"; his answers: all
+     devices; on pages reached from the menu or a tile, and after a refresh): the census keeps ITS OWN trail of the pages opened in this tab for
+     this sign-in (kept through a refresh), and Back always goes to the page before in that trail, whatever the browser or Google's frame kept
+     (Chrome skips history entries it thinks were not made by a tap; the website's history lives in Google's frame). The browser's entries are
+     still made as before: they only catch the Back press. ---------- */
+  function trailSid() { return S.me ? S.me.id + '|' + String(S.token || '').slice(-12) : ''; }
+  function trailGet() {
+    var sid = trailSid(); if (!sid) return [];
+    try { var o = JSON.parse(sessionStorage.getItem('cec_trail') || 'null'); if (o && o.sid === sid && Array.isArray(o.t)) return o.t; } catch (e) { }
+    return S.trailMem && S.trailMem.sid === sid ? S.trailMem.t.slice() : [];
+  }
+  function trailSet(t) {
+    var o = { sid: trailSid(), t: (t || []).slice(-40) }; S.trailMem = o;
+    try { sessionStorage.setItem('cec_trail', JSON.stringify(o)); } catch (e) { }
+  }
+  function trailAdd(st) { if (!S.me || !st || !st.v) return; var t = trailGet(); if (t.length && sameNav(t[t.length - 1], st)) return; t.push(st); trailSet(t); }
+  function trailPrev() {                                   // the page before this one (the trail loses this page)
+    var t = trailGet(), cur = navState();
+    while (t.length && sameNav(t[t.length - 1], cur)) t.pop();
+    trailSet(t);
+    return t.length ? Object.assign({}, t[t.length - 1]) : null;
+  }
+  /* the Back record: the last 30 Back presses and refreshes on this device (page before > page after), shown from Account */
+  function pgName(v) {
+    var m = { home: 'Home', detail: 'Shift details', ettform: 'ETT report form', att: 'Attendance', roster: 'Roster', wedit: 'Edit About', letter: 'Letter', settings: 'Admin', myacc: 'Account', about: 'About', rgout: 'Print registers', mrreg: 'Registration Record Room', bdq: 'Deceased patients', pts: 'Patients', pack: 'Daily WhatsApp pack', acct: 'Accounting check' };
+    if (m[v]) return m[v];
+    try { var it = navItems().filter(function (x) { return x.v === v; })[0]; if (it && it.l) return it.l; } catch (e) { }
+    return String(v || '');
+  }
+  function backWhere() {
+    var mo = $('modal'), pop = mo && !mo.classList.contains('hidden') && mo.innerHTML ? (mo.querySelector('h3') || {}).textContent || 'popup' : '';
+    return pgName(S.view) + (S.menuOpen ? ' + menu' : '') + (pop ? ' + popup "' + pop + '"' : '') + (S.pv ? ' + preview' : anyOverlay() ? ' + form' : '');
+  }
+  function backRec(kind, from, to) {
+    try {
+      var L = store_('cec_backrec') || []; if (!Array.isArray(L)) L = [];
+      L.push({ t: Date.now(), k: kind, f: String(from || ''), to: String(to || '') });
+      store_('cec_backrec', L.slice(-30));
+    } catch (e) { }
+  }
+  function backRecShow() {
+    var L = (store_('cec_backrec') || []).slice().reverse();
+    var p2 = function (n) { return ('0' + n).slice(-2); };
+    var rows = L.map(function (x) { var d = new Date(x.t); return '<div class="brec"><span class="muted">' + p2(d.getDate()) + '-' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) + '</span> <b>' + h(x.k) + '</b><br>' + h(x.f) + ' &rsaquo; ' + h(x.to) + '</div>'; }).join('');
+    modal('Back record (this device)', '<p class="muted small" style="margin:0 0 8px">The last 30 Back presses and refreshes on this phone or computer: the page before &rsaquo; the page after. If Back or a refresh goes to the wrong page, a screenshot of this list shows why.</p>' +
+      (rows || '<p class="muted">Nothing yet.</p>'), [{ label: 'Close', cls: 'pri', value: true }]);
+  }
   function navState() {
     var st = { v: S.view };
     if (S.view === 'census') st.cm = S.cen.mode || '';
@@ -17918,6 +18142,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     } catch (e) { }
   }
   function histMove(n) {
+    if (n < 0) S.ownBack = { to: navState(), at: Date.now() };   // V6.0 (item 85): the census's own step back lands on this page's entry
     S.skipPop = (S.skipPop || 0) + 1; S.histBusy = true;
     try { if (n < 0) history.back(); else history.forward(); } catch (e) { S.skipPop--; }
     clearTimeout(S.skipT); S.skipT = setTimeout(function () { S.skipPop = 0; S.histBusy = false; }, 900);   // a move that never came back must not swallow the next Back
@@ -17935,6 +18160,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       S.navPend = true; return;
     }
     if (sameNav(st, S.lastNav)) return;
+    trailAdd(st);                                           // V6.0 (item 86): the census's own trail
     S.ovEntry = false;
     if (st.v === 'home' && (S.atBase || S.atGuard)) { S.lastNav = st; return; }   // already on Home's own entries
     if (canPush()) { pushPage(st); S.navPend = false; } else { S.navPend = true; if (S.atBase && st.v !== 'home') backWatch(); }   // no tap since the last Back: added at the next tap
@@ -17951,10 +18177,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
       cw.onclose = function () {
         if (S.cw !== cw) return; S.cw = null;
         if (!S.me) return;
-        if (closeOverlays()) return;                       // a popup or sheet open: Back closes it
+        var from = backWhere();
+        if (closeOverlays()) { backRec('Back (no tap)', from, backWhere()); return; }   // a popup or sheet open: Back closes it
+        var dest = trailPrev();                             // V6.0 (item 86): the page before in the census's own trail (Home when none)
+        if (dest && dest.v !== 'home') { S.atBase = true; S.atGuard = false; S.navPend = true; goNav(dest); backRec('Back (no tap)', from, backWhere()); backWatch(); return; }
         S.scrollOf = S.scrollOf || {}; S.scrollOf[S.view] = window.scrollY;
         S.restoring = true; S.navDir = 'back'; S.view = 'home'; S.atBase = true; S.atGuard = false; S.navPend = true; S.lastNav = navState();
         render(); S.restoring = false; S.navDir = ''; window.scrollTo(0, 0); refresh(true);
+        backRec('Back (no tap)', from, 'Home');
       };
     } catch (e) { S.cw = null; }
   }
@@ -17966,7 +18196,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (st.v === 'home') { if (S.atBase) { histWrite({ v: 'home', guard: 1 }, false); S.atBase = false; S.atGuard = true; } return; }
     pushPage(st); S.atGuard = false;
   }
-  ['click', 'keydown', 'touchend', 'mousedown'].forEach(function (t) { document.addEventListener(t, function () { S.actOK = true; navFlush(); slowTap(); }, true); });
+  ['click', 'keydown', 'touchend', 'mousedown'].forEach(function (t) { document.addEventListener(t, function () { S.actOK = true; navFlush(); slowTap(); viewTouch(); }, true); });   // V6.0 (item 86): viewTouch
   function anyOverlay() { return !!(S.form || S.cert || S.af || S.qe || S.pp || S.er || S.ef || S.pv); }
   /* a sheet that opens gets its own entry (phone app and website); closing it with its own button removes that entry again */
   function overlayOpened() {
@@ -18030,9 +18260,20 @@ if (typeof module !== 'undefined') module.exports = CEC;
     });
     var mm = $('modal'); if (mm) mm._cancel = function () { S.leaveAsk = false; };
   }
+  function ownStep(st) {                                    // V6.0 (item 85): a late arrival of the census's own step back (a slow phone), known by the page it lands on
+    var o = S.ownBack; if (!o) return false;
+    if (Date.now() - o.at > 15000) { S.ownBack = null; return false; }
+    if (st && st.v && !st.ov && !st.mod && sameNav(st, o.to) && sameNav(navState(), o.to)) { S.ownBack = null; S.histBusy = false; return true; }
+    return false;
+  }
   function onBack(st) {
-    if (S.skipPop > 0) { S.skipPop--; if (!S.skipPop) S.histBusy = false; return; }   // an entry removed or put back by the census itself
+    if (S.skipPop > 0) { S.skipPop--; if (!S.skipPop) { S.histBusy = false; S.ownBack = null; } return; }   // an entry removed or put back by the census itself
+    if (ownStep(st)) return;
     if (!S.me) return;
+    var bFrom = backWhere();
+    try { onBack1(st); } finally { backRec('Back', bFrom, backWhere()); }
+  }
+  function onBack1(st) {
     S.actOK = false;                                        // Chrome wants a new tap after a Back before new entries
     var m = $('modal'), modOn = m && !m.classList.contains('hidden'), hadMod = S.modEntry, hadSheet = S.ovEntry;
     S.inBack = true;
@@ -18063,14 +18304,21 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (S.view === 'pack' && S.offEdit) { offClose(); histMove(1); return; }   // V4.8.0 (his words 01-12-2026 03:24): Back from the form goes to the pack page
       if (S.view === 'settings' && S.admSec === 'staff' && S.saW) { S.saW = null; render(); histMove(1); return; }   // V4.3 (item 11): Back from a person's log to the tiles
       if (S.view === 'shift' && (S.dashBin || S.dselOn)) { S.dashBin = false; S.dselOn = false; S.dsel = {}; S.binSel = {}; render(); histMove(1); return; }   // V4.3 (item 10): Back closes the bin / Select first
-      /* 4. the page before */
-      st = st && st.v ? st : { v: 'home', base: 1 };
-      if (st.base) {
-        S.atBase = true; S.atGuard = false; S.navPend = true;   // the guard of Home again at the next tap
+      /* 4. the page before: V6.0 (item 86) from the census's own trail, whatever entry the browser or Google's frame landed on; the browser's
+         entry only tells whether Home's base was reached (then the entries are made again at the next tap, and one more Back is caught) */
+      var bst = st && st.v ? st : { v: 'home', base: 1 }, dest = trailPrev();
+      if (bst.base) { S.atBase = true; S.atGuard = false; S.navPend = true; } else S.atBase = false;   // the guard of Home again at the next tap
+      if (!dest) {
         if (S.view === 'home') { toast('Press Back again to close the census.'); S.lastNav = navState(); return; }
-        st = { v: 'home' };
-      } else S.atBase = false;
-      S.atGuard = !!st.guard;
+        dest = { v: 'home' };
+      }
+      S.atGuard = dest.v === 'home' && !!bst.guard;
+      if (bst.base && dest.v !== 'home') backWatch();
+      goNav(dest);
+    } finally { S.inBack = false; }
+  }
+  function goNav(st) {                                       // show a page of the trail (Back)
+    try {
       if (st.v === 'detail' && !S.detail) st = { v: 'census', cm: 'shift' };
       if (st.v === 'letter' && !S.letter) st = { v: 'home' };
       if (st.v === 'census' && !canClin()) st = { v: 'home' };
@@ -18091,7 +18339,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (st.v === 'shift' || st.v === 'home' || Q_KINDS[st.v] || ER_KINDS[st.v]) refresh(true);
       if (st.v === 'forms' && S.docs) loadForms(true);
       if (st.v === 'certs' && S.certs) loadCerts(true);
-    } finally { S.inBack = false; }
+    } finally { S.restoring = false; S.navDir = ''; }
   }
   if (GH && GH.setChangeHandler) GH.setChangeHandler(function (e) { onBack(e && e.state); });
   else window.addEventListener('popstate', function (e) { onBack(e.state); });
