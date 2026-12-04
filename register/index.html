@@ -5828,7 +5828,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V6.3 (05-12-2026 02:17)';
+  var APP_VER = 'CEC V6.3.1 (05-12-2026 02:54)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -8311,7 +8311,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* V6.1 (item 95): the admin's switch "Documents print by themselves" (Off: they wait in the print log at the desk), and the slip settings */
   function dautoCardHtml() {   // V6.3 (item 115): with slip printing off, no slip settings
-    var x = dautoCardHtml0(); if (slipsOn()) return x;
+    var x = dautoCardHtml0(); if (slipsOn() || true) return x;   // V6.3.1: the slip settings (the paper of blank OPD slips) are shown as in V6.2
     return x.replace(' Patient slips print by themselves (autoprint, below).', '').replace(/<section class="card"><div class="ct">Slip settings \(autoprint\)<\/div>[\s\S]*?<\/section>/,
       '<section class="card"><div class="ct">Slips</div><p class="muted small" style="margin:0">Slip printing is switched off for now: no slip is printed or queued anywhere. It comes back with one switch in the census code.</p></section>');
   }
@@ -10814,7 +10814,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var printEnd = null, logoWarm = new Image();
   logoWarm.src = SLIP_LOGO;                                // decoded once, so a slip prints at once
   /* Blank OPD slips (12-11-2026): the standard slip with empty lines, A5 (one a sheet) or A4 (two a sheet), printed or as a PDF. */
-  function askBlankSlips() { if (!slipsOn()) return toast('Slip printing is switched off for now.'); withDesk(askBlankSlips0); }
+  function askBlankSlips() { withDesk(askBlankSlips0); }   // V6.3.1: blank OPD slips print as in V6.2
   function askBlankSlips0() {
     var lastP = normPaper(store_('cec_blankp'));
     modal('Blank OPD slips', '<p class="muted small">The standard OPD / ER slip with empty lines, to fill by hand.</p>' +
@@ -13631,7 +13631,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (canCert() || (S.me && S.me.certForm)) a.push({ key: 'dc', title: 'Death certificate (blank)',   // V5.3 (item 78): the paper form still prints while the certificate page is off
        sub: 'A4. Print as many as you need and fill them by hand.', btns: '<button class="btn sm pri" data-act="blank-dcn">Print blank certificates</button><button class="btn sm" data-act="blank-dc">' + dl + ' Download one</button>' });
     a.push({ key: 'dccard', title: 'Day Care card (blank)', sub: 'Day Care Admission card on half-cut A4 paper, folded in the middle (4 pages); or two cards on an A4, cut in the middle. Side 1, then the cards turned over, then Side 2.', btns: '<button class="btn sm pri" data-act="dc-card">' + ICON.print + ' Print / download</button>' });   // 23-11-2026 (V3.2)
-    if (slipsOn()) a.push({ key: 'opd', title: 'Blank OPD slips (print)', sub: 'The standard OPD / ER slip with empty lines, for writing by hand (evening and night shifts). On A4: 2 or 4 slips a sheet.', btns: '<button class="btn sm pri" data-act="blank-slips">Print blank slips</button>' });
+    a.push({ key: 'opd', title: 'Blank OPD slips (print)',   // V6.3.1: always (only the electronic slips are off)
+      sub: 'The standard OPD / ER slip with empty lines, for writing by hand (evening and night shifts). On A4: 2 or 4 slips a sheet.', btns: '<button class="btn sm pri" data-act="blank-slips">Print blank slips</button>' });
     (S.docs || []).filter(function (d) { return !d.place; }).forEach(function (d) {
       a.push({ key: 'doc:' + d.id, title: d.title, sub: d.name + ' &middot; ' + h(d.sizeKb) + ' KB' + (isAdmin() ? ' &middot; <b>' + h(VISL[d.vis] || d.vis) + '</b>' : ''), raw: true,
         btns: '<button class="btn sm pri" data-act="doc-get" data-id="' + h(d.id) + '">' + dl + ' Open / download</button>' +
