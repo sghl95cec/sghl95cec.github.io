@@ -1,8 +1,16 @@
 [{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.sghl95cec.twa",
-        "sha256_cert_fingerprints": ["DF:44:CE:6B:17:58:2E:A6:DE:53:6E:29:FD:3A:11:BB:49:EE:AF:91:1B:D0:19:BB:F1:13:80:15:FE:94:7E:0E"]
-      }
-    }]
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.sghl95cec.twa",
+    "sha256_cert_fingerprints": ["DF:44:CE:6B:17:58:2E:A6:DE:53:6E:29:FD:3A:11:BB:49:EE:AF:91:1B:D0:19:BB:F1:13:80:15:FE:94:7E:0E"]
+  }
+},
+{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.sghl95cec.register",
+    "sha256_cert_fingerprints": ["09:9E:B7:63:82:FF:72:8D:CF:96:46:44:2B:C7:C2:D1:0E:F5:33:75:7D:EA:63:73:E1:83:FA:1D:EB:E1:14:3E"]
+  }
+}]
