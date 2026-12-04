@@ -1589,6 +1589,8 @@ pre.offshow { white-space: pre-wrap; font-family: inherit; font-size: 14px; line
 .desklock .card{max-width:460px;margin:24px auto}.dlk-t{font-size:26px;font-weight:800;color:var(--g9)}.dlk-d{font-size:16px;margin:6px 0 4px;color:#333}
 .dlk-p{margin:6px 0 14px}.desklock form{text-align:left}.btn.deskl{min-height:32px;margin-left:10px;padding:0 10px;font-size:13px}
 body.dlocked.lnav{padding-left:0!important}body.dlocked .nav,body.dlocked #menuBtn{display:none!important}
+/* V6.1 (item 97, his photo 04-12-2026 02:33): a hidden menu never shows, also when it still carries "many" (the stronger left-menu rule) */
+body .nav.hidden,body.lnav .nav.hidden,body.lnav .nav.many.hidden,body.dlocked .nav.many,body.lnav.dlocked .nav.many{display:none!important}
 
 /* V5.3 (item 76): Gender / Category typing boxes; the old buttons stay in the page, hidden (tests show them with html.kbsegshow) */
 html:not(.kbsegshow) .kbseg{display:none!important}
@@ -1624,6 +1626,9 @@ html.kbsegshow .kbbox{display:none!important}   /* older tests: the old buttons 
    CAPITALS as before). Not: passwords, login IDs, e-mail, links, Wi-Fi, echo and ETT reporting, admin texts (notices, titles, reasons, settings).
    :where() keeps this rule weakest, so every exception below wins. */
 :where(input.in:not([type=password]):not([type=email]):not([type=number]):not(.kbin), textarea.in){text-transform:uppercase}
+/* V6.1 (item 92, his report 04-12-2026 02:19 "Password are showing in upper case"): Show password turns a password box into a text box; a box
+   marked as a password (data-pw, or autocomplete ...password) is never shown in CAPITALS, shown or hidden */
+input[data-pw],input[type=password],input[autocomplete*=password],#lPw,#dlPw,#doPw,#fgPw,#fgPw2,#rPw,#rPw2,#rsPw,#uPw,#pOld,#pNew,#pNew2{text-transform:none!important}
 :where(input.in, textarea.in)::placeholder{text-transform:none}
 #dlId,#doId,#rLogin,#lId,#fgId,#fgCode,#uPw,#rName,#sEmail,#apLink,#wfSsid,#wfPw,.wfin,.wfsel,#chipTxt,#gnTxt,#sTo,#sFreq,#sHod,#sPhone,#uNote,#whyO,
 #sgWhy,#sgWhy2,#sgWhy3,#sgN,#sgBack,#cStatus,#cComm,#dTitle,#docTitle,#lbTitle,#lbName,#rosTitle,#rdNames,#logQ,#saQ,#ewEdT,#ewPhT,#efAddIn,#efTapse,
@@ -1633,6 +1638,99 @@ html.kbsegshow .kbbox{display:none!important}   /* older tests: the old buttons 
 .a6steps{margin:8px 0 4px;padding:8px 12px;border:1px solid #e3c46a;border-radius:10px;background:#fffaf0;line-height:1.4}
 .a6steps ol{margin:4px 0 4px 18px;padding:0}
 .a6steps li{margin:2px 0}
+
+/* ===== V6.1 (items 96, 97, his words 04-12-2026 02:30 / 02:33): the Registration desk screen (locked) ===== */
+body.dlocked #userbar{display:none!important}
+.dk2{max-width:1180px;margin:0 auto;padding:4px 0 10px;display:flex;flex-direction:column;gap:14px}
+.dk2-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 26px;border-radius:20px;color:#fff;
+  background:linear-gradient(120deg,var(--g9) 0%,var(--g7) 62%,var(--g6) 100%);box-shadow:0 10px 30px rgba(10,74,43,.22)}
+.dk2-brand{display:flex;align-items:center;gap:16px;min-width:0}
+.dk2-badge{flex:none;width:58px;height:58px;border-radius:50%;background:#fff;color:var(--g9);font-weight:800;font-size:17px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+.dk2-brand small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.dk2-brand b{display:block;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.dk2-clock{text-align:right;line-height:1.1}
+.dk2-clock b{display:block;font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dk2-clock span{display:block;font-size:15px;opacity:.9;margin-top:4px}
+.dk2-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dk2c{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.dk2c small{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.dk2c i{width:9px;height:9px;border-radius:50%;background:#9aa5a0}
+.dk2c.good{border-color:#bfe0cb;background:#f3faf5}.dk2c.good i{background:#1e9a52;box-shadow:0 0 0 3px rgba(30,154,82,.18)}
+.dk2c.bad{border-color:#f0b9b9;background:var(--red0);color:var(--red)}.dk2c.bad i{background:var(--red)}
+.dk2c.warn{border-color:#ecd39a;background:var(--amb0);color:var(--amb)}
+.dk2now{margin-left:auto;border-radius:999px}
+.dk2-tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.dk2-tile{position:relative;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px 26px 24px;box-shadow:0 8px 28px rgba(16,40,28,.07);display:flex;flex-direction:column;min-width:0}
+.dk2-th{display:flex;align-items:center;gap:14px;font-size:21px;font-weight:800;color:var(--g9);margin-bottom:10px}
+.dk2-ic{flex:none;width:52px;height:52px;border-radius:16px;background:var(--g0);color:var(--g7);display:flex;align-items:center;justify-content:center}
+.dk2-ic svg{width:30px;height:30px}
+.dk2-pend{cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.dk2-pend:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(16,40,28,.12);border-color:var(--g6)}
+.dk2-pend:focus-visible{outline:3px solid var(--g6);outline-offset:3px}
+.dk2-big{display:flex;align-items:center;gap:14px;margin:4px 0 2px}
+.dk2-big b{font-size:84px;line-height:1;font-weight:800;color:var(--g9);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.dk2-okk{width:44px;height:44px;border-radius:50%;background:#e3f4e9;color:#1e9a52;display:flex;align-items:center;justify-content:center}.dk2-okk svg{width:26px;height:26px}
+.dk2-sub{font-size:15px;color:var(--mute);line-height:1.45;margin:6px 0 10px}
+.dk2-mini{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid #edf0ee}
+.dk2-mini li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid #edf0ee;font-size:14px}
+.dk2-mini li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.dk2-mini li span{flex:none;color:var(--mute)}.dk2-mini li.more{color:var(--mute);justify-content:flex-start}
+.dk2-open{margin-top:auto;align-self:flex-start;pointer-events:none;min-height:46px;padding:0 22px;font-size:16px}
+.dk2-pend.hot{border:2px solid #d93636;background:linear-gradient(180deg,#fff6f6 0%,#fff 70%);animation:dk2pulse 1.4s ease-out infinite}
+.dk2-pend.hot .dk2-ic{background:#fde3e3;color:#c62828}
+.dk2-pend.hot .dk2-th{color:#a31515}
+.dk2-pend.hot .dk2-big b{color:#c62828;animation:dk2num 1.4s ease-in-out infinite}
+@keyframes dk2pulse{0%{box-shadow:0 0 0 0 rgba(217,54,54,.45),0 8px 28px rgba(16,40,28,.07)}70%{box-shadow:0 0 0 16px rgba(217,54,54,0),0 8px 28px rgba(16,40,28,.07)}100%{box-shadow:0 0 0 0 rgba(217,54,54,0),0 8px 28px rgba(16,40,28,.07)}}
+@keyframes dk2num{0%,100%{opacity:1}50%{opacity:.45}}
+.dk2-sign form{margin:0}
+.dk2-sign .lb{font-size:14px;margin-top:8px}
+.dk2-sign .in{min-height:52px;font-size:19px;border-radius:12px}
+.dk2-sign .btn.pri{margin-top:16px;min-height:54px;font-size:18px;border-radius:12px}
+.dk2-note{margin:12px 0 0}
+.dk2-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:13.5px;padding:0 6px}
+.dk2-off{background:transparent;border-color:transparent;color:var(--mute);text-decoration:underline;font-weight:600}
+.dk2-off:hover{color:var(--red);background:transparent}
+@media (max-width:820px){
+  .dk2-tiles{grid-template-columns:1fr}
+  .dk2-head{flex-direction:column;align-items:flex-start;padding:16px 18px}.dk2-clock{text-align:left}.dk2-clock b{font-size:38px}
+  .dk2-brand b{font-size:24px}.dk2-big b{font-size:64px}
+}
+@media (min-width:900px){html.dk1 body.dlocked main{padding-top:18px}}
+@media (prefers-reduced-motion:reduce){.dk2-pend.hot,.dk2-pend.hot .dk2-big b,.plbar button{animation:none}}
+
+/* V6.1 (item 95): the print log (a person at the desk: the red bar at the foot of the screen; the list in a popup) */
+.plbar{position:fixed;right:20px;bottom:20px;z-index:40}
+.plbar button{display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:12px 20px 12px 14px;background:#c62828;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 10px 26px rgba(198,40,40,.35);animation:dk2pulse 1.4s ease-out infinite}
+.plbar svg{width:24px;height:24px}.plbar u{font-weight:600;opacity:.95}
+.pllist{max-height:min(62vh,640px);overflow-y:auto;margin:0 -4px;padding:0 4px}
+.plsec{margin:12px 0 4px;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.plrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid #edf0ee}
+.plrow.demo{box-shadow:inset 4px 0 0 #e0a800;padding-left:12px}
+.plrow.done{opacity:.8;padding:8px 4px}
+.plmain{min-width:0;display:flex;flex-direction:column;gap:3px}
+.plmain>b{font-size:15.5px;color:var(--ink)}
+.plmeta{font-size:13px;color:var(--mute)}
+.plbtns{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.plbtns .btn.pri{min-width:110px}
+.plq{font-size:13.5px;font-weight:700;color:var(--red)}
+.plnote{margin-top:4px;font-size:13px;color:var(--amb);background:var(--amb0);border-radius:8px;padding:5px 9px}
+.plwarn{margin:0 0 8px;padding:10px 12px;border:1px solid #e3c46a;border-radius:10px;background:#fffaf0;font-size:13.5px;line-height:1.4}
+.plnone{display:flex;align-items:center;gap:8px;padding:14px 4px;color:#1e7a45;font-weight:600}.plnone svg{width:22px;height:22px}
+.plok{color:#1e7a45;font-weight:700}.pldel{color:var(--red);font-weight:700}
+@media (max-width:560px){.plrow{flex-direction:column;align-items:stretch}.plbtns{justify-content:flex-start}}
+
+/* V6.1 (item 94, his answers "Replace echo with button echo", "Computers only"): the page title is the page's Back button on a computer */
+@media (min-width:900px){
+  body.lnav #view [data-bkmoved]{display:none!important}
+  body.lnav .userbar .ubt .ubback{font:inherit;font-weight:700;color:var(--g9);background:var(--g0);border:1px solid #cfe2d6;border-radius:10px;padding:3px 14px 3px 10px;cursor:pointer;line-height:1.3}
+  body.lnav .userbar .ubt .ubback:hover{background:var(--g1);border-color:var(--g6)}
+  body.lnav .userbar .ubt .ubback:focus-visible{outline:3px solid var(--g6);outline-offset:2px}
+}
+
+.mbox.mwide{max-width:880px;padding:22px 24px}
+.mbox.mwide h3{font-size:20px;color:var(--g9)}
+.mbox.mwide .mbtns{justify-content:flex-end}.mbox.mwide .mbtns .btn{flex:0 0 auto;min-width:140px}
+@media (min-width:900px) and (min-height:640px){html.dk1 .dk2{min-height:calc(100vh - var(--mtop,60px) - 40px)}html.dk1 .dk2-tiles{flex:1}html.dk1 .dk2-foot{margin-top:auto}}
 
 </style>
 <script>
@@ -5590,7 +5688,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V6.0 (03-12-2026 22:51)';
+  var APP_VER = 'CEC V6.1 (04-12-2026 04:19)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5622,7 +5720,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      and password, typed here) ends it; not the admin's "Sign out everybody", not a reload or an update. It prints all the time. To work there, a
      person signs in with their own ID and password (their phone stays signed in) and gets their own census; Lock, 30 minutes without use, or a
      new shift brings back the lock screen. Kept on this device: cec_desk (the desk's sign-in) and cec_deskp (the person's last use and shift). */
-  var DESK_IDLE = 30 * 60000, DESK_FNS = { apiJobTake: 1, apiJobTmpPart: 1, apiDeskPaper: 1, apiSlipPrinted: 1, apiAutoprint: 1 };
+  var DESK_IDLE = 30 * 60000, DESK_FNS = { apiJobTake: 1, apiJobTmpPart: 1, apiDeskPaper: 1, apiSlipPrinted: 1, apiAutoprint: 1, apiDeskLog: 1, apiDeskLogAct: 1 };   // V6.1: + the print log
   function deskInfo() { var d = store_('cec_desk'); return d && d.token ? d : null; }
   function deskDev() { return !!deskInfo(); }
   function deskTok() { var d = deskInfo(); return d ? d.token : ''; }
@@ -5648,17 +5746,159 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (msg) toast(msg);
   }
   function deskGone(msg) { S.deskGone = true; store_('cec_desk', ''); store_('cec_deskp', ''); signOut(msg); S.deskGone = false; }
+  /* V6.1 (items 96, 97, his words 04-12-2026 02:30: "Registration desk needs updating. It is lack luster. Secondly, two tiles must appear there.
+     Pending print docs. Login on registration desk"; 02:33 with a photo: "Just think by yourself. What the hell you designed."): the locked desk is a
+     full desk screen: a header (the clock, the day and shift), a status strip (internet, the slip paper, autoprint, slips printed this shift and the
+     last one), and two big tiles: Pending print documents (the print log, item 95; red and blinking while any wait, a short beep for a new one) and
+     Sign in to register (the ID and password inside the tile). Sign out the Registration desk (admin) stays, small, at the foot. */
+  var DK_SVG = {
+    pr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/><path d="M17.5 12h.01"/></svg>',
+    me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+  function deskNow() { var n = new Date(rNow() + 5 * 3600000), d = n.toISOString().slice(0, 10); return { hm: n.toISOString().slice(11, 16), day: d, txt: CEC.weekday(d) + ' ' + CEC.dmy(d) + (S.open ? ' · ' + CEC.shiftName(S.open.shift) + ' shift' : '') }; }
+  function deskSlipsNow() {                               // slips printed in this shift, and the last one
+    var es = (S.open && S.open.entries) || [], n = 0, last = null;
+    es.forEach(function (e) { if (e.tok && e.tokPr) { n++; if (!last || String(e.tokPr) > String(last.tokPr)) last = e; } });
+    return { n: n, last: last };
+  }
+  function deskStripHtml() {
+    var off = isOff(), chips = [];
+    chips.push('<span class="dk2c ' + (off ? 'bad' : 'good') + '"><i></i>' + (off ? 'No internet: prints wait' : 'Online') + '</span>');
+    if (S.eslips) {
+      chips.push('<span class="dk2c"><small>Slip paper</small>' + h(paperShort(apPaper())) + '</span>');
+      chips.push('<span class="dk2c ' + (apHere() ? 'good' : apOn() ? '' : 'warn') + '"><small>Autoprint</small>' + (apHere() ? 'On here, ' + h(apModeText(S.auto.mode)) + (apInstant() ? '' : ' &middot; next <b class="apcdt">' + mmss((S.apNext || Date.now() + apEvery()) - Date.now()) + '</b>') : apOn() ? 'On at another device' : 'Off (the admin switches it on)') + '</span>');
+      var sl = deskSlipsNow();
+      chips.push('<span class="dk2c"><small>Slips this shift</small>' + sl.n + '</span>');
+      chips.push('<span class="dk2c"><small>Last slip</small>' + (sl.last ? h(sl.last.tok) + ' at ' + h(CEC.hm(sl.last.tokPr)) : 'none yet') + '</span>');
+      if (apHere()) chips.push('<button type="button" class="btn sm dk2now" data-act="ap-now">Print the ready slips now</button>');
+    } else chips.push('<span class="dk2c"><small>Electronic slips</small>Off: slips are written by hand</span>');
+    return chips.join('');
+  }
+  function deskPendHtml() {
+    var P = S.pl, w = P ? P.w : [], n = w.length;
+    var mini = w.slice(0, 3).map(function (x) { return '<li><b>' + h(plWhat(x)) + '</b><span>' + h(x.by || '') + ' &middot; ' + h(CEC.hm(x.at)) + '</span></li>'; }).join('') + (n > 3 ? '<li class="more">and ' + (n - 3) + ' more</li>' : '');
+    return '<div class="dk2-th"><span class="dk2-ic">' + DK_SVG.pr + '</span><span>Pending print documents</span></div>' +
+      '<div class="dk2-big"><b>' + (P ? n : '&ndash;') + '</b>' + (n ? '' : P ? '<span class="dk2-okk">' + DK_SVG.ok + '</span>' : '') + '</div>' +
+      '<div class="dk2-sub">' + (!P ? 'Checking the print log…' : n ? n + ' document' + (n === 1 ? ' waits' : 's wait') + ' for Print. Anyone at the desk may print or delete them.' : (P.auto ? 'Documents print by themselves (the admin’s setting).' : 'Nothing waiting. Documents sent to the desk wait here until someone presses Print.')) + '</div>' +
+      (mini ? '<ul class="dk2-mini">' + mini + '</ul>' : '') +
+      '<span class="btn ' + (n ? 'danf' : '') + ' dk2-open">' + (n ? 'Open the print log and print' : 'Open the print log') + '</span>';
+  }
   function deskLockHtml() {
-    var o = S.open, now = new Date(rNow() + 5 * 3600000), hm = now.toISOString().slice(11, 16), dd = now.toISOString().slice(0, 10);
-    var pr = !isOff() ? (apHere() ? 'Autoprint of slips is <b>on</b> here.' : 'Prints sent to the desk arrive here.') : 'No internet: prints wait until it is back.';
-    return '<div class="narrow desklock"><section class="card center"><div class="dlk-t">Registration desk</div>' +
-      '<div class="dlk-d">' + h(CEC.weekday(dd)) + ' ' + h(CEC.dmy(dd)) + ' &middot; ' + h(hm) + (o ? ' &middot; ' + h(CEC.shiftName(o.shift)) + ' shift' : '') + '</div>' +
-      '<p class="small dlk-p">' + pr + ' It keeps printing while the desk is locked.</p>' +
+    var N = deskNow(), n = S.pl ? S.pl.w.length : 0;
+    return '<div class="dk2">' +
+      '<header class="dk2-head"><div class="dk2-brand"><span class="dk2-badge">CEC</span><div><small>Cardiac Emergency Centre &middot; SGH Liaquatabad</small><b>Registration desk</b></div></div>' +
+      '<div class="dk2-clock"><b id="dkClock">' + h(N.hm) + '</b><span id="dkDate">' + h(N.txt) + '</span></div></header>' +
+      '<div class="dk2-strip" id="dkStrip">' + deskStripHtml() + '</div>' +
+      '<div class="dk2-tiles">' +
+      '<section class="dk2-tile dk2-pend' + (n ? ' hot' : '') + '" id="dkPend" data-act="pl-open" role="button" tabindex="0" aria-label="Pending print documents: ' + n + '">' + deskPendHtml() + '</section>' +
+      '<section class="dk2-tile dk2-sign"><div class="dk2-th"><span class="dk2-ic">' + DK_SVG.me + '</span><span>Sign in to register</span></div>' +
       '<form id="dlForm" autocomplete="off" onsubmit="return false"><label class="lb" for="dlId">Your login ID</label><input class="in" id="dlId" autocapitalize="none" autocomplete="off" spellcheck="false">' +
       '<label class="lb" for="dlPw">Your password</label><input class="in" id="dlPw" type="password" autocomplete="off">' +
-      '<button type="button" class="btn pri block" data-act="desk-in" style="margin-top:12px">Sign in to register</button></form>' +
-      '<p class="small muted" style="margin:10px 0 0">Sign in with your own ID: your entries are saved in your name. The desk locks itself after 30 minutes without use.</p>' +
-      '<div class="sbtns" style="justify-content:center;margin-top:14px"><button type="button" class="btn sm" data-act="desk-off">Sign out the Registration desk (admin)</button></div></section></div>';
+      '<button type="button" class="btn pri block" data-act="desk-in">Sign in to register</button></form>' +
+      '<p class="small muted dk2-note">Your own ID: your entries are saved in your name. The desk locks itself after 30 minutes without use.</p></section>' +
+      '</div>' +
+      '<footer class="dk2-foot"><span>' + (S.eslips ? 'Slips keep printing while the desk is locked.' : 'The desk keeps printing while it is locked.') + '</span><button type="button" class="btn sm dk2-off" data-act="desk-off">Sign out the Registration desk (admin)</button></footer></div>';
+  }
+  /* the parts of the locked desk that change, painted without touching the sign-in boxes (a person may be typing) */
+  function deskPaint() {
+    if (!deskLocked()) return;
+    var N = deskNow(), c = $('dkClock'), d = $('dkDate'), s = $('dkStrip'), p = $('dkPend');
+    if (c) c.textContent = N.hm; if (d) d.textContent = N.txt;
+    if (s) s.innerHTML = deskStripHtml();
+    if (p) { var n = S.pl ? S.pl.w.length : 0; p.classList.toggle('hot', !!n); p.setAttribute('aria-label', 'Pending print documents: ' + n); p.innerHTML = deskPendHtml(); }
+  }
+  /* ---------- V6.1 (item 95): the print log at the Registration desk (the device signed in with the Registration desk ID, locked or with a person) ----------
+     Every 10 seconds the desk asks for the documents waiting; a new one beeps and blinks. Print takes it out of the log and prints it here at once;
+     Delete takes it out without printing. Both are recorded (with the person signed in at the desk, if any). */
+  function plWhat(x) { var w = String(x.what || 'document'); return w.charAt(0).toUpperCase() + w.slice(1); }
+  function plTake(v, first) {
+    if (!v) return;
+    var old = S.pl, seen = S.plSeen || (S.plSeen = {}), fresh = 0;
+    (v.w || []).forEach(function (x) { if (!seen[x.id]) { seen[x.id] = 1; if (!first) fresh++; } });
+    S.pl = { w: v.w || [], d: v.d || [], auto: !!v.auto, at: Date.now() };
+    if (fresh) { plBeep(); toast(fresh === 1 ? 'A document is waiting at the Registration desk: ' + plWhat(S.pl.w[S.pl.w.length - 1]) : fresh + ' documents are waiting at the Registration desk.'); }
+    if (deskLocked()) deskPaint();
+    plBarPaint();
+    if ($('plList')) $('plList').innerHTML = plListHtml();
+    return old;
+  }
+  function plPoll(now) {
+    if (!deskDev() || !S.me || !S.token || isOff() || S.plAsk) return;
+    if (!now && S.pl && Date.now() - S.pl.at < 4000) return;
+    S.plAsk = true;
+    api('apiDeskLog').then(function (v) { S.plAsk = false; plTake(v, !S.pl); }, function () { S.plAsk = false; });
+  }
+  setInterval(function () { if (deskDev() && !document.hidden) plPoll(false); }, 8000);
+  setInterval(function () { if (deskLocked() && !anyOverlay()) deskPaint(); }, 15000);
+  /* a short beep (two tones). Chrome lets a page make a sound only after a tap or a key on it: the desk is tapped all day; the first tap wakes it. */
+  function plAudio() { try { if (!S.actx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; S.actx = new AC(); } if (S.actx.state === 'suspended') S.actx.resume(); return S.actx; } catch (e) { return null; } }
+  document.addEventListener('pointerdown', function () { if (deskDev()) plAudio(); }, { capture: true, passive: true });
+  document.addEventListener('keydown', function () { if (deskDev()) plAudio(); }, { capture: true, passive: true });
+  function plBeep() {
+    S.plBeeps = (S.plBeeps || 0) + 1;
+    var C = plAudio(); if (!C) return;
+    try {
+      var t0 = C.currentTime + 0.02;
+      [[0, 880], [0.24, 1175]].forEach(function (b) {
+        var o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = b[1];
+        g.gain.setValueAtTime(0.0001, t0 + b[0]); g.gain.exponentialRampToValueAtTime(0.4, t0 + b[0] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + b[0] + 0.2);
+        o.connect(g); g.connect(C.destination); o.start(t0 + b[0]); o.stop(t0 + b[0] + 0.22);
+      });
+    } catch (e) { }
+  }
+  window.__cecBeeps = function () { return S.plBeeps || 0; };   // tests
+  window.__cecPrint = function (fn, args, label, both) { if (both) dupRun(fn, args, label, null, 3); else printDoc(fn, args, label); };   // tests (V6.1)
+  document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.id === 'dkPend') { ev.preventDefault(); plOpen(); } });
+  /* a person working at the desk: a red bar at the top while documents wait */
+  function plBarPaint() {
+    var b = $('plBar');
+    if (!b) { b = document.createElement('div'); b.id = 'plBar'; b.className = 'plbar hidden'; document.body.appendChild(b); }
+    var n = deskPerson() && S.pl ? S.pl.w.length : 0;
+    b.classList.toggle('hidden', !n);
+    b.innerHTML = n ? '<button type="button" data-act="pl-open">' + DK_SVG.pr + '<span><b>' + n + '</b> document' + (n === 1 ? ' waits' : 's wait') + ' to print</span><u>Open the print log</u></button>' : '';
+  }
+  function plSideNote(x, w) {
+    if (x.side !== '2') return '';
+    var s1 = w.some(function (y) { return y.dup === x.dup && y.side === '1'; });
+    return '<div class="plnote">' + (s1 ? 'Print side 1 first.' : 'Side 1 is printed: put the pile back <b>exactly as it came out</b>, printed side down, then press Print.') + '</div>';
+  }
+  function plListHtml() {
+    var P = S.pl || { w: [], d: [] }, w = P.w, paper = apPaper();
+    var html = (S.eslips && paper === 'a6' && w.some(function (x) { return x.paper === 'A4'; })) ? '<div class="plwarn">The printer is set for <b>A6 slips</b>. These documents need <b>A4</b>: put A4 paper in and choose an A4 paper in the CEC Printer app before you press Print.</div>' : '';
+    html += '<div class="plsec">Waiting (' + w.length + ')</div>';
+    if (!w.length) html += '<div class="plnone">' + DK_SVG.ok + ' Nothing is waiting.</div>';
+    w.forEach(function (x) {
+      var conf = S.plDel === x.id, busy = S.plBusy === x.id;
+      html += '<div class="plrow' + (x.demo ? ' demo' : '') + '"><div class="plmain"><b>' + h(plWhat(x)) + '</b>' + (x.demo ? ' <span class="tag prov">Practice: DEMONSTRATION</span>' : '') +
+        '<span class="plmeta">From <b>' + h(x.by || '-') + '</b> &middot; ' + h(CEC.dmy(CEC.ymd(new Date(x.at)))) + ' ' + h(CEC.hm(x.at)) + ' &middot; ' + h(x.paper || 'A4') + ' paper' + (x.pages ? ' &middot; ' + x.pages + ' page' + (x.pages === 1 ? '' : 's') : '') + '</span>' + plSideNote(x, w) + '</div>' +
+        '<div class="plbtns">' + (conf ? '<span class="plq">Delete without printing?</span><button type="button" class="btn sm danf" data-act="pl-del" data-id="' + h(x.id) + '" data-v="yes">Yes, delete</button><button type="button" class="btn sm" data-act="pl-del" data-id="" data-v="no">No</button>'
+          : (deskDev() ? '<button type="button" class="btn pri" data-act="pl-print" data-id="' + h(x.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '<span class="spin"></span>Printing…' : 'Print') + '</button>' : '<span class="muted small">Prints at the desk</span>') + '<button type="button" class="btn sm" data-act="pl-del" data-id="' + h(x.id) + '" data-v="ask">Delete</button>') + '</div></div>';
+    });
+    if (P.d && P.d.length) {
+      html += '<div class="plsec">Printed or deleted lately</div>';
+      P.d.forEach(function (x) { html += '<div class="plrow done"><div class="plmain"><b>' + h(plWhat(x)) + '</b><span class="plmeta">' + (x.st === 'deleted' ? '<span class="pldel">Deleted</span>' : '<span class="plok">Printed</span>') + ' ' + h(CEC.hm(x.doneAt)) + (x.doneBy ? ' by ' + h(x.doneBy) : '') + ' &middot; sent by ' + h(x.by || '-') + ' ' + h(CEC.hm(x.at)) + '</span></div></div>'; });
+    }
+    return html;
+  }
+  function plOpen() {
+    if (!deskDev() && !isAdmin()) return;
+    S.plDel = null; S.plBusy = null;
+    modal('Print log of the Registration desk', '<p class="small muted" style="margin:0 0 8px">' + (S.pl && S.pl.auto ? 'The admin set documents to print by themselves; any left here print with Print.' : 'Patient slips print by themselves. Every other document waits here until someone presses <b>Print</b>. Delete removes it without printing. Both are recorded.') + '</p><div id="plList" class="pllist">' + plListHtml() + '</div>', [{ label: 'Close', value: null }]);
+    var mb = document.querySelector('#modal .mbox'); if (mb) mb.classList.add('mwide');
+    plPoll(true);
+  }
+  function plAct(id, act) {
+    if (!id || S.plBusy) return;
+    if (isOff()) return toast('No internet: try again when it is back.');
+    S.plBusy = act === 'print' ? id : null; S.plDel = null; if ($('plList')) $('plList').innerHTML = plListHtml();
+    api('apiDeskLogAct', JSON.stringify({ id: id, act: act, pt: deskPerson() ? S.token : '' })).then(function (r) {
+      S.plBusy = null;
+      if (r && r.log) plTake(r.log, false);
+      if (r && r.gone) return toast('It was already printed or deleted at the desk.');
+      if (act === 'del') return toast('Deleted: it will not print.');
+      if (r && r.job) { try { printJob(r.job); } catch (x) { toast('It could not be printed: ' + (r.job.what || 'the document')); } }
+    }, function (e) { S.plBusy = null; if ($('plList')) $('plList').innerHTML = plListHtml(); toast(errText(e)); });
   }
   function deskIn() {
     if (S.loggingIn) return;
@@ -5696,7 +5936,6 @@ if (typeof module !== 'undefined') module.exports = CEC;
         .then(function () { S.deskWarn = false; touch(); });
     }
   }, 15000);
-  setInterval(function () { if (deskLocked() && !typing() && !anyOverlay()) { var dd = document.querySelector('.dlk-d'); if (dd) { var o = S.open, n = new Date(rNow() + 5 * 3600000); dd.innerHTML = h(CEC.weekday(n.toISOString().slice(0, 10))) + ' ' + h(CEC.dmy(n.toISOString().slice(0, 10))) + ' &middot; ' + h(n.toISOString().slice(11, 16)) + (o ? ' &middot; ' + h(CEC.shiftName(o.shift)) + ' shift' : ''); } } }, 30000);
   setInterval(function () { if (!S.me && S.loaded && !document.hidden) warmUp(); }, 60000);
   function mergeSettings(st) {
     var d = clone(CEC.DEFAULTS);
@@ -5790,7 +6029,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      never shown, never saved, its token never kept, and an "AUTH" error from the old ID never signs out the new one */
   function staleGen(gen) { return (S.gen || 0) !== gen; }
   function api(fn) {
-    var dk = deskPerson() && !!DESK_FNS[fn];               // V5.3 (item 81): the desk's printing calls go with the desk's own sign-in
+    var dk = deskPerson() && !!DESK_FNS[fn] && !(fn === 'apiAutoprint' && isAdmin() && S.apAdmin !== false);   // V5.3 (item 81): the desk's printing calls go with the desk's own sign-in (V6.1: the admin's slip settings with his own)
     var args = [dk ? deskTok() : S.token].concat(Array.prototype.slice.call(arguments, 1)), gen = S.gen || 0;
     return call(fn, args).then(function (v) {
       if (staleGen(gen)) return new Promise(function () { });             // V4.6 (item 30): the old sign-in's answer: dropped
@@ -5990,6 +6229,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -6674,12 +6914,40 @@ if (typeof module !== 'undefined') module.exports = CEC;
       ub.innerHTML = '<h2 class="ubt">' + h(pageName()) + '</h2>' + (chip ? '<span class="ubchip">' + chip + '</span>' : '') +
         '<span class="ubwho">Signed in as <b>' + h(S.me.name) + '</b>' + (S.stale ? ' <span class="upd"><span class="spin"></span>updating</span>' : '') + '</span>' +
         (deskPerson() ? '<button class="btn sm deskl" data-act="desk-lock">Lock the desk</button>' : '');   // V5.3 (item 81)
+      bkSync();
       return;
     }
     ub.innerHTML = '<span>Signed in as <b>' + h(S.me.name) + '</b> &middot; ' + h(S.me.roleLabel) + (isAdmin() && S.me.role !== 'admin' ? ' &middot; Admin' : '') +
       (S.stale ? ' &middot; <span class="upd"><span class="spin"></span>updating</span>' : '') + '</span>' +
       (deskPerson() ? ' <button class="btn sm deskl" data-act="desk-lock">Lock the desk</button>' : '');   // V5.3 (item 81)
   }
+  /* ---------- V6.1 (item 94, his words 04-12-2026 02:23: "These back buttons should have been on the left side on top", with photos of Echo ›
+     Give appointment; his answers: "Replace echo with button echo", "Computers only"): on a computer (the left menu, 900 px or wider), the page's
+     own Back button ("‹ Echo", "‹ Registers", "‹ ETT reports" …) becomes the page title at the top left, with the same action; the button in the
+     page is hidden. Phones are unchanged, and so are the phone's Back and the browser's Back. ---------- */
+  var BK_SEL = '#view .listhead > button, #view .lv-head > button, #view .admback > button';
+  function bkSync() {
+    var ub = $('userbar'), t = ub && ub.querySelector('.ubt'), cand = null;
+    if (S.me && lnavOn() && !deskLocked() && !window.__cecBkOff) {   // __cecBkOff: automated tests written before V6.1 (they click the in-page buttons)
+      var l = document.querySelectorAll(BK_SEL);
+      for (var i = 0; i < l.length && !cand; i++) { var x = l[i]; if (/^‹/.test((x.textContent || '').trim()) && !x.disabled) cand = x; }
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('#view [data-bkmoved]'), function (b) { if (b !== cand) b.removeAttribute('data-bkmoved'); });
+    if (!t) return;
+    if (cand) {
+      cand.setAttribute('data-bkmoved', '1');
+      var lab = (cand.textContent || '').trim().replace(/^‹\s*/, '');
+      if (t.getAttribute('data-bk') !== lab || !t.querySelector('.ubback')) { t.setAttribute('data-bk', lab); t.innerHTML = '<button type="button" class="ubback" data-act="ub-back" title="Back to ' + h(lab) + '">&lsaquo; ' + h(lab) + '</button>'; }
+    } else if (t.hasAttribute('data-bk')) { t.removeAttribute('data-bk'); t.textContent = pageName(); }
+  }
+  window.__cecBk = function () { var t = document.querySelector('#userbar .ubt .ubback'); return t ? t.textContent : ''; };   // tests
+  (function () {
+    var go = function () {
+      var v = $('view'); if (!v || typeof MutationObserver === 'undefined') return;
+      new MutationObserver(function () { if (!S.bkRaf) S.bkRaf = requestAnimationFrame(function () { S.bkRaf = 0; try { bkSync(); } catch (e) { } }); }).observe(v, { childList: true, subtree: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  })();
   function headerHeight() {
     var t = $('top'); if (t) document.documentElement.style.setProperty('--hh', t.offsetHeight + 'px');
     /* V5.3 (item 77, his words 03-12-2026: "as it is big screen every page should fit and never scroll in desktop mode"): on a computer (900 px or
@@ -6694,7 +6962,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     document.body.classList.toggle('dlocked', deskLocked());   // V5.3 (item 81): the lock screen has no menu
     if (S.me && !(S.viewHold && Date.now() - S.viewHold < 120000) && S.keptV !== S.view + '|' + S.me.id) { S.keptV = S.view + '|' + S.me.id; viewKeep(); }   // V4.7.0 (item 45): not while the census is opening   // V4.6 (item 29): Back to Home (or any change of page) is kept, so a refresh opens that page
     if (!S.me) {
-      nav.classList.add('hidden'); nav.innerHTML = ''; $('menuBtn').classList.add('hidden'); ub.classList.add('hidden'); ub.innerHTML = ''; menu(false);
+      nav.classList.add('hidden'); nav.classList.remove('many');   /* V6.1 (item 97): no empty menu left over the page */
+      nav.innerHTML = ''; $('menuBtn').classList.add('hidden'); ub.classList.add('hidden'); ub.innerHTML = ''; menu(false);
       v.innerHTML = S.token && S.startErr ? '<div class="narrow"><section class="card center"><div class="ct">Connecting to the census</div><p class="small">You are still signed in. The census could not be reached just now (' + h(S.startErr) + '); it is tried again by itself every few seconds.</p>' +
         '<div class="sbtns"><button class="btn pri" data-act="start-retry">Try again now</button><button class="btn" data-act="start-other">Sign in with another ID</button></div></section></div>' : hasGoogle() ? authHtml() : APP_BUILD ? setupHtml() : '<section class="card"><div class="ct">Open the census link</div><p>This page works only through the Google web app link of the CEC Daily Census.</p></section>';
       renderBanner();
@@ -6702,7 +6971,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     }
     if (S.offHours) {                                     // 12-11-2026: students see nothing after the morning shift (they stay signed in)
       var oh = S.offHours, od = new Date(Date.parse(oh.opens) + 5 * 3600000).toISOString().slice(0, 10), td = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
-      nav.classList.add('hidden'); nav.innerHTML = ''; $('menuBtn').classList.add('hidden'); menu(false); ub.classList.remove('hidden');
+      nav.classList.add('hidden'); nav.classList.remove('many');   /* V6.1 (item 97): no empty menu left over the page */
+      nav.innerHTML = ''; $('menuBtn').classList.add('hidden'); menu(false); ub.classList.remove('hidden');
       ub.innerHTML = '<span>Signed in as <b>' + h(S.me.name) + '</b> &middot; ' + h(S.me.roleLabel) + '</span>';
       v.innerHTML = '<div class="narrow"><section class="card center"><div class="ct">Closed for students now</div><p>Students can use the census in the morning shift only, <b>' + h(oh.from) + ' to ' + h(oh.to) + '</b>.</p>' +
         '<p class="small muted">It opens again at <b>' + h(oh.from) + '</b>' + (od !== td ? ' tomorrow' : '') + '. You stay signed in: this page opens by itself then.</p>' +
@@ -6710,9 +6980,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       renderBanner(); headerHeight(); return;
     }
     if (deskLocked()) {                                  // V5.3 (item 81): the Registration desk with nobody signed in: the lock screen (it keeps printing)
-      nav.classList.add('hidden'); nav.innerHTML = ''; $('menuBtn').classList.add('hidden'); menu(false); ub.classList.remove('hidden');
-      ub.innerHTML = '<span><b>Registration desk</b> &middot; locked</span>'; v.innerHTML = deskLockHtml(); renderBanner(); headerHeight();
+      nav.classList.add('hidden'); nav.classList.remove('many');   /* V6.1 (item 97): no empty menu left over the page */
+      nav.innerHTML = ''; $('menuBtn').classList.add('hidden'); menu(false); ub.classList.remove('hidden');
+      ub.innerHTML = '<span><b>Registration desk</b> &middot; locked</span>'; v.innerHTML = deskLockHtml(); renderBanner(); headerHeight(); plBarPaint();
       setTimeout(function () { var i0 = $('dlId'); if (i0 && !typing()) i0.focus(); }, 0);
+      if (!S.pl || Date.now() - S.pl.at > 9000) setTimeout(function () { plPoll(true); }, 0);   // V6.1 (items 95, 96)
       return;
     }
     if (S.aideOff && ['home', 'echo', 'appt', 'settings', 'about'].indexOf(S.view) < 0) S.view = 'home';   // V3.8: the Echo aide outside the morning: Echo pages only
@@ -7307,6 +7579,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     me: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', dev: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
     req: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.5c1.8.8 3 2.6 3 4.5"/>', users: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
     titles: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.6"/><path d="M8 16.5c.8-1.6 2.3-2.5 4-2.5s3.2.9 4 2.5"/>', demo: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+    dauto: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
     eslips: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', notif: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     att: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
     chips: '<path d="M4 6h10M4 12h16M4 18h8"/><rect x="15" y="15" width="6" height="6" rx="3"/>', letter: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
@@ -7484,6 +7757,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       ['THE CENSUS', 'tiledef', 'Home tiles for each group', (function () { var d = S.tiledefs || {}, n = ['staff', 'doctor', 'student'].filter(function (g) { return d[g] && d[g].t; }).length; return n ? n + ' of 3 set: each person gets it once' : 'Staff, Doctor, Student: the tile order they open with'; })(), true],   // V4.6.1
       ['THE CENSUS', 'feat', 'Features', (function () { var n = featOffN('staff') + featOffN('doctor') + featOffN('student'); return n ? n + ' switched off (launch in phases)' : 'Staff, Doctor, Student: what each group sees'; })(), true],   // V4.5 (item 24)
       ['THE CENSUS', 'eslips', 'Electronic slips', S.eslips ? 'On' : 'Off'],
+      ['THE CENSUS', 'dauto', 'Registration desk printing', (S.docAuto ? 'Documents print by themselves' : 'Documents wait for Print') + (S.plN ? ' \u00b7 ' + S.plN + ' waiting' : ''), true, S.plN || 0],   // V6.1 (item 95)
       ['THE CENSUS', 'busy', 'Busy screen', busyCfg().on ? 'On, after ' + (busyCfg().ms / 1000) + ' s' : 'Off'],
       ['THE CENSUS', 'notif', 'Notifications and reminders', R.on ? 'On' : 'Off'],
       ['THE CENSUS', 'att', 'Attendance and location', 'Location compulsory: ' + (A.gate ? 'on' : 'off')],
@@ -7524,6 +7798,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (k === 'me') { var di = myHtml.indexOf('<section class="card"><div class="ct">This device: printing'); return di > 0 ? myHtml.slice(0, di) : myHtml; }
     if (k === 'dev') return deviceHtml();
     if (k === 'eslips') return eslipsCardHtml();
+    if (k === 'dauto') return dautoCardHtml();
     if (k === 'busy') return busyCardHtml();
     if (k === 'feat') return '<section class="card">' + featHtml() + '</section>';   // V4.5 (item 24)
     if (k === 'tiledef') return '<section class="card">' + tdHtml() + '</section>';   // V4.6.1
@@ -7623,6 +7898,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function busySave(d, msg) {
     var prev = S.busyCfg; S.busyCfg = Object.assign({}, busyCfg(), d); render();     // shown at once, put back if not saved
     api('apiSetBusy', JSON.stringify(d)).then(function (r) { S.busyCfg = r; toast(msg(r)); if (S.view === 'settings') render(); }, function (e) { S.busyCfg = prev; render(); toast('Not saved: ' + errText(e)); });
+  }
+  /* V6.1 (item 95): the admin's switch "Documents print by themselves" (Off: they wait in the print log at the desk), and the slip settings */
+  function dautoCardHtml() {
+    var on = !!S.docAuto, n = S.plN || 0;
+    return '<section class="card"><div class="ct">Documents sent to the Registration desk</div><p class="muted small" style="margin:0 0 6px">' +
+      (on ? 'On: certificates, letters, registers, lists, echo / ETT reports and documents print at the desk as soon as they arrive (autoprint must be on there).'
+        : 'Off: they wait in the <b>print log</b> at the Registration desk until someone there presses <b>Print</b> (or Delete). Anyone at the desk may do it; it is recorded.') +
+      ' Patient slips always print by themselves. Only you (the admin) change this.</p>' +
+      '<div class="seg"><button type="button" data-act="da-set" data-v="on" class="' + (on ? 'on' : '') + '">Print by themselves</button><button type="button" data-act="da-set" data-v="off" class="' + (on ? '' : 'on') + '">Wait for Print</button></div>' +
+      '<p class="small" style="margin:10px 0 0">' + (n ? '<b>' + n + '</b> document' + (n === 1 ? ' is' : 's are') + ' waiting at the desk now. ' : 'Nothing is waiting at the desk now. ') + '<button type="button" class="lnk" data-act="pl-open">See the print log</button></p></section>' +
+      '<section class="card"><div class="ct">Slip settings (autoprint)</div><p class="muted small" style="margin:0 0 8px">With or without vitals, the timer and the paper: only you change them. They stay, shift after shift, until you change them. The CEC Printer app on the desk may still switch the paper (it is logged).</p>' +
+      '<div class="sbtns"><button type="button" class="btn pri" data-act="ap-set">' + (apOn() ? 'Change the slip settings' : 'Switch autoprint on') + '</button>' + (apOn() ? '<button type="button" class="btn dan" data-act="ap-off">Switch autoprint off</button>' : '') + '</div></section>';
   }
   function eslipsCardHtml() {
     var on = !!S.eslips;
@@ -10021,15 +10308,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function askBlankCerts0() {
     modal('Blank death certificates', '<p class="muted small">A4. One file with all the copies; it opens for printing (or saving).</p>' +
       '<label class="lb" for="bcN">How many certificates</label><input class="in" id="bcN" type="number" inputmode="numeric" min="1" max="50" value="5">',
-      [{ label: 'Cancel', value: null }, { label: 'Preview', value: 'form:pv' }, { label: 'Download PDF', value: 'form:pdf' }, { label: canDesk() ? 'Print at the Registration desk' : 'Print', cls: 'pri', value: 'form:print' }]).then(function (v) {
+      [{ label: 'Cancel', value: null }, { label: 'Preview', value: 'form:pv' }, { label: 'Download PDF', value: 'form:pdf' }, { label: canDeskDoc() ? 'Print at the Registration desk' : 'Print', cls: 'pri', value: 'form:print' }]).then(function (v) {
       if (!v) return;
       var n = Math.round(+v.bcN || 0);
       if (!(n >= 1 && n <= 50)) return toast('Type a number of certificates from 1 to 50.');
       var lbl = n + ' blank death certificate' + (n === 1 ? '' : 's');
       if (v._b === 'pv') return preview(lbl.charAt(0).toUpperCase() + lbl.slice(1), function () { return CEC.deathCertSvg({}, S.settings, logoBytes(), n); }, {
-        print: function () { withDesk(function () { if (canDesk()) return deskJob({ kind: 'blankcert', n: n }, lbl); phoneNoDesk(function () { printPages(CEC.deathCertSvg({}, S.settings, logoBytes(), n), lbl.charAt(0).toUpperCase() + lbl.slice(1)); }); }); },
+        print: function () { withDesk(function () { if (canDeskDoc()) return deskJob({ kind: 'blankcert', n: n }, lbl); phoneNoDesk(function () { printPages(CEC.deathCertSvg({}, S.settings, logoBytes(), n), lbl.charAt(0).toUpperCase() + lbl.slice(1)); }); }); },
         dl: function () { offerFile('Death_Certificates_blank_' + n + '_SGHL_CEC.pdf', CEC.deathCertPdf({}, S.settings, logoBytes(), n), 'application/pdf', false); } });
-      if (v._b === 'print') return canDesk() ? deskJob({ kind: 'blankcert', n: n }, lbl) : phoneNoDesk(function () { printPages(CEC.deathCertSvg({}, S.settings, logoBytes(), n), lbl.charAt(0).toUpperCase() + lbl.slice(1)); });
+      if (v._b === 'print') return canDeskDoc() ? deskJob({ kind: 'blankcert', n: n }, lbl) : phoneNoDesk(function () { printPages(CEC.deathCertSvg({}, S.settings, logoBytes(), n), lbl.charAt(0).toUpperCase() + lbl.slice(1)); });
       offerFile('Death_Certificates_blank_' + n + '_SGHL_CEC.pdf', CEC.deathCertPdf({}, S.settings, logoBytes(), n), 'application/pdf', false);
     });
   }
@@ -10118,6 +10405,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* 14-11-2026: a demonstration ID (or the admin's demonstration view) on a phone prints at the REAL Registration desk when its autoprint is on;
      the Registration desk prints those jobs with DEMONSTRATION on them. */
   function canDesk() { return !canPrintHere() && (isDemo() ? !!(S.realDesk && S.realDesk.on) : apOn()); }
+  /* V6.1 (item 95): a DOCUMENT (not a slip) goes to the Registration desk's print log whenever documents wait there (the admin's switch Off),
+     also while the desk or its autoprint is off: it waits there until someone presses Print */
+  function canDeskDoc() { return !canPrintHere() && ((S.docHold && !isOff() && !!S.token) || canDesk()); }
   /* ---------- 27-11-2026 (V4.1): the busy screen after a slow tap ----------
      A tap on Print, Preview / Download, a certificate or referral save, a photo or Sign in: at once the screen ignores a second tap (a clear
      shield) and, after 0.15 s, the tapped button says "Sending…"; still working after S.busyCfg.ms (0.4 s; the admin: 0.3 / 0.4 / 0.6 / 1 s): the busy
@@ -10295,8 +10585,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function deskSeen(age) { if (age != null) S.apBeat = age >= 0 ? Date.now() - age : 0; }
   function deskSent(r, what, many) {
     deskSeen(r && r.beatAge);
-    busyEnd(r && r.deskOn === false ? '' : 'Sent to the Registration desk');   // V4.1: a tick on the busy screen
     var W = what.charAt(0).toUpperCase() + what.slice(1);
+    if (r && r.held) {                                   // V6.1 (item 95): it waits in the desk's print log
+      busyEnd('Waiting at the Registration desk');
+      toast(W + ' is waiting at the Registration desk: someone there must press Print.');
+      if (S.view === 'slipq' && !typing() && !anyOverlay()) render();
+      return;
+    }
+    busyEnd(r && r.deskOn === false ? '' : 'Sent to the Registration desk');   // V4.1: a tick on the busy screen
     if (r && r.deskOn === false) {                        // autoprint was switched off at the Registration desk meanwhile: kept, printed when it is on again
       S.auto = null;
       toast(W + ' sent, but autoprint is off at the Registration desk. ' + (many ? 'They print' : 'It prints') + ' as soon as autoprint is switched on there.');
@@ -10308,6 +10604,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function deskState(r) {
     if (!r) return;
     if ('autoprint' in r && S.open && r.shiftId === S.open.id) apAdopt(r.autoprint);
+    if ('hold' in r) S.docHold = !!r.hold;              // V6.1 (item 95)
     S.realDesk = r.real || null;
     deskSeen(r.age);
   }
@@ -10407,7 +10704,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var side = sd && sd.side ? sd : null, up = sd && sd.up === 2 && UP_DOCS[fn] ? 2 : 0;   // V5.1 (item 63): up = 2 register pages on each side
     var lb = side ? label + (up ? (side.side === '1' ? ' (side 1: the fronts, 2 pages a side)' : ' (side 2: the backs, 2 pages a side)') : side.side === '1' ? ' (side 1: odd pages)' : ' (side 2: even pages)') : label + (up ? ' (2 pages a side)' : '');
     withDesk(function () {
-      if (canDesk()) return deskJob(fn === 'listPdf' ? { kind: 'pages', fn: 'listPlainPdf', args: [CEC.listPlain(args[0])], label: label } : Object.assign({ kind: 'pages', fn: fn, args: args, label: label }, side ? { side: side.side, dup: side.dup, rev: true } : {}, up ? { up: 2 } : {}), lb);
+      if (canDeskDoc()) return deskJob(fn === 'listPdf' ? { kind: 'pages', fn: 'listPlainPdf', args: [CEC.listPlain(args[0])], label: label } : Object.assign({ kind: 'pages', fn: fn, args: args, label: label }, side ? { side: side.side, dup: side.dup, rev: true } : {}, up ? { up: 2 } : {}), lb);
       phoneNoDesk(function () {
         ptoast('Preparing to print\u2026');
         setTimeout(function () { var a = args.concat([logoBytes()]); printPages(up ? CEC.upOf(fn, a, side ? side.side : null, false, true) : side ? CEC.sidesOf(fn, a, side.side, true, true) : CEC.svgOf(fn, a), lb.charAt(0).toUpperCase() + lb.slice(1)); }, 30);
@@ -10481,6 +10778,16 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function dupRun(fn, args, label, after, n, up) {
     var dup = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), two = up === 2;   // V5.1 (item 63): two = 2 pages a side
+    if (S.docHold && canDeskDoc()) {          // V6.1 (item 95): both sides wait in the desk's print log; the person there prints side 1, puts the pile back, prints side 2
+      printDoc(fn, args, label, { side: '1', dup: dup, up: up });
+      setTimeout(function () { printDoc(fn, args, label, { side: '2', dup: dup, up: up }); }, 900);
+      setTimeout(function () {
+        modal('Both sides wait at the Registration desk', '<p style="margin:0 0 6px"><b>' + h(label) + '</b>: side 1 and side 2 are in the print log of the Registration desk.</p>' +
+          '<p class="small" style="margin:0">There: press <b>Print</b> on side 1, put the pile back <b>exactly as it came out</b> (printed side down), then press <b>Print</b> on side 2.</p>', [{ label: 'OK', cls: 'pri', value: null }]);
+        if (after) setTimeout(after, 1500);
+      }, 1800);
+      return;
+    }
     printDoc(fn, args, label, { side: '1', dup: dup, up: up });
     var ask = function () {
       modal('Side 1 is printing', '<p style="margin:0"><b>' + h(label) + '</b>: ' + (two ? 'the fronts (pages 1-2, 5-6, 9-10 …)' : 'pages 1, 3, 5 …') + ' are printing now.</p>' + ((two ? DUP_STEPS_UP : DUP_STEPS7) + (n ? '<p class="small muted" style="margin:6px 0 0">Side 2: ' + h(two ? upOrder(n) : dupOrder(n)) + '.</p>' : '')) +
@@ -10616,7 +10923,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!c) return;
     var label = 'death certificate' + (c.mr ? ' MR ' + c.mr : '');
     withDesk(function () {
-      if (canDesk()) return deskJob({ kind: 'cert', cert: c }, label);
+      if (canDeskDoc()) return deskJob({ kind: 'cert', cert: c }, label);
       phoneNoDesk(function () { printPages(CEC.deathCertSvg(c, S.settings, logoBytes()), label.charAt(0).toUpperCase() + label.slice(1)); });
     });
   }
@@ -10768,6 +11075,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function apOn() { return !isDemo() && !!(S.auto && S.auto.on && S.open && S.auto.shift === S.open.id); }   // a practice ID uses the real Registration desk (S.realDesk)
   function apHere() { return apOn() && S.auto.dev === myDev() && canPrintHere(); }
   function apModeText(m) { return m === 'now' ? 'without vitals' : 'with vitals'; }
+  function apMay() { return isAdmin() || S.apAdmin === false; }   // V6.1 (item 95): who changes the slip settings
+  var AP_ADMIN = 'Only the admin changes the slip settings (with or without vitals, the timer, the paper). The CEC Printer app on the Registration desk may switch the paper.';   // V6.1 (item 95)
   function apPaperText(p) { return p === 'a4q' ? 'A4 (4 slips a sheet)' : p === 'a4h' ? 'Half-cut A4 (2 slips on each half sheet)' : p === 'a6' ? 'A6 (1 slip on each quarter of A4, short edge first)' : p === 'a4' ? 'A4 (2 slips a sheet)' : 'A5 (1 slip a page)'; }
   /* the slips this device would print now (the running shift only) */
   function apReady(sh) {
@@ -10804,13 +11113,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (isDemo()) return '<section class="card apc off"><div class="apt"><div><b>Practice ID</b><div class="muted small">Its prints go to the <b>real Registration desk</b>, marked DEMONSTRATION. ' +
       (S.realDesk && S.realDesk.on ? 'The real Registration desk is on.' : 'The real Registration desk is not on now.') + '</div></div></div></section>';
     if (!apOn()) return '<section class="card apc off"><div class="apt"><div><b>Autoprint is off</b><div class="muted small">For short-staffed shifts: slips print by themselves on one device (as soon as they are ready, or every 30 seconds to 5 minutes).</div></div>' +
-      '<button class="btn pri" data-act="ap-set">Switch on</button></div></section>';
+      (apMay() ? '<button class="btn pri" data-act="ap-set">Switch on</button>' : '<span class="muted small">Only the admin switches it on.</span>') + '</div></section>';
     var A = S.auto, here = apHere();
     return '<section class="card apc"><div class="apt"><div><b>Autoprint is on</b> <span class="pill open">' + h(apModeText(A.mode)) + '</span> <span class="pill open">' + paperShort(apPaper()) + '</span> <span class="pill open">' + (apInstant() ? 'timer off' : h(AP_EVERY.filter(function (x) { return x[0] * 1000 === apEvery(); }).map(function (x) { return x[1]; })[0] || '5 min')) + '</span>' +
       '<div class="muted small">' + (here ? 'Printing on <b>this device</b>. Keep the census open here; the ready slips print ' + h(apEveryText(A.every)) + '. Emergency / Resus slips print at once.' + (S.wake ? ' The screen is kept awake.' : '')
         : (A.dev ? 'Printing at the <b>Registration desk</b> (' + h(A.devBy || 'Registration desk ID') + '). This device never prints by itself.' : '<b>No Registration desk is open yet:</b> sign in with the Registration desk ID on the Chromebook, and printing starts there.') + (true ? ' Print and Print all here send the slips to that device.' : '') + ' ' + deskStatusHtml()) +
-      ' Paper: ' + h(apPaperText(apPaper())) + '. Changed last by ' + h(A.by || '-') + (A.at ? ' at ' + CEC.hm(A.at) : '') + '. The next shift starts with autoprint off.</div></div>' +
-      '<div class="apb"><button class="btn sm" data-act="ap-set">Change</button><button class="btn sm dan" data-act="ap-off">Switch off</button></div></div>' +
+      ' Paper: ' + h(apPaperText(apPaper())) + '. Changed last by ' + h(A.by || '-') + (A.at ? ' at ' + CEC.hm(A.at) : '') + (S.apAdmin === false ? '. The next shift starts with autoprint off.' : '. It stays on, shift after shift, until the admin switches it off.') + '</div></div>' +
+      (apMay() ? '<div class="apb"><button class="btn sm" data-act="ap-set">Change</button><button class="btn sm dan" data-act="ap-off">Switch off</button></div>' : '<div class="apb muted small">Only the admin changes these settings.</div>') + '</div>' +
       (here ? '<div class="apcd"><span>' + (apInstant() ? 'Prints each slip as soon as it is ready' : 'Next print in <b class="apcdt">' + mmss((S.apNext || Date.now() + apEvery()) - Date.now()) + '</b>') + ' &middot; <span class="apcnt">' + apCountText() + '</span></span>' +
         '<button class="btn pri sm" data-act="ap-now">Print now</button></div>' : '') + '</section>';
   }
@@ -10824,10 +11133,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* The registration page: one line with the setting. */
   function apLineHtml() {
-    if (!apOn()) return '<div class="apline"><span>Autoprint of slips: <b>off</b></span><button type="button" class="lnk" data-act="ap-set">Switch on</button></div>';
+    if (!apOn()) return '<div class="apline"><span>Autoprint of slips: <b>off</b></span>' + (apMay() ? '<button type="button" class="lnk" data-act="ap-set">Switch on</button>' : '') + '</div>';
     return '<div class="apline on"><span>Autoprint: <b>on</b>, ' + h(apModeText(S.auto.mode)) + ', ' + paperShort(apPaper()) + ' &middot; ' + (apHere() ? (apInstant() ? 'this device, each slip at once' : 'this device, next in <b class="apcdt">' +
       mmss((S.apNext || Date.now() + apEvery()) - Date.now()) + '</b>') : 'another device ' + deskStatusHtml()) + '</span><span>' + (apHere() ? '<button type="button" class="lnk" data-act="ap-now">Print now</button> &middot; ' : '') +
-      '<button type="button" class="lnk" data-act="ap-set">Change</button></span></div>';
+      (apMay() ? '<button type="button" class="lnk" data-act="ap-set">Change</button>' : '') + '</span></div>';
   }
   function apPaintLine() { var l = $('apLine'); if (l) l.innerHTML = apLineHtml(); }
   /* Switch on or change: with or without vitals, and the paper in the printer. */
@@ -10836,7 +11145,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var A = apOn() ? S.auto : null, other = A && !apHere();
     S.apd = { mode: A ? A.mode : '', paper: normPaper(A ? A.paper : store_('cec_deskpaper')), every: A && A.every != null ? String(A.every) : '300' };
     var seg = function (k, list) { return '<div class="seg" id="apd-' + k + '">' + list.map(function (x) { return '<button type="button" data-act="apd" data-k="' + k + '" data-v="' + x[0] + '" class="' + (S.apd[k] === x[0] ? 'on' : '') + '">' + x[1] + '<small>' + x[2] + '</small></button>'; }).join('') + '</div>'; };
-    var body = '<p class="small" style="margin:0 0 6px">For this shift, for everyone. The next shift starts with it off.</p>' +
+    var body = '<p class="small" style="margin:0 0 6px">' + (S.apAdmin === false ? 'For this shift, for everyone. The next shift starts with it off.' : 'For everyone. It stays on, shift after shift, until you switch it off (only the admin changes it).') + '</p>' +
       '<label class="lb">Print each slip</label>' + seg('mode', [['vit', 'With vitals', 'prints once the vitals are saved'], ['now', 'Without vitals', 'prints as soon as the patient is registered']]) +
       '<p class="muted small" style="margin:4px 0 0">Short-staffed: without vitals. Enough staff: with vitals.</p>' +
       '<label class="lb">Paper</label>' + seg('paper', [['a4h', 'Half A4 \u00d7 2', 'A4 already cut in half across: 2 small slips on each half sheet'], ['a4', 'A4 \u00d7 2', '2 slips a sheet, cut in the middle'], ['a4q', 'A4 \u00d7 4', '4 small slips a sheet, cut in four'], ['a6', 'A6 \u00d7 1', 'A4 cut into four: one slip on each piece, at once']]) +   // V6.0 (item 88)
@@ -10877,6 +11186,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (!canPrintHere()) return res({ ok: false, text: 'Only the Registration desk ID prints. Sign in here with the Registration desk ID.' });
       if (isOff()) { S.deskPaperWant = p; return res({ ok: false, text: 'No internet: the paper is set when the internet is back.' }); }
       api('apiDeskPaper', JSON.stringify({ paper: p, dev: myDev() })).then(function (a) {
+        if (!a) {                                         // V6.1 (item 95): autoprint is off (the admin switches it on): only the paper is set
+          store_('cec_deskpaper', p); S.deskPaperLocal = p; S.paperNow = p;
+          var t0 = 'Slip paper: ' + paperShort(p) + '. Autoprint of slips is off: only the admin switches it on.';
+          toast('Set by the CEC Printer app: ' + t0); if (!S.form) render(); else apPaintLine();
+          return res({ ok: true, text: t0 });
+        }
         S.auto = a || null; S.apSeen = null; S.paperNow = p; store_('cec_deskpaper', p); if (S.auto && normPaper(S.auto.paper) === p) S.deskPaperLocal = null;
         if (apHere()) { S.apNext = Date.now() + (apInstant() ? AP_POLL : apEvery()); apSaveNext(); }
         var t = (p === 'a4h' ? 'Half-cut A4, 2 slips on each half sheet' : p === 'a6' ? 'A6, 1 slip on each quarter of A4' : 'A4, ' + (p === 'a4q' ? '4' : '2') + ' slips a sheet') + '. Autoprint is on here (' + (a && a.mode === 'now' ? 'without vitals' : 'with vitals') + ', ' + apEveryText(a ? a.every : 300) + ').';
@@ -11224,7 +11539,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function dcCardPrint(o) {
     var lbl = (o.fill ? 'Day Care card ' + o.fill.mr : o.n + ' Day Care card' + (o.n === 1 ? '' : 's')) + (o.side === 'both' ? '' : ', side ' + o.side);
     withDesk(function () {
-      if (canDesk()) return deskJob({ kind: 'pages', fn: 'dcCardPdf', args: [o], label: lbl }, lbl);
+      if (canDeskDoc()) return deskJob({ kind: 'pages', fn: 'dcCardPdf', args: [o], label: lbl }, lbl);
       phoneNoDesk(function () { printPages(CEC.dcCardSvg(o, logoBytes()), lbl.charAt(0).toUpperCase() + lbl.slice(1)); });
     });
   }
@@ -11573,7 +11888,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (how === 'dl') return offerFile(CEC.ettFileName(r), CEC.ettPdf(rr, S.settings, logoBytes()), 'application/pdf', false);
       if (how === 'pv') return preview(label, function () { return CEC.svgOf('ettPdf', [rr, S.settings, logoBytes()]); }, signed ? { print: function () { ettOut('print', r); }, dl: function () { ettOut('dl', r); } } : { note: sgUnsignedNote() });
       withDesk(function () {
-        if (canDesk()) {
+        if (canDeskDoc()) {
           if (E.imgs.some(function (u, k) { return E.pick[k]; }) || (!r.id && (r.pages || []).length)) return toast('Save the report first: the Registration desk takes the machine pages from the saved report.');
           var send = Object.assign({}, r); delete send.imgs; delete send.paste;
           return deskJob({ kind: 'pages', fn: 'ettPdf', args: [send, S.settings], label: label }, label);
@@ -13216,7 +13531,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (sel && !sel.length) return toast('No page chosen.');
     var label = 'your document (' + (sel ? k + ' of ' + x.n + ' pages' : x.n + ' page' + (x.n === 1 ? '' : 's')) + ')';
     withDesk(function () {
-      if (canDesk()) return deskJob({ kind: 'tmpdoc', tid: id, dev: myDev(), pages: sel ? pgText(sel) : '' }, label);
+      if (canDeskDoc()) return deskJob({ kind: 'tmpdoc', tid: id, dev: myDev(), pages: sel ? pgText(sel) : '' }, label);
       var here = function () {
         if (!sel && T.pages[id]) return tmpPrintHere(T.pages[id], 'Your document');
         printLong(function (each) { return tmpPagesPick(id, sel ? pgText(sel) : '', each); }, 'Your document', k);
@@ -14605,7 +14920,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function docPrint(id) {
     var dd = findDoc(id) || {}, label = 'form ' + (dd.title || '');
     withDesk(function () {
-      if (canDesk()) return deskJob({ kind: 'doc', docId: id }, label);
+      if (canDeskDoc()) return deskJob({ kind: 'doc', docId: id }, label);
       phoneNoDesk(function () {
         ptoast('Opening\u2026');
         api('apiGetDoc', id).then(function (r) { printImage('data:' + (r.mime || 'image/jpeg') + ';base64,' + r.data, 'Form ' + (dd.title || '')); }, function (e) { toast(errText(e)); });
@@ -16709,8 +17024,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'q-mrreg': if (isOff()) { toast('The MR register needs internet.'); break; } setView('mrreg'); break;
       case 'mr-reload': mrRegLoad(); break;
       case 'mr-tab': S.mrregTab = v; render(); break;
-      case 'ap-set': apDialog(); break;
-      case 'ap-off': confirmBox('Switch autoprint off?', 'Slips are then printed by hand on the OPD / ER slip page (Print, Print selected or Print all), for everyone.', 'Switch off', true).then(function (ok) { if (ok) apSend({ on: false }); }); break;
+      case 'ap-set': if (!apMay()) { toast(AP_ADMIN); break; } apDialog(); break;   // V6.1 (item 95): the admin only
+      case 'ap-off': if (!apMay()) { toast(AP_ADMIN); break; } confirmBox('Switch autoprint off?', 'Slips are then printed by hand on the OPD / ER slip page (Print, Print selected or Print all), for everyone.', 'Switch off', true).then(function (ok) { if (ok) apSend({ on: false }); }); break;
       case 'ap-now': if (apHere()) { toast('Printing the ready slips\u2026'); apRun(true); } break;
       case 'apd': if (S.apd) { S.apd[el.getAttribute('data-k')] = v; setOn('apd-' + el.getAttribute('data-k'), v); } break;
       case 'd-counter': store_('cec_counter', !!el.checked); toast(el.checked ? 'This PC stays signed in. Sign out yourself at the end of your shift.' : 'This PC signs out after 4 hours without activity again.'); break;
@@ -16813,6 +17128,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'q-send': { var qq = store_('cec_q') || []; qq.forEach(function (x) { x.err = ''; }); store_('cec_q', qq); if (S.token) { S.offline = false; flushQueue(); vqFlush(); } else toast('Sign in to send them.'); break; }
       case 'do-register': doRegister(); break;
       case 'desk-in': deskIn(); break;          // V5.3 (item 81)
+      case 'pl-open': plOpen(); break;          // V6.1 (item 95): the print log
+      case 'ub-back': { var bkb = document.querySelector('#view [data-bkmoved]'); if (bkb) bkb.click(); else render(); break; }   // V6.1 (item 94): the title is the page's Back
+      case 'pl-print': plAct(id, 'print'); break;
+      case 'pl-del': if (v === 'ask') { S.plDel = id; if ($('plList')) $('plList').innerHTML = plListHtml(); } else if (v === 'yes') plAct(id, 'del'); else { S.plDel = null; if ($('plList')) $('plList').innerHTML = plListHtml(); } break;
+      case 'da-set': if ((v === 'on') !== !!(S.docAuto)) confirmBox(v === 'on' ? 'Documents print by themselves?' : 'Documents wait for Print?', v === 'on' ? 'Certificates, letters, registers, reports and documents sent to the Registration desk print there at once (as before V6.1).' : 'Every document sent to the Registration desk waits in its print log until someone there presses Print. Patient slips still print by themselves.', v === 'on' ? 'Print by themselves' : 'Wait for Print').then(function (ok) {
+          if (!ok) return;
+          api('apiDocAuto', v === 'on').then(function (r) { S.docAuto = !!r.on; S.docHold = !r.on; toast(S.docAuto ? 'Documents now print by themselves at the Registration desk.' : 'Documents now wait in the print log at the Registration desk.'); render(); }, function (e) { toast(errText(e)); });
+        }); break;
       case 'desk-off': deskOff(); break;
       case 'desk-lock': deskLock('The desk is locked. It keeps printing.'); break;
       case 'sign-out': {
@@ -18025,7 +18348,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var b = $('banner');
     if (!b) return;
     var q = queueAll(), mine = queueMine(), errs = mine.filter(function (x) { return x.err; }), html = demoBarHtml(), vq = vqMine();
-    if (S.me && apHere() && S.view !== 'slipq') html += '<div class="apbar">Autoprint on this device: ' + (apInstant() ? 'each slip as soon as it is ready' : 'next print in <b id="apBar">' + (S.apNext ? mmss(S.apNext - Date.now()) : mmss(apEvery())) + '</b>') + ' <button class="lnk" data-act="ap-now">Print now</button></div>';
+    if (S.me && apHere() && S.view !== 'slipq' && !deskLocked()) html += '<div class="apbar">Autoprint on this device: ' + (apInstant() ? 'each slip as soon as it is ready' : 'next print in <b id="apBar">' + (S.apNext ? mmss(S.apNext - Date.now()) : mmss(apEvery())) + '</b>') + ' <button class="lnk" data-act="ap-now">Print now</button></div>';
     if (isOff()) html += '<div class="off"><b>No internet.</b> You can keep adding new patients; they are kept on this phone and sent automatically when the internet is back.</div>';   // V5.1 (item 59): no Wi-Fi link here
     /* V5.1 (item 61): no "census is slow" line (S.slow still drives the quiet re-check) */
     if (q.length) {
