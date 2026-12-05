@@ -1569,7 +1569,7 @@ pre.offshow { white-space: pre-wrap; font-family: inherit; font-size: 14px; line
 .offbtns3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 .offbtns .btn:disabled { opacity: .55; }
 /* V5.2 (item 73): the HOD's electronic signature: stages, notes, the changed words she reviews */
-.tag.prov{background:#fdecc8;color:#8a5300}.tag.sgw{background:#e7eefc;color:#1d4ea8}.tag.sgs{background:#dcf3e3;color:#17663a}
+.tag.prov{background:#fdecc8;color:#8a5300}.tag.sgw{background:#e7eefc;color:#1d4ea8}.tag.sgs{background:#dcf3e3;color:#17663a}.tag.sgs.sgr{background:#dce9fb;color:#1d4ea8}   /* V7.1: Signed by Admin RMO (blue) */
 .sgnote{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#fff4f2;border-left:3px solid #c0392b;font-size:13px;color:#7a1f14}
 .sgnote.ok{background:#edf8f1;border-left-color:#1e8449;color:#17663a}
 .sgnote .btn{margin:4px 6px 0 0}
@@ -1949,6 +1949,82 @@ var PDFGen = (function () {
     this.op(s);
     this.sv({ t: 'r', x: x, y: y, w: w, h: h, fill: fill, stroke: stroke, lw: lw || 0.5 });
   };
+  /* V7.1 (item 131, his words 05-12-2026 15:04: "a barcode ... which electronically can be scanned ... to identify the culprit ... I think QR code
+     will be the best way"): a QR code (ISO/IEC 18004, byte mode, error correction Q, versions 1 to 6) of the reader's code only (e.g. CEC-5626),
+     never a name. Black squares on white: drawn as filled rectangles (one per run of dark modules), so it prints sharp and survives a photocopy. */
+  var QR_ECC = { L: [7, 10, 15, 20, 26, 18], M: [10, 16, 26, 18, 24, 16], Q: [13, 22, 18, 26, 18, 24], H: [17, 28, 22, 16, 22, 28] },
+    QR_BLK = { L: [1, 1, 1, 1, 1, 2], M: [1, 1, 1, 2, 2, 4], Q: [1, 1, 2, 2, 4, 4], H: [1, 1, 2, 4, 4, 4] }, QR_FMT = { L: 1, M: 0, Q: 3, H: 2 };
+  function qrMul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; }
+  function qrRsDiv(n) { var r = []; for (var i = 0; i < n - 1; i++) r.push(0); r.push(1); var root = 1; for (i = 0; i < n; i++) { for (var j = 0; j < r.length; j++) { r[j] = qrMul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = qrMul(root, 2); } return r; }
+  function qrRsRem(data, div) { var r = div.map(function () { return 0; }); data.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= qrMul(c, f); }); }); return r; }
+  function qrRaw(v) { var n = (16 * v + 128) * v + 64; if (v >= 2) { var na = Math.floor(v / 7) + 2; n -= (25 * na - 10) * na - 55; } return n; }
+  function qrMatrix(text, ecl) {
+    ecl = ecl || 'Q';
+    var bytes = []; String(text).split('').forEach(function (ch) { var c = ch.charCodeAt(0); bytes.push(c < 256 ? c : 63); });
+    var v = 0, cap; for (var t = 1; t <= 6; t++) { cap = Math.floor(qrRaw(t) / 8) - QR_ECC[ecl][t - 1] * QR_BLK[ecl][t - 1]; if (4 + 8 + bytes.length * 8 <= cap * 8) { v = t; break; } }
+    if (!v) return null;
+    var bits = [], put = function (val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, 8); bytes.forEach(function (b) { put(b, 8); });
+    put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    var dc = []; for (var i = 0; i < bits.length; i += 8) { var b = 0; for (var j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; dc.push(b); }
+    for (var pad = 0xEC; dc.length < cap; pad ^= 0xEC ^ 0x11) dc.push(pad);
+    var nb = QR_BLK[ecl][v - 1], el = QR_ECC[ecl][v - 1], raw = Math.floor(qrRaw(v) / 8), nShort = nb - raw % nb, sl = Math.floor(raw / nb), div = qrRsDiv(el), blocks = [], k = 0;
+    for (i = 0; i < nb; i++) { var dat = dc.slice(k, k + sl - el + (i < nShort ? 0 : 1)); k += dat.length; var ec = qrRsRem(dat, div); if (i < nShort) dat.push(-1); blocks.push(dat.concat(ec)); }
+    var all = []; for (i = 0; i < blocks[0].length; i++) blocks.forEach(function (bl, j) { if (bl[i] !== -1) all.push(bl[i]); });
+    var n = 17 + 4 * v, M = [], F = [];
+    for (i = 0; i < n; i++) { M.push([]); F.push([]); for (j = 0; j < n; j++) { M[i].push(false); F[i].push(false); } }
+    var fn = function (x, y, d) { M[y][x] = !!d; F[y][x] = true; };
+    for (i = 0; i < n; i++) { fn(6, i, i % 2 === 0); fn(i, 6, i % 2 === 0); }
+    [[3, 3], [n - 4, 3], [3, n - 4]].forEach(function (c) { for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var x = c[0] + dx, y = c[1] + dy, dd = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < n && y >= 0 && y < n) fn(x, y, dd !== 2 && dd !== 4); } });
+    if (v >= 2) { var ap = n - 7; for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) fn(ap + dx, ap + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    var fmt = function (mask) {
+      var d = (QR_FMT[ecl] << 3) | mask, r = d; for (var q = 0; q < 10; q++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var fb = ((d << 10) | r) ^ 0x5412, g = function (q) { return (fb >>> q) & 1; };
+      for (q = 0; q <= 5; q++) fn(8, q, g(q));
+      fn(8, 7, g(6)); fn(8, 8, g(7)); fn(7, 8, g(8));
+      for (q = 9; q < 15; q++) fn(14 - q, 8, g(q));
+      for (q = 0; q < 8; q++) fn(n - 1 - q, 8, g(q));
+      for (q = 8; q < 15; q++) fn(8, n - 15 + q, g(q));
+      fn(8, n - 8, 1);
+    };
+    fmt(0);
+    var bi = 0;
+    for (var right = n - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < n; vert++) for (j = 0; j < 2; j++) {
+        var x = right - j, up = ((right + 1) & 2) === 0, y = up ? n - 1 - vert : vert;
+        if (!F[y][x] && bi < all.length * 8) { M[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) === 1; bi++; }
+      }
+    }
+    var MK = [function (x, y) { return (x + y) % 2 === 0; }, function (x, y) { return y % 2 === 0; }, function (x) { return x % 3 === 0; }, function (x, y) { return (x + y) % 3 === 0; },
+      function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; }, function (x, y) { return x * y % 2 + x * y % 3 === 0; },
+      function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; }, function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; }];
+    var flip = function (m) { for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (!F[y][x] && MK[m](x, y)) M[y][x] = !M[y][x]; };
+    var score = function () {                               // the standard penalty (runs, 2x2 blocks, finder-like patterns, balance)
+      var p = 0, dark = 0, line = function (get) {
+        for (var a = 0; a < n; a++) {
+          var run = 1, s = '';
+          for (var b = 0; b < n; b++) { var c = get(a, b); s += c ? '1' : '0'; if (b) { if (c === get(a, b - 1)) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+          var w = '0000' + s + '0000', at = -1; while ((at = w.indexOf('1011101', at + 1)) >= 0) { if (w.substr(at - 4, 4) === '0000' || w.substr(at + 7, 4) === '0000') p += 40; }
+        }
+      };
+      line(function (a, b) { return M[a][b]; }); line(function (a, b) { return M[b][a]; });
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) { if (M[y][x]) dark++; if (x < n - 1 && y < n - 1 && M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) p += 3; }
+      return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+    };
+    var best = 0, bp = Infinity;
+    for (var m = 0; m < 8; m++) { flip(m); fmt(m); var sc = score(); if (sc < bp) { bp = sc; best = m; } flip(m); }
+    flip(best); fmt(best);
+    return M;
+  }
+  /* x, y: the top-left of the code; size: its width (the quiet zone, 4 modules of white round it, is left to the page) */
+  Doc.prototype.qr = function (x, y, size, text) {
+    var M = qrMatrix(text); if (!M) return;
+    var n = M.length, u = size / n, H = this.H, runs = [];
+    M.forEach(function (row, j) { for (var i = 0; i < n; i++) { if (!row[i]) continue; var s = i; while (i + 1 < n && row[i + 1]) i++; runs.push([s, j, i - s + 1]); } });
+    this.op('q 0 g ' + runs.map(function (r) { return n2(x + r[0] * u) + ' ' + n2(H - y - (r[1] + 1) * u) + ' ' + n2(r[2] * u) + ' ' + n2(u) + ' re'; }).join(' ') + ' f Q');
+    this.sv({ t: 'qr', x: x, y: y, u: u, runs: runs });
+  };
   /* Practice data of a demonstration ID (PDFGen.demo). Strong enough to stay plain on a black-and-white laser printer and on a photocopy:
      a large dark diagonal DEMONSTRATION, the same words repeated small over the whole box (it cannot be cut off), and solid bands
      "DEMONSTRATION ONLY - NOT A VALID DOCUMENT". Box: top-left x, y, width, height; bands: band positions from the top of the box. */
@@ -2102,6 +2178,7 @@ var PDFGen = (function () {
         } else if (o.t === 'l') out += '<line x1="' + n2(o.x1) + '" y1="' + n2(o.y1) + '" x2="' + n2(o.x2) + '" y2="' + n2(o.y2) + '" stroke="' + gc(o.g) + '" stroke-width="' + n2(o.lw) + '"' + (o.d ? ' stroke-dasharray="' + o.d.map(n2).join(' ') + '"' : '') + '/>';
         else if (o.t === 'r') out += '<rect x="' + n2(o.x) + '" y="' + n2(o.y) + '" width="' + n2(o.w) + '" height="' + n2(o.h) + '" fill="' + (o.fill != null ? gc(o.fill) : 'none') + '"' +
           (o.stroke != null ? ' stroke="' + gc(o.stroke) + '" stroke-width="' + n2(o.lw) + '"' : '') + '/>';
+        else if (o.t === 'qr') out += '<path fill="#000" shape-rendering="crispEdges" d="' + o.runs.map(function (r) { return 'M' + n2(o.x + r[0] * o.u) + ' ' + n2(o.y + r[1] * o.u) + 'h' + n2(r[2] * o.u) + 'v' + n2(o.u) + 'h-' + n2(r[2] * o.u) + 'z'; }).join('') + '"/>';   // V7.1 (item 131)
         else if (o.t === 'c') out += '<circle cx="' + n2(o.x) + '" cy="' + n2(o.y) + '" r="' + n2(o.r) + '" fill="none" stroke="' + gc(o.g) + '" stroke-width="' + n2(o.lw) + '"/>';
         else if (o.t === 'rr') out += '<rect x="' + n2(o.x) + '" y="' + n2(o.y) + '" width="' + n2(o.w) + '" height="' + n2(o.h) + '" rx="' + n2(o.r) + '" fill="none" stroke="#000" stroke-width="' + n2(o.lw) + '"/>';
         else if (o.t === 'i' && img) out += '<image href="' + img + '" x="' + n2(o.x) + '" y="' + n2(o.y) + '" width="' + n2(o.w) + '" height="' + n2(o.h) + '" preserveAspectRatio="none"/>';
@@ -2117,7 +2194,7 @@ var PDFGen = (function () {
     });
   };
 
-  return { Doc: Doc, width: width, wrap: wrap, fit: fit, clean: clean, demo: false, MARK1: MARK1, MARK2: MARK2, MARK3: MARK3, BAND: BAND, markPlan: markPlan };
+  return { Doc: Doc, qrMatrix: qrMatrix, width: width, wrap: wrap, fit: fit, clean: clean, demo: false, MARK1: MARK1, MARK2: MARK2, MARK3: MARK3, BAND: BAND, markPlan: markPlan };
 })();
 if (typeof module !== 'undefined') module.exports = PDFGen;
 
@@ -2980,7 +3057,8 @@ var CEC = (function () {
     function ensure(hh) { if (y + hh > BOTTOM) { d.addPage(); y = TOP; } }
     var lh = 70, lw = logo ? lh * logo.w / logo.h : 0;
     if (logo) d.image(L, 30, lw, lh);
-    var cx = (L + lw + 8 + R) / 2, avail = R - (L + lw + 8);
+    var qw = QR_ON && RC_V63 && RC ? 50 : 0, qR = R - (qw ? qw + 8 : 0);   // V7.1 (item 131): the QR mirrors the logo; the heading sits between them
+    var cx = (L + lw + 8 + qR) / 2, avail = qR - (L + lw + 8);
     var size2 = 14; while (P.width('SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI', 'B', size2) > avail && size2 > 10) size2 -= 0.5;
     d.text(cx, 50, 'GOVERNMENT OF SINDH', 'B', 11.5, 'center');
     d.text(cx, 70, 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI', 'B', size2, 'center');
@@ -3126,7 +3204,7 @@ var CEC = (function () {
       d.line(L, d.H - 44, R, d.H - 44, 0.4, 0.5);
       d.text(L, d.H - 32, m.footer, 'R', 8.5, 'left', 0.35);
       d.text(R, d.H - 32, 'Page ' + (i + 1) + ' of ' + nP, 'R', 8.5, 'right', 0.35);
-      if (RC_V63 && RC) { codeV(d, RC, 44, 175); if (i === 0) codeH(d, RC, logo ? L + lw / 2 : L, 106, 5.5, logo ? 'center' : 'left'); }   // V6.3 (item 113): beside the text, and under the logo
+      if (RC_V63 && RC) { codeV(d, RC, 44, 175); if (i === 0) codeH(d, RC, logo ? L + lw / 2 : L, 106, 5.5, logo ? 'center' : 'left'); if (i === 0 && qw) codeQr(d, RC, R - qw, 65 - qw / 2, qw); }   // V6.3 (item 113): beside the text, and under the logo
     }
     return d.output();
   }
@@ -4551,7 +4629,7 @@ var CEC = (function () {
       frame();
       if (logo) { var lh0 = Math.min(56, 54 * logo.h / logo.w) * K, lw0 = lh0 * logo.w / logo.h; d.image(73 - lw0 / 2, HT, lw0, lh0); }   // the logo in proportion (17-11-2026), above the double line
       /* 19-11-2026: CARDIAC EMERGENCY CENTRE large and bold; the hospital and the phone / email lines smaller, in dark grey */
-      var cx = 324, h1 = 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI', t1 = 10.5 * K, cec = 'CARDIAC EMERGENCY CENTRE (CEC)', t2 = 19.5 * K;
+      var cx = QR_ON && RC_V63 && codeOf(r) ? 301.8 : 324, h1 = 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI', t1 = 10.5 * K, cec = 'CARDIAC EMERGENCY CENTRE (CEC)', t2 = 19.5 * K;   // V7.1 (item 131): with the QR on the right, the heading sits midway between the logo and the QR
       while (P.width(h1, 'B', t1) > 400 * K) t1 -= 0.25;
       while (P.width(cec, 'B', t2) > 415 * K) t2 -= 0.25;
       d.text(cx, hy(52), h1, 'B', t1, 'center', 0.22, 0.4);
@@ -4665,7 +4743,7 @@ var CEC = (function () {
     for (var pi = 0; pi < np; pi++) {
       d.usePage(pi);
       readerFoot(d, r, pi, np, 265, d.H - 28.5, 7, d.H - 31, 9);   // V6.2 (items 107, 108): the reader's line (with the page number); before: 'Page x of n' at H - 31
-      if (RC_V63) { var ecd = codeOf(r); codeV(d, ecd, 38, 168.5 + DY); codeH(d, ecd, 73, hy(103.5) + 8.5); }   // V6.3 (item 113)
+      if (RC_V63) { var ecd = codeOf(r); codeV(d, ecd, 38, 168.5 + DY); codeH(d, ecd, 73, hy(103.5) + 8.5); codeQr(d, ecd, 551 - 42, Math.round(HT + 28 * K - 21), 42); }   // V6.3 (item 113); V7.1 (item 131): the QR, top right
       if (DEMO.on) d.mark(0, 0, d.W, d.H, [786]);
     }
     d.usePage(np - 1);
@@ -4685,6 +4763,12 @@ var CEC = (function () {
      who made or sent it (set by the page with setRc; at the Print desk, the sender's code carried by the job). Desk IDs have no code. */
   var RC = '', RC_V63 = false;
   function setRc(code, v63) { RC = code ? String(code) : ''; RC_V63 = !!v63; }
+  /* V7.1 (item 131, his words 05-12-2026 15:06: "why not make the QR code on the right side of the top border?"): the same reader's code as a QR code
+     at the top right of the heading, mirroring the Sindh Government logo on the left (about 1.5 to 1.8 cm; on registers printed 2 a side about
+     1 cm). Only the code (CEC-1234), never a name: only the admin's "Whose code is this?" turns it into a person. The small text codes stay. */
+  var QR_ON = false;
+  function setQr(on) { QR_ON = !!on; }
+  function codeQr(d, code, x, y, size) { if (QR_ON && RC_V63 && code) d.qr(x, y, size, code); }
   function codeOf(r) { var p = r && r.prn; return (p && p.code) || (r && r.vc) || ''; }
   function codeV(d, code, x, cy) { if (code) d.textV(x, cy, code, 'B', 6.5, 0.3); }
   function codeH(d, code, x, y, size, align) { if (code) d.text(x, y, code, 'B', size || 6, align || 'center', 0.3); }
@@ -4764,7 +4848,7 @@ var CEC = (function () {
     d.text(cx, 34, 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI  -  CARDIAC EMERGENCY CENTRE', 'HB', 8.5, 'center', 0.3);
     d.text(cx, 60, F.t, 'HB', REG_UP ? Math.min(17, (240 - 1.2 * (F.t.length - 1)) / P.width(F.t, 'HB', 1)) : 17, 'center', 0, 1.2);   // V5.1: 2 a side: a long title stays clear of the sheet's punch holes
     d.line(L, 70, R, 70, 1.2);
-    if (RC_V63 && RC && on) { codeV(d, RC, L + 6, 52); codeH(d, RC, L, 80, 6, 'left'); }   // V6.3 (item 113): the code of who made or sent it (filled registers only)
+    if (RC_V63 && RC && on) { codeV(d, RC, L + 6, 52); codeH(d, RC, L, 80, 6, 'left'); codeQr(d, RC, R - 36, 28, 36); }   // V7.1 (item 131): the QR, top right (28 pt down: printed 2 a side it stays 7 mm from the edge)   // V6.3 (item 113): the code of who made or sent it (filled registers only)
     /* one line: Date, Shift, Filled by (Echo: Echo done by) */
     var y = 90, z = 9.5;
     d.text(L, y, 'Date:', 'HB', z); d.line(L + 27, y + 2, L + 148, y + 2, 0.6);
@@ -5255,7 +5339,7 @@ var CEC = (function () {
     function heading() {                                   // the echo report's heading, exactly
       frame();
       if (logo) { var lh0 = Math.min(56, 54 * logo.h / logo.w) * K, lw0 = lh0 * logo.w / logo.h; d.image(73 - lw0 / 2, HT, lw0, lh0); }
-      var cx = 324, h1 = 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI', t1 = 10.5 * K, cec = 'CARDIAC EMERGENCY CENTRE (CEC)', t2 = 19.5 * K;
+      var cx = QR_ON && RC_V63 && codeOf(r) ? 301.8 : 324, h1 = 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI', t1 = 10.5 * K, cec = 'CARDIAC EMERGENCY CENTRE (CEC)', t2 = 19.5 * K;   // V7.1 (item 131): with the QR on the right, the heading sits midway between the logo and the QR
       while (P.width(h1, 'B', t1) > 400 * K) t1 -= 0.25;
       while (P.width(cec, 'B', t2) > 415 * K) t2 -= 0.25;
       d.text(cx, hy(52), h1, 'B', t1, 'center', 0.22, 0.4);
@@ -5342,7 +5426,7 @@ var CEC = (function () {
     var np = d.pages.length, etc = codeOf(r);
     for (var pi = 0; pi < np; pi++) {
       d.usePage(pi); readerFoot(d, r, pi, np, d.W / 2, d.H - 28.5, 7, d.H - 28, 8.5);
-      if (RC_V63 && etc) { if (pi < nRep) { codeV(d, etc, 38, 168.5 + DY); codeH(d, etc, 73, hy(103.5) + 8.5); } else codeV(d, etc, 27, d.H / 2); }   // V6.3 (item 113): the machine pages: beside the picture
+      if (RC_V63 && etc) { if (pi < nRep) { codeV(d, etc, 38, 168.5 + DY); codeH(d, etc, 73, hy(103.5) + 8.5); codeQr(d, etc, 551 - 42, Math.round(HT + 28 * K - 21), 42); } else codeV(d, etc, 27, d.H / 2); }   // V6.3 (item 113): the machine pages: beside the picture
       if (DEMO.on) d.mark(0, 0, d.W, d.H, [786]);
     }   // V6.2: the page number and the reader's line (before: the page number at H - 28)
     d.usePage(np - 1);
@@ -5715,6 +5799,7 @@ var CEC = (function () {
 
   return {
     setRc: setRc,                                          // V6.3 (item 113)
+    setQr: setQr,                                          // V7.1 (item 131)
     CATS: CATS, OUTS: OUTS, outExtra: outExtra, PROCS: PROCS, SHIFTS: SHIFTS, DEFAULTS: DEFAULTS, label: label, short: short, shiftName: shiftName, ymd: ymd, addDays: addDays,
     dmy: dmy, hm: hm, hm12: hm12, dxOf: dxOf, mainDx: mainDx, shiftTimes: shiftTimes, censusDateFor: censusDateFor, suggestShift: suggestShift, sexCount: sexCount, sexWord: sexWord, monthName: monthName,
     shiftModel: shiftModel, dropDx: dropDx, dayModel: dayModel, monthModel: monthModel, last24Model: last24Model, deathRegSpec: deathRegSpec, diedOf: diedOf, DIED_L: DIED_L, letterHtml: letterHtml, letterPdf: letterPdf, summaryText: summaryText, offData: offData, offText: offText, offData2: offData2, offText2: offText2, offCheck: offCheck, offNum: offNum, offMisc: offMisc, offTabs: offTabs, setServedFrom: setServedFrom, esc: h,
@@ -5828,7 +5913,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V6.3.1 (05-12-2026 02:54)';
+  var APP_VER = 'CEC V7.1 (05-12-2026 15:36)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -5872,6 +5957,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function regPerson() { return deskPerson() && regDev(); }
   function canReg() { return !S.me ? false : S.v62old || S.regHere !== false; }   // V6.2 (item 109): may register new patients here
   var REG_VIEWS = { home: 1, vit: 1, ecgq: 1, rbsq: 1, pts: 1, detail: 1, shift: 1, about: 1, mine: 1 };   // the Registration desk: these pages only
+  /* V7.0 (item 119, his report 05-12-2026 04:29: "When i am pressing decease detaik it is redirecting to home"): the Deceased patients page
+     (the red Deceased button of the registration form, the Home card) is part of registration, so it opens at the desk too. */
+  var REG_VIEWS70 = { bdq: 1 };
+  function regView(v) { return !!REG_VIEWS[v] || !S.v70old && !!REG_VIEWS70[v]; }
+  function regOnlyHere() { return !S.v70old && regPerson(); }   // V7.0: buttons to pages the desk does not open (the shift letter, the List builder) are not shown there
   function deskKeep(st) {
     if (window.__cecDeskOld && !window.__cecDeskReal) return;   // tests written before V5.3: the old Print desk (no lock screen)
     if (S.me && (S.me.print || S.me.rdesk) && S.token && !(S.me.demo || isDemo())) { var d = deskInfo(); if (!d || d.token !== S.token) store_('cec_desk', { token: S.token, me: S.me, at: Date.now() }); return; }
@@ -6497,7 +6587,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function canRosters() { return !!(S.me && (S.me.canEdit || S.me.admin)); }
   /* Appointments: anyone with entry rights, students included. */
   function canAppt() { return canEnter() || isAide(); }   // V3.8: + the Echo aide (echo appointments)
-  function isAide() { return !!(S.me && S.me.echoAide); }   // V3.8: the Echo aide (one student); S.aideOff: outside the morning shift
+  function isAide() { return !!(S.me && S.me.echoAide); }
+  function aideEd() { return isAide() && !S.v701old; }   // V7.0.1 (item 126): the Echo aide makes, edits and sends echo reports (V7.1, item 128: sends no more)
+  function v71r() { return !S.v71old; }   // V7.1 rules (tests written before V7.1 see V7.0.1 exactly)   // V3.8: the Echo aide (one student); S.aideOff: outside the morning shift
   /* Demonstration ID (or the admin's demonstration view): practice data, kept apart from the real census; every print carries DEMONSTRATION. */
   function isDemo() { return !!(S.me && (S.me.demo || S.me.demoView)); }
   function applyDemo() { var on = isDemo(); CEC.setDemo(on); document.body.classList.toggle('demo', on); }
@@ -6624,7 +6716,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -6657,13 +6749,23 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* V5.1.1 (item 65): the version comes from the build itself, so every update is announced (it was set by hand and stayed at 4.6) */
   var NEWS_VER = (/V(\d+(?:\.\d+)+)/.exec(APP_VER) || [])[1] || '5.1.1';
   function newsList() {                                   // V5.1.1: what is new since V5.1 (only what this person can use); V5.2: V5.2 first
+    var n71 = v71r() ? newsListV71() : [];
+    if (aideEd()) return n71.concat(v71r() ? [['Echo reports', 'You make and edit echo reports (saved provisional) and mark No show. Erum, the admin or the Admin RMO sends them to the HOD; you print the signed reports.']] : [['CEC V7.0.1: echo reports', 'You now make and edit echo reports (saved provisional), send them to the HOD and mark No show. Only the HOD signs; you print the signed reports as before.']]).concat(newsListV52().concat(newsListV51()));   // V7.0.1 (item 126)
+    if (n71.length) return n71.concat(newsListV52().concat(newsListV51()));
     return newsListV52().concat(newsListV51());
+  }
+  function newsListV71() {                                // 05-12-2026 (CEC V7.1, items 128-131)
+    var a = [];
+    if (isSigner()) a.push(['Edit in Sign reports', 'Each report in Sign reports has Edit: the whole report opens with everything filled in. Save, then sign it.']);
+    if (S.me && S.me.signer && S.me.signRole === 'rmo') a.push(['You sign too', 'As the Admin RMO you sign echo and ETT reports electronically, as the HOD does. Once either of you signs, the report leaves both lists.']);
+    if (canEchoMake() || ettEdOk() || isAide() || (S.me && !S.v62old && (S.me.seeRepE || S.me.seeRepT))) a.push(['Who signed', 'Signed reports show "Signed by HOD" (green) or "Signed by Admin RMO" (blue) in the lists. Nothing changes on the printed report.']);
+    return a;
   }
   function newsListV52() {                                // 03-12-2026 (CEC V5.2.0, items 67-74)
     var a = [];
     if (isSigner()) a.push(['Your electronic signature', 'Echo and ETT reports sent Final wait on "Waiting for my signature" (Home, menu; your phone is told). Open each report, read it, then Sign electronically or Send back with a note. Only signed reports print. Edits of a signed report come to you to allow; the changed words blink red when it comes back.']);
     else if (canEchoMake() || ettEdOk()) a.push(['The HOD’s signature', 'Final now sends the report to the HOD for her electronic signature; it prints once she signs it. A signed report is changed only after you ask (with the reason) and the HOD allows it.']);
-    if (S.me && S.me.echoAide) a.push(['Echo reports', 'You see the patients registered for echo, give appointments and print the signed (final) echo reports.']);
+    if (S.me && S.me.echoAide) a.push(['Echo reports', aideEd() ? 'You make and edit echo reports (saved provisional)' + (S.me && S.me.sendEcho ? ', send them to the HOD' : '; Erum, the admin or the Admin RMO sends them to the HOD') + '. You mark No show and print the signed reports.' : 'You see the patients registered for echo, give appointments and print the signed (final) echo reports.']);
     if (canEchoMake()) a.push(['Make echo report', 'A registered patient stays until the report is made or you mark No show (once the day of registration has passed). No show patients: Restore when the report was kept by hand. The same name with another MR No.: Possible duplicate, you decide.']);
     if (canEnter()) a.push(['Registration', 'CNIC No. and Mobile No. under Age and Gender (optional); the mobile is needed for an Echo or ETT patient. Search finds a patient by either.']);
     if (canCert()) a.push(['Death certificates', 'Filled by hand only' + (canCertUp() ? '; you upload the photo' : '; the admin, the Head Nurse or the Admin RMO uploads the photo') + '.']);
@@ -6745,7 +6847,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function newsListV38() {                                // 25-11-2026 (CEC V3.8)
     var a = [];
-    if (S.aideOff || (isAide() && !canEnter())) return [['Echo aide', 'You can give echo appointments, see the patients registered for echo and print echo reports at any hour. Everything else opens in the morning shift.']];
+    if (S.aideOff || (isAide() && !canEnter())) return [['Echo aide', aideEd() ? 'You can give echo appointments, make and edit echo reports (saved provisional)' + (S.me && S.me.sendEcho ? ', send them to the HOD' : '') + ', mark No show and print the signed reports at any hour. Everything else opens in the morning shift.' : 'You can give echo appointments, see the patients registered for echo and print echo reports at any hour. Everything else opens in the morning shift.']];
     if (canEchoMake()) a.push(['Echo report', 'Make echo report lists the patients registered for echo: a report is made only for a registered patient with an MR No. Every change is kept on this phone and saved as provisional by itself about every minute. \u2191 moves a line up; tap a line to change its words; saved lines can be changed.']);
     if (canEnter() || isEchoId()) a.push(['Echo register', 'Echo patients take their MR No. from the running counter (Automatic MR), or the number from the registration counter typed and checked. No patient is saved without an MR No.']);
     if (canEnter() || canClin()) a.push(['End the register', 'From 1 hour before the end of a shift, End the register on Home when you hand over: the next register starts at once. A phone reminder comes 30 minutes before the end.']);
@@ -7208,8 +7310,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function navItems() {
     if (regPerson()) return [{ v: 'home', l: 'Home' }, { v: 'pts', l: 'Patients' }, { v: 'vitq', l: 'Vitals', act: 'q-vit' }, { v: 'rbsq', l: 'Blood Sugar', act: 'q-rbs' }, { v: 'ecgq', l: 'ECG', act: 'q-ecg' },
       { v: 'lock', l: 'Lock the desk', act: 'desk-lock', cls: 'so' }];   // V6.2 (item 109): the Registration desk
-    if (S.aideOff) return [{ v: 'home', l: 'Home' }, { v: 'appt', l: 'Give appointment for echo', act: 'ap-give', v2: 'ECHO' }, { v: 'ewait', l: 'Patients registered for echo', act: 'echo-tab', v2: 'wait' },
-      { v: 'echo', l: 'Print echo reports', act: 'echo-tab', v2: 'list' }, { v: 'settings', l: 'Account' }, { v: 'signout', l: 'Sign out', act: 'sign-out', cls: 'so' }];   // V3.8: the Echo aide outside the morning
+    if (S.aideOff) return [{ v: 'home', l: 'Home' }, { v: 'appt', l: 'Give appointment for echo', act: 'ap-give', v2: 'ECHO' }, { v: 'ewait', l: 'Patients registered for echo', act: 'echo-tab', v2: 'wait' }]
+      .concat(aideEd() ? [{ v: 'emake', l: 'Make echo report', act: 'ec-new' }] : []).concat([{ v: 'echo', l: 'Print echo reports', act: 'echo-tab', v2: 'list' }])
+      .concat(aideEd() ? [{ v: 'nshow', l: 'No show patients' }] : []).concat([{ v: 'settings', l: 'Account' }, { v: 'signout', l: 'Sign out', act: 'sign-out', cls: 'so' }]);   // V7.0.1 (item 126): + Make echo report, No show   // V3.8: the Echo aide outside the morning
     if (isEchoId()) return [{ v: 'home', l: 'Home' }, { v: 'appt', l: 'Give appointment for echo', act: 'ap-give', v2: 'ECHO' }].concat([
       { v: 'ewait', l: 'Patients registered for echo', act: 'echo-tab', v2: 'wait' }, { v: 'emake', l: 'Make echo report', act: 'ec-new' }, { v: 'echo', l: 'Print echo reports', act: 'echo-tab', v2: 'list' },
       { v: 'nshow', l: 'No show patients' }, { v: 'dt', l: 'Down-time forms' }]).concat([{ v: 'mine', l: 'My registrations' }]).concat(canWifi() ? [{ v: 'wifi', l: 'Wi-Fi password' }] : []).concat([{ v: 'settings', l: 'Account' }, { v: 'signout', l: 'Sign out', act: 'sign-out', cls: 'so' }]);      // 15-11-2026: the Echo technician: her 5 jobs only
@@ -7245,7 +7348,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (v === 'letter') return S.prev === 'detail' ? 'census' : S.prev;
     if (v === 'roster') return 'rosters';
     if (v === 'wedit') return 'about';
-    if (v === 'echo' && S.aideOff) return S.echoTab === 'list' ? 'echo' : 'ewait';   // V3.8
+    if (v === 'echo' && S.aideOff) return S.echoTab === 'list' ? 'echo' : S.echoTab === 'make' && aideEd() ? 'emake' : 'ewait';   // V3.8; V7.0.1: Make echo report
     if (v === 'echo' && !isEchoId()) return 'apecho';   // V5.1 (item 62)
     if (v === 'rgout') return S.rgFrom || 'mrreg';      // V5.1 (item 63)
     if (v === 'appt' && !isEchoId() && !S.aideOff) return S.ap && S.ap.type === 'ETT' ? 'apett' : 'apecho';
@@ -7390,8 +7493,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (prDev() && (!S.pl || Date.now() - S.pl.at > 9000)) setTimeout(function () { plPoll(true); }, 0);   // V6.1 (items 95, 96)
       return;
     }
-    if (regPerson() && !REG_VIEWS[S.view]) S.view = 'home';   // V6.2 (item 109): the Registration desk: registration, Patients, Vitals, Blood Sugar, ECG
-    if (S.aideOff && ['home', 'echo', 'appt', 'settings', 'about'].indexOf(S.view) < 0) S.view = 'home';   // V3.8: the Echo aide outside the morning: Echo pages only
+    if (regPerson() && !regView(S.view)) {   // V6.2 (item 109): the Registration desk: registration, Patients, Vitals, Blood Sugar, ECG (V7.0: + Deceased patients)
+      if (!S.v70old) { (S.regBlocked = S.regBlocked || []).push(S.view); toast('This page is not at the Registration desk.'); }   // V7.0: never silent (and the tests can see it)
+      S.view = 'home';
+    }
+    if (S.aideOff && ['home', 'echo', 'appt', 'settings', 'about'].concat(aideEd() ? (S.me && S.me.sendEcho ? ['run', 'nshow'] : ['nshow']) : []).indexOf(S.view) < 0) S.view = 'home';   // V3.8: the Echo aide outside the morning: Echo pages only (V7.0.1: + the send run, No show patients)
     if (!S.keepChecked) keepResumeSoon();                // V3.8: forms kept on this phone (camera)
     nav.classList.remove('hidden'); $('menuBtn').classList.remove('hidden'); ub.classList.remove('hidden');
     nav.innerHTML = navHtml(); nav.classList.toggle('many', navItems().length > 9); headerHeight(); renderBanner();
@@ -7556,7 +7662,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<span class="pill ' + (isCur ? 'open' : 'closed') + '">' + (isCur ? 'Open' : 'Locked') + '</span></div>' +
       '<div class="role">' + (isCur ? 'Every patient registered now goes into this shift. At ' + CEC.hm(S.openEnds) + ' hrs it locks and new patients go into the ' + h(next) + ' shift automatically.'
         : 'You are working in this shift as admin. Patients you add go into it.') + '</div>' + statsHtml(s.entries) +
-      '<div class="sbtns">' + (canClin() ? '<button class="btn sm" data-act="letter-now">Shift list and letter so far</button>' : '') +
+      '<div class="sbtns">' + (canClin() && !regOnlyHere() ? '<button class="btn sm" data-act="letter-now">Shift list and letter so far</button>' : '') +
       (isAdmin() ? '<button class="btn sm" data-act="work-pick">Choose another shift</button>' + (isCur ? '' : '<button class="btn sm pri" data-act="work-current">Back to current shift</button>') : '') +
       '</div></section>';
     var pv = S.prevShift;
@@ -7768,11 +7874,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function detailHtml() {
     var s = S.detail;
     if (!s) return '<div class="empty">Shift not found.</div>';
-    return '<div class="lv-head"><button class="btn sm" data-act="back">&lsaquo; ' + (S.prev === 'acct' ? 'Accounting check' : 'Per shift data') + '</button><h2>' + h(CEC.shiftName(s.shift)) + ' shift, ' + CEC.dmy(s.censusDate) + '</h2></div>' +
+    return '<div class="lv-head">' + (regOnlyHere() ? '<button class="btn sm" data-act="go" data-v="home">&lsaquo; Home</button>' : '<button class="btn sm" data-act="back">&lsaquo; ' + (S.prev === 'acct' ? 'Accounting check' : 'Per shift data') + '</button>') + '<h2>' + h(CEC.shiftName(s.shift)) + ' shift, ' + CEC.dmy(s.censusDate) + '</h2></div>' +
       '<section class="card"><div class="kv" style="margin:0">' + (s.status === 'open' ? '<span class="pill open">Running</span> ' : '<span class="pill closed">Ended</span> ') +
       h(CEC.shiftTimes(S.settings, s.shift)) + '</div>' +
       statsHtml(s.entries) + '<div class="sbtns">' + (addable(s) ? '<button class="btn sm" data-act="detail-add">+ Add patient</button>' : '') +
-      '<button class="btn sm pri" data-act="shift-letter" data-id="' + h(s.id) + '">Shift letter</button></div>' +
+      (regOnlyHere() ? '' : '<button class="btn sm pri" data-act="shift-letter" data-id="' + h(s.id) + '">Shift letter</button>') + '</div>' +
       (s.status !== 'open' && isAdmin() ? '<p class="muted small" style="margin:8px 0 0">As admin you can correct this locked shift. The shift letter updates automatically.</p>' : '') + '</section>' +
       '<div class="listhead"><h3>Patients (' + s.entries.length + ')</h3></div><div class="plist">' + rowsHtml(s.entries, '', 'all', 'detail') + '</div>';
   }
@@ -9427,7 +9533,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var K = Q_KINDS[kind];
     if (!S.work) return '<section class="card center muted"><span class="spin"></span>Loading the shift&hellip;</section>';
     var head = '<div class="narrow"><div class="listhead"><h3>' + h(K.title) + (kind === 'ecgq' || kind === 'rbsq' ? '' : ' &middot; ' + h(CEC.shiftName(S.work.shift)) + ' shift') + '</h3><button class="btn sm" data-act="q-refresh" aria-label="Refresh list">&#8635; ' +
-      (S.synced ? CEC.hm(S.synced.toISOString()) : 'Refresh') + '</button></div><p class="muted small" style="margin:0 0 10px">' + h(K.sub) + '</p>' + (S.saving ? '<div class="qsave"><span class="spin"></span>Saving ' + S.saving + ' patient' + (S.saving === 1 ? '' : 's') + ' in the background&hellip;</div>' : '');
+      (S.synced ? CEC.hm(S.synced.toISOString()) : 'Refresh') + '</button></div><p class="muted small" style="margin:0 0 10px">' + h(kind === 'vit' && vitNoSlip() ? VIT_SUB70 : K.sub) + '</p>' + (S.saving ? '<div class="qsave"><span class="spin"></span>Saving ' + S.saving + ' patient' + (S.saving === 1 ? '' : 's') + ' in the background&hellip;</div>' : '');
     if (kind === 'slipq' && !S.eslips) head += '<section class="card"><b>Electronic slips are switched off</b> (' + ADM_T() + '). No patient slips come here; the paper slip is written by hand. This page only keeps the <b>Print desk</b> on, for death certificates, forms, registers and documents.</section>';
     if (kind === 'ecgq') return head + '<input class="in" id="ecgQ" type="search" placeholder="Search name, MR No. or slip number" value="' + h(S.ecgQ || '') + '" autocomplete="off" enterkeyhint="search" style="margin-bottom:6px"><div id="ecgRes">' + ecgSearchHtml() + '</div></div>';
     if (kind === 'rbsq') return head + '<input class="in" id="rbsQ" type="search" placeholder="Search name, MR No. or slip number" value="' + h(S.rbsQ || '') + '" autocomplete="off" enterkeyhint="search" style="margin-bottom:6px"><div id="rbsRes">' + ecgSearchHtml('rbs') + '</div></div>';
@@ -9435,7 +9541,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (kind === 'vit') {                                      // 14-11-2026 (night): two parts, Pending vitals and Vitals done
       /* 18-11-2026: three parts: Pending (vitals not taken), BP check only (no slip), Printed slips (vitals taken, slip given) */
       var vdone = vitDoneItems('', 'done'), vbp = vitDoneItems('', 'bp'), npend = groups.reduce(function (n, g) { return n + g.items.length; }, 0), vtab = S.vitTab === 'done' || S.vitTab === 'bp' ? S.vitTab : 'pend';
-      head += '<div class="seg vtabs">' + [['pend', 'Pending', npend], ['bp', 'BP check only', vbp.length], ['done', 'Printed slips', vdone.length]].map(function (t) {
+      head += '<div class="seg vtabs">' + [['pend', 'Pending', npend], ['bp', 'BP check only', vbp.length], ['done', vitNoSlip() ? 'Vitals saved' : 'Printed slips', vdone.length]].map(function (t) {   // V7.0 (item 120): no slips, no "Printed slips"
         return '<button type="button" data-act="vit-tab" data-v="' + t[0] + '" class="' + (vtab === t[0] ? 'on' : '') + '" aria-pressed="' + (vtab === t[0]) + '">' + t[1] + ' <span class="cnt">' + t[2] + '</span></button>'; }).join('') + '</div>';
       if (vtab !== 'pend') return head + '<input class="in" id="vitQ" type="search" placeholder="Search name, MR No. or slip number" value="' + h(S.vitQ || '') + '" autocomplete="off" enterkeyhint="search" style="margin-bottom:6px">' +
         '<div id="vitRes">' + vitDoneHtml() + '</div></div>';
@@ -9479,7 +9585,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         '<button class="pr-m lnkrow" data-act="q-open" data-v="vit" data-src="' + x.src + '" data-id="' + h(e.id) + '"><div class="pr-name">' + h(e.name || '(no name)') + ' <span class="muted">&middot; ' + mrTagH(e) + '</span></div>' +
         '<div class="pr-sub">' + (CEC.sexWord(e.sex)) + (e.age !== '' && e.age != null ? ', ' + h(e.age) + ' y' : '') + (x.src === 'prev' ? ' &middot; ' + h(CEC.shiftName(x.sh.shift)) + ' shift' : '') + '</div>' +
         '<div class="vbig">' + h(vitalsText(e)) + '</div></button>' +
-        '<div class="qbtns"><button class="btn pri" data-act="vit-bpslip" data-src="' + x.src + '" data-id="' + h(e.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '<span class="spin"></span>' : ICON.print + ' ') + 'Print slip</button></div></div>';
+        (vitNoSlip() ? '</div>' : '<div class="qbtns"><button class="btn pri" data-act="vit-bpslip" data-src="' + x.src + '" data-id="' + h(e.id) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? '<span class="spin"></span>' : ICON.print + ' ') + 'Print slip</button></div></div>');
     }).join('') + '</div>' + (list.length > shown.length ? '<p class="muted small">The newest 150 are shown. Search to find an older one.</p>' : '');
     return '<div class="gh2">' + (q ? 'Search: ' : 'Newest first: ') + list.length + ' patient' + (list.length === 1 ? '' : 's') + '</div><div class="plist">' + shown.map(function (x) {
       var e = x.e;
@@ -9716,7 +9822,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     /* the dashboard's tools, in a bar */
     html += '<section class="card ptsbar"><div class="sc-top"><div><b>' + h(CEC.shiftName(s.shift)) + ' shift</b> <span class="muted small">' + h(CEC.dmy(s.censusDate)) + ' &middot; ' + h(CEC.shiftTimes(S.settings, s.shift)) + '</span>' +
       '<div class="small">' + c.T + ' patients (Male ' + c.M + ', Female ' + c.F + ')' + (c.wait ? ' &middot; <b>' + c.wait + '</b> awaiting the doctor' : '') + '</div></div><span class="pill ' + (isCur ? 'open' : 'closed') + '">' + (isCur ? 'Open' : 'Locked') + '</span></div>' +
-      '<div class="sbtns">' + (canClin() ? '<button class="btn sm" data-act="letter-now">Shift letter so far</button>' : '') +
+      '<div class="sbtns">' + (canClin() && !regOnlyHere() ? '<button class="btn sm" data-act="letter-now">Shift letter so far</button>' : '') +
       (dadm ? '<button class="btn sm" data-act="work-pick">Choose a shift</button>' + (isCur ? '' : '<button class="btn sm pri" data-act="work-current">Back to the current shift</button>') : '') +
       (dadm ? '<button class="btn sm' + (S.dashBin ? ' pri' : '') + '" data-act="dbin-open">' + (S.dashBin ? '&lsaquo; Back to the patients' : '&#128465; Bin' + (S.dbin ? ' (' + S.dbin.items.length + ')' : '')) + '</button>' + (S.dashBin ? '' : '<button class="btn sm' + (S.dselOn ? ' pri' : '') + '" data-act="dsel-on">' + (S.dselOn ? 'Cancel' : 'Select') + '</button>') : '') +
       '</div></section>';
@@ -9948,16 +10054,21 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var r = $('erRes'), a = document.activeElement;
     if (r && (anyOverlay() || (a && a.id === 'erQ'))) r.innerHTML = erListHtml(); else render();
   }
+  /* V7.0 (item 120, his words 05-12-2026 04:33: "Remove kiya ap doctor ko dhikana chata hain from vital. As there are no electeonic slip"): while
+     electronic slips are off, the Vitals sheet has one button, Save vitals: no slip line, no OPD / ER slip choice, no BP only / Print slip, and
+     never the question "Does the patient want to see the doctor?". The slip code stays as it is and comes back when slips are switched on. */
+  function vitNoSlip() { return !S.v70old && !S.eslips; }
+  var VIT_SUB70 = 'Tap a patient to enter the vitals. After Save the patient leaves this list at once. Patients stay here for 30 minutes after registration (Emergency / Resus until the vitals are saved); later, vitals can be added from the patient record. BP check only: the BP only patients. Vitals saved: the patients whose vitals are saved, newest first.';
   function openQuick(e, kind, src) {
     var bpo = e.only === 'BP' && !e.tok;                // 18-11-2026: BP check only (no slip): Print slip still possible
-    var sug = bpo ? 'OPD' : e.only ? '' : e.tok ? e.tok.split(' ')[0] : e.cat === 'EMR' ? 'ER' : e.cat === 'BD' || e.petty || e.man ? '' : 'OPD';   // 14-11-2026: ETT / Echo get an OPD slip
+    var sug = vitNoSlip() ? '' : bpo ? 'OPD' : e.only ? '' : e.tok ? e.tok.split(' ')[0] : e.cat === 'EMR' ? 'ER' : e.cat === 'BD' || e.petty || e.man ? '' : 'OPD';   // 14-11-2026: ETT / Echo get an OPD slip
     S.qe = { id: e.id, kind: 'vitals', src: src || 'work', slip: sug };
     var el = $('sheet'), rbsOnly = hasVitals(e) && advLeft(e).indexOf('RBS') >= 0;
     el.innerHTML = '<div class="sh-head"><button data-act="qe-close">Cancel</button><h3>Vitals</h3><span>' + (e.tok ? h(e.tok) : '') + '</span></div><div class="sh-body"><form id="qf" novalidate autocomplete="off">' +
       '<div class="kv" style="margin-top:12px"><b>' + h(e.name) + '</b> &middot; ' + mrTagH(e) + '<div class="muted small">' + h(catLabel(e)) + ' &middot; ' +
       (CEC.sexWord(e.sex)) + (e.age !== '' && e.age != null ? ', ' + h(e.age) + ' y' : '') + ' &middot; registered ' + CEC.hm(e.t) + '</div>' +
       ((e.adv || []).length ? '<div class="small" style="margin-top:4px"><b class="advt">Doctor advised: ' + h(e.adv.join(' + ')) + '</b></div>' : '') + '</div>' +
-      vitalsHtml(Object.assign({}, e, (S.vdraft || {})[e.id] || {})) + (bpo ? '<div class="slipln onlyn"><span><b>BP check only</b>: no slip (Hypertension, sent home). If the patient wants to see the doctor, tap <b>Print slip</b>.</span></div>'
+      vitalsHtml(Object.assign({}, e, (S.vdraft || {})[e.id] || {})) + (vitNoSlip() ? '' : bpo ? '<div class="slipln onlyn"><span><b>BP check only</b>: no slip (Hypertension, sent home). If the patient wants to see the doctor, tap <b>Print slip</b>.</span></div>'
         : e.only ? '<div class="slipln onlyn"><span>' + onlyNote(formCat(e), e) + '</span></div>'
         : e.man ? '<div class="slipln"><span><b>Manual slip</b>: written by hand; no slip is printed.</span></div>'
         : e.tok ? '<div class="slipln"><span>Slip <b>' + h(e.tok) + '</b>: ' + (e.tokPr ? 'printed already, so it is not printed again; the vitals are saved in the patient\u2019s record' : qeChoice(e) ? '<b>Print slip</b> prints it with the vitals. <b>BP only</b>: no slip (Hypertension, sent home)' : 'the vitals are added to it when you save') + '</span></div>'
@@ -9977,6 +10088,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return true;
   }
   function qeFoot(e) {
+    if (vitNoSlip()) return '<button class="btn pri" data-act="qe-save">Save vitals</button>';   // V7.0 (item 120)
     return qeChoice(e) ? '<button class="btn bponly" data-act="qe-bp">BP only</button><button class="btn pri" data-act="qe-print">' + ICON.print + ' Print slip</button>'
       : '<button class="btn pri" data-act="qe-save">Save</button>';
   }
@@ -12116,17 +12228,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function sgBadge(x) {
     var st = sgSt(x);
     if (sgHold(x)) return '<span class="tag sghold' + (isSigner() ? ' blink' : '') + '">On hold: a change waits for the HOD</span>';   // V6.2 (item 107)
-    return st === 'P' ? '<span class="tag prov">Provisional</span>' : st === 'W' ? '<span class="tag sgw' + (isSigner() ? ' blink' : '') + '">Waiting for the HOD’s signature</span>' : '<span class="tag sgs">' + (v62r() ? 'Signed' : 'Final (signed)') + '</span>';
+    return st === 'P' ? '<span class="tag prov">Provisional</span>' : st === 'W' ? '<span class="tag sgw' + (isSigner() ? ' blink' : '') + '">Waiting for the HOD’s signature</span>' : (v71r() && v62r() ? sgWho(x) : '<span class="tag sgs">' + (v62r() ? 'Signed' : 'Final (signed)') + '</span>');
   }
+  function sgWho(x) { var g = (x && x.sgp) || {}; return g.sr === 'rmo' ? '<span class="tag sgs sgr" title="Signed electronically by ' + h(g.sb || 'the Admin RMO') + '">Signed by Admin RMO</span>' : '<span class="tag sgs" title="Signed electronically' + (g.sb ? ' by ' + h(g.sb) : '') + '">Signed by HOD</span>'; }   // V7.1 (item 130): on screen only, never printed
   function sgNotes(x) {
     var g = (x && x.sgp) || {}, o = [];
     if (g.b && sgSt(x) === 'P') o.push('<div class="sgnote blink">Sent back by ' + h(g.bb || 'the HOD') + ': <b>' + h(g.b) + '</b></div>');
     if (g.r && g.r.st === 'ask') o.push('<div class="sgnote' + (isSigner() ? ' blink' : '') + '">Edit asked by ' + h(g.r.by) + ': <b>' + h(g.r.why) + '</b>' + (isSigner() ? '' : ' (waiting for the HOD)') + '</div>');
-    if (g.r && g.r.st === 'ok') o.push('<div class="sgnote ok">Edit allowed by the HOD for ' + h(g.r.by) + (g.r.n ? ': ' + h(g.r.n) : '') + '</div>');
-    if (g.r && g.r.st === 'no') o.push('<div class="sgnote">Edit refused by the HOD' + (g.r.n ? ': <b>' + h(g.r.n) + '</b>' : '') + '</div>');
+    if (g.r && g.r.st === 'ok') o.push('<div class="sgnote ok">Edit allowed by the ' + (g.r.ar === 'rmo' ? 'Admin RMO' : 'HOD') + ' for ' + h(g.r.by) + (g.r.n ? ': ' + h(g.r.n) : '') + '</div>');
+    if (g.r && g.r.st === 'no') o.push('<div class="sgnote">Edit refused by the ' + (g.r.ar === 'rmo' ? 'Admin RMO' : 'HOD') + (g.r.n ? ': <b>' + h(g.r.n) + '</b>' : '') + '</div>');
     if (g.e && sgSt(x) !== 'S') o.push('<div class="sgnote">Changed after signing by ' + h(g.e.by) + ': ' + h(g.e.why) + '</div>');
     if (g.h) o.push('<div class="sgnote' + (isSigner() && !g.h.b ? ' blink' : '') + '">Changed by ' + h(g.h.by) + ' ' + h(fmtTime(g.h.at)) + ': both versions kept, not printed until the HOD decides.</div>' +
-      (g.h.b ? '<div class="sgnote blink">The HOD sent the change back: <b>' + h(g.h.b) + '</b></div>' : ''));   // V6.2 (item 107)
+      (g.h.b ? '<div class="sgnote blink">' + (v71r() && g.h.bb ? h(g.h.bb) : 'The HOD') + ' sent the change back: <b>' + h(g.h.b) + '</b></div>' : ''));   // V6.2 (item 107)
     return o.join('');
   }
   function sgBtns(kind, x) {                                // the buttons each stage allows (besides Open / Preview)
@@ -12172,6 +12285,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function runStart(mode, kind) {
     if (isOff()) return toast('This needs internet.');
     if (mode === 'sign' && !isSigner()) return toast('Only the HOD signs reports.');
+    if (mode === 'send' && v71r() && !(kind === 'ett' ? S.me.sendEtt : S.me.sendEcho)) return toast(kind === 'ett' ? 'ETT reports are sent to the HOD by the Admin RMO and the admin.' : 'Echo reports are sent to the HOD by the Echo technician, the admin and the Admin RMO.');   // V7.1 (item 128)
     var wE = mode === 'sign' ? true : kind === 'echo', wT = mode === 'sign' ? true : kind === 'ett';
     ptoast('Finding the reports\u2026');
     Promise.all([wE ? api('apiEchoList').then(null, function () { return []; }) : null, wT ? api('apiEttList', JSON.stringify({ q: '' })).then(null, function () { return []; }) : null]).then(function (r) {
@@ -12252,7 +12366,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="rbarp"><i style="width:' + Math.round(100 * R.i / R.q.length) + '%"></i></div><div class="small muted" id="runNote">' + (sign ? 'Read the whole report, then sign it (or send it back).' : 'Read the whole report, then send it to the HOD (or skip it).') + '</div></div>' +
       '<div class="rpages" id="runPages"><div class="center" style="margin-top:30px">' + busyLoader() + '</div></div>' +
       (done ? runDoneHtml() : '') +
-      '<div class="runbar">' + (sign ? '<button class="btn" data-act="run-act" data-v="back">Send back</button>' : '') + '<button class="btn" data-act="run-act" data-v="skip">Skip</button>' +
+      '<div class="runbar">' + (sign ? '<button class="btn" data-act="run-act" data-v="back">Send back</button>' + (v71r() ? '<button class="btn" data-act="run-act" data-v="edit">Edit</button>' : '') : '') + '<button class="btn" data-act="run-act" data-v="skip">Skip</button>' +
       '<button class="btn pri" id="runDo" data-act="run-act" data-v="do" disabled>' + (sign ? 'Sign electronically' : 'Send to the HOD') + '</button></div></div>';
   }
   function runDoneHtml() {
@@ -12266,6 +12380,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var R = S.run; if (!R || R.ph !== 'go' || R.shown) return;
     var o = R.q[R.i], k = runKey(o), sign = R.mode === 'sign';
     if (v === 'skip') { R.res[k] = 'skip'; return runNext(); }
+    if (v === 'edit') return runEdit();
     if (v === 'back') {
       return modal('Send back for correction', '<label class="lb" for="sgBack">What should be corrected</label><textarea class="in" id="sgBack" rows="3" autocapitalize="characters"></textarea>',
         [{ label: 'Back', value: null }, { label: 'Send back', cls: 'pri', value: 'form' }]).then(function (m) {
@@ -12281,9 +12396,31 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var call = sign ? api('apiRepSign', JSON.stringify({ kind: o.k, id: o.x.id, t: texts })) : api('apiRepSend', JSON.stringify({ kind: o.k, id: o.x.id, last: R.i >= R.q.length - 1, n: R.q.length }));
     call.then(null, function (e) { R.res[k] = 'err'; R.err = R.err || {}; R.err[k] = errText(e); toast(errText(e)); });
   }
+  /* V7.1 (item 129, his words 05-12-2026 14:53: "she should have the right to edit the report then and there. If she presses edit, it should open the
+     whole window that it was before making the report"; 14:58: "you should only save it ... then they come back to that review where they will have
+     to sign"): Edit opens the full echo report window (or the ETT form) with everything filled in; Save brings her back to the same report in the
+     run, drawn again with her changes, to sign. */
+  function runEdit() {
+    var R = S.run; if (!R || R.ph !== 'go' || R.shown || !v71r()) return;
+    var o = R.q[R.i], p = runLoad(R.i);
+    S.runEdit = { k: o.k, id: o.x.id };
+    if (o.k === 'ett') return ettOpen(o.x.id);
+    p.then(function (c) { if (S.run === R && S.runEdit && S.runEdit.id === o.x.id) openEcho(c.r); }, function (e) { toast(errText(e)); });
+  }
+  function runEdited(id, nu) {                              // after a save: back to the same report in the run
+    var R = S.run, x = S.runEdit; if (!x || x.id !== id) return false;
+    S.runEdit = null;
+    if (!R || R.ph !== 'go' || !R.q[R.i] || R.q[R.i].x.id !== id) return false;
+    var o = R.q[R.i], k = runKey(o); delete R.cache[k]; R.edited = R.edited || {}; R.edited[k] = 1;
+    if (nu) ['name', 'mr', 'date'].forEach(function (f) { if (nu[f] != null) o.x[f] = nu[f]; });   // the run's heading follows the change
+    if (S.view !== 'run') { var t = trailGet(); while (t.length && t[t.length - 1].v === S.view) t.pop(); trailSet(t); setView('run'); }   // Back from the run goes where it went before (not to the form)
+    else render();
+    setTimeout(function () { var n0 = $('runNote'); if (n0) n0.innerHTML = '<b>Your changes are saved.</b> Read the report again, then sign it.'; }, 0);
+    return true;
+  }
   function runNext() {
     var R = S.run; if (!R) return;
-    R.shown = false; R.texts = null;
+    R.shown = false; R.texts = null; S.runEdit = null;
     if (R.i >= R.q.length - 1) { R.ph = 'end'; S.signList = null; if (S.echo) S.echo.at = 0; var E = ettInit(); E.list = null; render(); window.scrollTo(0, 0); return; }
     R.i++; render(); window.scrollTo(0, 0);
   }
@@ -12530,7 +12667,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var E = ettInit(), r = E.cur;
     if (!r) return '<div class="narrow"><section class="card">No ETT report is open. <button class="lnk" data-act="go" data-v="ettrep">ETT reports</button></section></div>';
     var ro = !canEttRep() || (r.id && !sgMayEdit(r)), dis = ro ? ' disabled' : '';   // V5.2 (item 73): a signed report: only after the HOD allows an edit
-    var html = '<div class="narrow ettf"><div class="listhead"><h3>ETT report</h3><button class="btn sm" data-act="go" data-v="ettrep">&lsaquo; ETT reports</button></div>';
+    var fromRun = !!(S.runEdit && S.run && r.id && S.runEdit.id === r.id);   // V7.1 (item 129): opened from Sign reports
+    var html = '<div class="narrow ettf"><div class="listhead"><h3>ETT report</h3>' + (fromRun ? '<button class="btn sm" data-act="go" data-v="run">&lsaquo; Sign reports</button>' : '<button class="btn sm" data-act="go" data-v="ettrep">&lsaquo; ETT reports</button>') + '</div>';
     if (r.id) html += '<section class="card sgcard"><div>' + sgBadge(r) + '</div>' + sgNotes(r) + (sgOk(r) ? '' : '<p class="muted small" style="margin:6px 0 0">' + sgUnsignedNote() + '</p>') + (sgBtns('ett', r) ? '<div class="sbtns">' + sgBtns('ett', r) + '</div>' : '') + '</section>';
     html += '<section class="card"><div class="ct">' + h(UPs(r.name)) + ' <span class="muted small">MR ' + h(r.mr || '-') + ' &middot; ' + h([CEC.sexWord(r.sex), r.age ? r.age + ' y' : ''].filter(Boolean).join(', ')) + '</span></div>' +
       '<div class="row2">' + ettIn('date', 'Study date', r.date, 'yyyy-mm-dd') + ettIn('ref', 'Referred by', r.ref, 'Dr. ...') + '</div>' +
@@ -12578,7 +12716,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<label class="lb" for="et_comments">Comments</label><textarea class="in" id="et_comments" rows="2">' + h(r.comments || '') + '</textarea>' +
       ettIn('tech', 'Performed by (technician)', r.tech) + '<p class="muted small" style="margin:6px 0 0">Signed by the Reporting Physician: ' + h((S.settings && S.settings.hod) || 'Dr. Maheen Alvi') + '.</p></section>';
     var okP = r.id && sgOk(r) && !E.dirty;                // V5.2 (item 73): Print and Download only for a signed, saved report
-    html += '<div class="sbtns" style="margin:12px 0 30px">' + (ro ? '' : '<button class="btn pri" data-act="ett-save">' + (r.id ? 'Save changes' : 'Save report') + '</button>') +
+    html += '<div class="sbtns" style="margin:12px 0 30px">' + (ro ? '' : '<button class="btn pri" data-act="ett-save">' + (r.id ? (fromRun ? 'Save (then sign it)' : 'Save changes') : 'Save report') + '</button>') +
       '<button class="btn" data-act="ett-pv">' + ICON.eye + ' Preview</button>' + (okP ? '<button class="btn" data-act="ett-printcur">' + ICON.print + ' Print</button><button class="btn" data-act="ett-dlcur">' + ICON.dl + ' Download PDF</button>' : '') + '</div>';
     if (ro) setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.ettf input,.ettf select,.ettf textarea'), function (x) { if (x.id !== 'ettS') x.disabled = true; }); }, 0);
     return html + '</div>';
@@ -12658,6 +12796,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (S.ettWait) S.ettWait.at = 0;
       if (rs) E.cur.rs = saved.rs || rs;
       E.cur.sgp = saved.sgp || E.cur.sgp; S.signList = null;
+      if (runEdited(saved.id, r)) { toast('Saved: now sign it.'); return; }   // V7.1 (item 129)
       render(); toast((hok ? 'Signed: the changes are accepted' : v62r() && sgSt(saved) === 'W' ? 'Saved: still waiting for the HOD\u2019s signature' : rs === 'P' ? 'Provisional ETT report saved' : rs === 'F' ? 'Final: sent to the HOD for her signature' : 'ETT report saved') + (r.entryId ? '; ETT done is ticked.' : '.'));
     }, function (e) { E.busy = ''; render(); toast(errText(e)); });
   }
@@ -12752,7 +12891,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var R = S.bd;
     var head = '<div class="narrow bdpage"><div class="listhead"><h3>Deceased patients</h3><button class="btn sm" data-act="bd-refresh">Refresh</button></div>' +
       '<p class="muted" style="margin:0 0 8px">Brought dead and Expired in CEC. Type the CNIC No. of the deceased, a contact No. and the address. A red patient still needs them. Details typed later never move a patient out of his shift.</p>' +
-      (canClin() ? '<div class="sbtns" style="margin:0 0 10px"><button class="btn" data-act="bd-list">' + ICON.dl + ' Brought dead list (any dates)</button></div>' : '');
+      (canClin() && !regOnlyHere() ? '<div class="sbtns" style="margin:0 0 10px"><button class="btn" data-act="bd-list">' + ICON.dl + ' Brought dead list (any dates)</button></div>' : '');
     if (!R) return head + '<section class="card center muted">' + (S.bdErr ? h(S.bdErr) : '<span class="spin"></span>Loading&hellip;') + '</section></div>';
     var o = R.open || [], d = R.done || [];
     return head + '<div class="gh2 decneed">Details needed (' + o.length + ')</div>' + (o.length ? '<div class="bdgrid">' + o.map(function (x) { return bdRow(x, true); }).join('') + '</div>' : '<div class="empty">No deceased patient is waiting for details.</div>') +
@@ -15192,7 +15331,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (!canEchoFinal() ? '<span class="muted small ewfn">Echo reports are made by the Echo technician, the admin, the HOD and the Admin RMO.</span>' :   // V4.6 (item 35); V5.2 (items 67, 73)
       v62r() ? (r.holdOk ? '<button class="btn pri" data-act="ew-save" data-v="P">Save and sign (accept the changes)</button>'   // V6.2 (items 107 / 104): saved Provisional; no Final button
         : r.id && sgSt(r) === 'S' ? '<button class="btn pri" data-act="ew-save" data-v="P">' + (isSigner() ? 'Save (waits for your signature again)' : 'Save the change (on hold for the HOD)') + '</button>'
-        : r.id && sgSt(r) === 'W' ? '<button class="btn pri" data-act="ew-save" data-v="P">Save changes (still waiting for the HOD)</button>'
+        : r.id && sgSt(r) === 'W' ? '<button class="btn pri" data-act="ew-save" data-v="P">' + (S.runEdit && S.runEdit.id === r.id ? 'Save (then sign it)' : 'Save changes (still waiting for the HOD)') + '</button>'
         : '<button class="btn pri" data-act="ew-save" data-v="P">Save (provisional)</button>')
       : r.id && sgSt(r) === 'S' && !sgMayEdit(r) ? '<span class="muted small ewfn">Signed by the HOD: ask her to allow an edit first.</span>'
       : r.id && r.rs === 'F' ? '<button class="btn pri" data-act="ew-save" data-v="F">' + (sgSt(r) === 'S' ? 'Save and send to the HOD again' : 'Save changes (waiting for the HOD)') + '</button>'
@@ -15443,7 +15582,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         echoBusy(false);
         if (S.ef) { echoDraftDel(echoDraftKey(S.ef.r)); if (S.ef.oldKey) echoDraftDel(S.ef.oldKey); } echoDraftDel(String(r.nid || '')); echoDraftDel(String(saved.id || ''));   // V3.8: saved: the phone draft goes
         if (saved.held) { toast('Saved as a change: the report is on hold until the HOD decides (Report on hold).'); if (S.echo) S.echo.at = 0; S.signList = null; if (S.ef) closeEcho(); loadEcho(true).then(function () { render(); }); return; }   // V6.2 (item 107)
-        toast((v62r() && r.holdOk ? 'Signed: the changes are accepted' : v62r() && saved.rs === 'F' ? 'Saved: still waiting for the HOD\u2019s signature' : saved.rs === 'F' ? 'Final: sent to the HOD for her signature' : 'Echo report saved (provisional)') + ': ' + saved.name + (saved.acct === 'added' ? '; added to the census (Echo)' : saved.acct === 'attached' ? '; attached to the census record' : saved.acct === 'skipped' ? '; marked not a CEC patient' : '')); closeEcho();
+        toast((v62r() && r.holdOk ? 'Signed: the changes are accepted' : v62r() && saved.rs === 'F' ? 'Saved: still waiting for the HOD\u2019s signature' : saved.rs === 'F' ? 'Final: sent to the HOD for her signature' : 'Echo report saved (provisional)') + ': ' + saved.name + (saved.acct === 'added' ? '; added to the census (Echo)' : saved.acct === 'attached' ? '; attached to the census record' : saved.acct === 'skipped' ? '; marked not a CEC patient' : '')); closeEcho(); runEdited(saved.id, saved);
         if (S.echo && S.echo.list) { var l = S.echo.list, i = l.map(function (x) { return x.id; }).indexOf(saved.id), row = { id: saved.id, date: saved.date, name: saved.name, mr: saved.mr, age: saved.age, sex: saved.sex, ref: saved.ref, apptId: saved.apptId, entryId: saved.entryId, at: saved.at };
           row.rs = saved.rs; row.sgp = saved.sgp; S.signList = null;   // V5.2 (item 73)
           if (i >= 0) l[i] = row; else l.unshift(row); l.sort(function (a, b) { if (v63r()) return repDay(a, b); return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.at || '') < (b.at || '') ? 1 : -1; }); }
@@ -16306,7 +16445,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* 24-11-2026 (V3.4): doctors: the six; nursing staff and others: registration and the Record Room first, OPD / Day Care / ER last */
   var TILE_STD_DOC = ['slipgen', 'reg', 'mrreg', 'opdp', 'dc', 'erp', 'certs'];
   var TILE_STD = ['slipgen', 'reg', 'mrreg', 'vit', 'ecg', 'bd', 'petty', 'slip', 'rbs', 'acct', 'opdp', 'dc', 'erp'];
-  function tileStd() { return S.aideOff ? ['ap-echo', 'echo-wait', 'echo-list'] : isAide() && !canEnter() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list'] : isEchoId() ? TILE_STD_ECHO : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
+  function tileStd() { return S.aideOff ? (aideEd() ? ['ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['ap-echo', 'echo-wait', 'echo-list']) : isAide() && !canEnter() ? (aideEd() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list']) : isEchoId() ? TILE_STD_ECHO : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
   var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'];   // V5.2 (item 71): + No show patients
   function myTiles() {          // a change made here wins for a minute over a state that was already on its way from the server
     if (S.tLoc && Date.now() - S.tLoc.at < 60000) return S.tLoc.k;
@@ -16856,7 +16995,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function homeHtml() {
     // 14-11-2026: no live patient dashboard on the home page of doctors, nursing staff and students (Menu > Patient dashboard is unchanged);
     // the admin and the Registration desk keep it.
-    if (S.aideOff) { if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0); return '<div class="home1"><section class="card aidec"><div class="ct">Echo aide</div><p class="small" style="margin:0">Outside the morning shift only the Echo pages are open: echo appointments, the patients registered for echo, and printing echo reports. Everything else opens at ' + h((S.aideOff && S.aideOff.from) || '08:30') + '.</p></section>' + tilesHtml() + '</div>'; }   // V3.8
+    if (S.aideOff) { if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0); return '<div class="home1"><section class="card aidec"><div class="ct">Echo aide</div><p class="small" style="margin:0">Outside the morning shift only the Echo pages are open: echo appointments, the patients registered for echo, ' + (aideEd() ? (S.me && S.me.sendEcho ? 'making, sending and printing echo reports' : 'making and printing echo reports') : 'and printing echo reports') + '. Everything else opens at ' + h((S.aideOff && S.aideOff.from) || '08:30') + '.</p></section>' + tilesHtml() + '</div>'; }   // V3.8
     if (isEchoId()) { if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0); return '<div class="home1">' + endNoticeHtml() + earlyHtml() + echoDraftHtml() + tilesHtml() + '</div>'; }   // 15-11-2026: no patient dashboard
     if (regPerson()) return '<div class="home1">' + tilesHtml() + (dsOn() ? dsCardHtml() : '') + '</div>';   // V6.2 (item 109): the Registration desk: the five tiles only
     var noDash = !isAdmin() && S.me && (S.me.role === 'doctor' || S.me.role === 'nurse' || S.me.role === 'student');
@@ -17862,11 +18001,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'qe-slipk': S.qe.slip = S.qe.slip === v ? '' : v; setOn('qSlip', S.qe.slip); { var qf = $('qFoot'); if (qf) qf.innerHTML = qeFoot(qeEntry()); } break;
       case 'qe-bp': saveQuick('bp'); break;          // 18-11-2026: BP only (no slip)
       case 'qe-print': {                              // Print slip: asked first whether the patient wants the doctor
+        if (vitNoSlip()) { saveQuick(); break; }   // V7.0 (item 120): no slips, no question
         var qerr = [], qv = readVitals(qerr);
         if (qerr.length || !VIT.some(function (x) { return qv[x[0]]; })) { saveQuick('slip'); break; }   // (what is wrong or missing is shown first)
         askDoctor().then(function (yes) { if (!S.qe) return; if (yes === true) saveQuick('slip'); else if (yes === false) saveQuick('bp'); });
         break; }
       case 'vit-bpslip': {                            // BP check only: the patient wants the doctor after all
+        if (vitNoSlip()) break;   // V7.0 (item 120)
         var bsh = el.getAttribute('data-src') === 'prev' ? S.prevShift : S.work, be = bsh && bsh.entries.filter(function (x) { return x.id === id; })[0];
         if (!be || (S.bpBusy && S.bpBusy[id])) break;
         askDoctor().then(function (yes) {
@@ -19000,6 +19141,19 @@ if (typeof module !== 'undefined') module.exports = CEC;
   document.addEventListener('focusin', function (ev) {      // the lit button goes out when the cursor goes elsewhere
     var m = popOpen(); if (!m || !ev.target || !m.contains(ev.target)) return;
     Array.prototype.forEach.call(m.querySelectorAll('.kbready'), function (x) { if (x !== ev.target) x.classList.remove('kbready'); });
+  });
+  /* V7.0 (item 121, his words 05-12-2026 04:34: "Central enter works but not the key one ... With numbers. The final save or give mr option"):
+     at the last step the cursor is on a button (Save lit, the MR No. popup's button, a popup's main button, Vitals Save, the desk sign-in), and
+     until now the browser pressed it. Chrome on Android (the S8+ in DeX) presses a focused button only for the main Enter, not for the number
+     pad's Enter. Now the census presses the button itself, once, for both Enter keys (Shift+Enter still goes back; holding Enter repeats nothing). */
+  function enterKey(ev) { return ev.key === 'Enter' || ev.code === 'NumpadEnter' || ev.keyCode === 13; }
+  function enterBtn(t) { return !!t && !!t.tagName && (t.tagName === 'BUTTON' || t.tagName === 'A' && (t.classList.contains('btn') || t.hasAttribute('data-act')) || t.getAttribute('role') === 'button'); }
+  document.addEventListener('keydown', function (ev) {
+    if (S.v70old || !enterKey(ev) || ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing || ev.defaultPrevented) return;
+    var t = ev.target; if (!enterBtn(t)) return;
+    ev.preventDefault();                                   // the browser does not press it as well (never twice)
+    if (ev.repeat || t.disabled) return;
+    t.click();
   });
   document.addEventListener('submit', function (ev) { ev.preventDefault(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.loaded && S.me && !idleOut()) wakeRefresh(); });

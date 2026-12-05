@@ -1,6 +1,6 @@
 /* CEC Census / CEC Register phone app: keeps the app itself on the phone so it opens without internet.
    Patient data is never stored here; calls to the Google script always go straight to Google. */
-var PFX = 'cec-census-', CACHE = PFX + '46071774';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
+var PFX = 'cec-census-', CACHE = PFX + '14344053';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
