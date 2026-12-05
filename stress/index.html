@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEC Stress test</title>
+<style>
+:root{--g:#0a4a2b;--g2:#13804b;--bg:#f4f6f5;--ink:#17201b;--mut:#5d6b63;--line:#d9e0dc;--red:#b3261e;--amb:#a86b00;--blue:#1f5fa8}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--g);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header b{font-size:17px}header .sp{flex:1}header .pill{background:rgba(255,255,255,.15);border-radius:20px;padding:3px 10px;font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.ct{font-weight:700;margin-bottom:8px}.muted{color:var(--mut)}.small{font-size:13px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 14px;cursor:pointer}
+button.pri{background:var(--g);color:#fff;border-color:var(--g)}button.dan{background:var(--red);color:#fff;border-color:var(--red)}
+button:disabled{opacity:.5;cursor:default}.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:112px;position:relative}
+.tile:hover{border-color:var(--g2)}.tile .n{font-weight:700}.tile .r{font-size:12px;color:var(--mut)}
+.tile .a{font-size:13px;margin-top:6px;min-height:36px}.tile .c{font-size:12px;color:var(--mut);margin-top:4px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;background:#9aa}
+.dot.work{background:var(--g2);animation:bl 1s infinite}.dot.wait{background:#c9a227}.dot.off{background:var(--red)}
+@keyframes bl{50%{opacity:.35}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.kpi .v{font-size:22px;font-weight:700}.kpi .l{font-size:12px;color:var(--mut)}
+.bar{height:10px;background:#e7ece9;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g2)}
+.scr{background:#fff;border:1px solid var(--line);border-radius:14px;max-width:560px;margin:0 auto;overflow:hidden}
+.scr .hd{background:var(--g);color:#fff;padding:9px 14px;font-weight:700}.scr .bd{padding:14px}
+.fld{margin-bottom:10px}.fld .lb{font-size:12px;color:var(--mut)}.fld .in{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px;background:#fafcfb}
+.fld.fo .in{border-color:var(--g2);box-shadow:0 0 0 2px rgba(19,128,75,.18)}
+.caret{display:inline-block;width:2px;height:16px;background:var(--g2);vertical-align:middle;animation:bl .8s infinite}
+.big{font-size:28px;font-weight:800;color:var(--g);text-align:center;padding:8px}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}.steps span{font-size:11px;padding:3px 7px;border-radius:10px;background:#e7ece9}.steps span.on{background:var(--g2);color:#fff}
+.press{animation:pr .9s 2}@keyframes pr{50%{transform:scale(.95);background:#cfe9db}}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}th{background:#f0f4f2}
+.warn{color:var(--amb)}.err{color:var(--red)}.ok{color:var(--g2)}
+canvas{width:100%;height:220px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><b>CEC Stress test</b><span class="pill" id="hMode">Setup</span><span class="sp"></span><span class="pill" id="hClock"></span></header>
+<main id="app"></main>
+<script>
+/* CEC Stress test (05-12-2026). A separate page: it is NOT part of the census code. It signs in with practice (demonstration) IDs and makes the
+   same server calls as the CEC Census phone app, so the census's server sees 11 people working in the practice copy (a separate spreadsheet: the
+   real Sheet is never touched). Test_Stress runs the robots; Test_Inspect watches them through a small relay script (another Google account).
+   ?fast=N runs N times faster (tests only). */
+'use strict';
+var Q = new URLSearchParams(location.search), FAST = Math.max(1, +Q.get('fast') || 1);
+var LS = { get: function (k, d) { try { var v = localStorage.getItem('cecst_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem('cecst_' + k, JSON.stringify(v)); } catch (e) { } } };
+function $(id) { return document.getElementById(id); }
+function h(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, Math.max(0, ms) / FAST); }); }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function chance(p) { return Math.random() < p; }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function hm(ms) { var d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function dur(ms) { ms = Math.max(0, ms); var s = Math.round(ms / 1000), hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60); return hh ? hh + ' h ' + pad(mm) + ' min' : mm + ' min ' + pad(s % 60) + ' s'; }
+function secs(ms) { return ms == null ? '-' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' s'; }
+function pkDay(ms) { return new Date((ms || Date.now()) + 5 * 3600000).toISOString().slice(0, 10); }
+
+/* ---------- settings ---------- */
+var CFG = LS.get('cfg', {}) || {};
+function cfgDefault() {
+  var api = ''; try { api = JSON.parse(localStorage.getItem('cec_api')) || ''; } catch (e) { }   // the CEC Census app on this device already knows the census link
+  return { api: CFG.api || api, relay: CFG.relay || '', secret: CFG.secret || '', pw: '', hours: CFG.hours || 1,
+    hod: CFG.hod || 'stress_hod', rmo: CFG.rmo || 'stress_rmo', doc: CFG.doc || 'stress_doc', nurse: CFG.nurse || 'stress_nurse', echo: CFG.echo || 'stress_echo' };
+}
+var RUN_HOURS = [[1, '1 hour'], [2, '2 hours'], [6, '6 hours'], [12, '12 hours'], [23, 'Full day (23 hours)']];
+var PACE = [0.25, 0.5, 1, 1.5, 2, 1];                     // patients a minute in the 6 steps (the last step comes back down)
+var LABEL = { apiLogin: 'Sign in', apiState: 'Refresh (open the census)', apiAddEntry: 'Register a patient (MR / OPD No.)', apiGetShift: 'Open the patient list',
+  apiUpdateEntry: 'Save vitals / diagnosis', apiRbsDone: 'Blood sugar', apiEcgDone: 'ECG tick', apiDcAdmit: 'Day Care admission', apiEchoSave: 'Save an echo report',
+  apiRepSend: 'Send a report to the HOD', apiEchoList: 'Open echo reports', apiEchoGet: 'Open one echo report', apiRepSign: 'Sign a report', apiRepBack: 'Send a report back',
+  apiEttSave: 'Save an ETT report', apiEttList: 'Open ETT reports', apiEttGet: 'Open one ETT report', apiPatientList: 'Patients list (records)', apiMrRegister: 'MR register (records)',
+  apiTodayList: 'Today’s list (records)', apiDemoAs: 'Practice role', apiPing: 'Is the census there?' };
+
+/* ---------- the census server: the same POST the phone app makes ---------- */
+var W = null;   // the running test
+function api(fn, args, rb) {
+  var t0 = Date.now(), ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 90000);
+  return fetch(CFG.api, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), signal: ctl.signal, cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+    clearTimeout(tm);
+    var o; try { o = JSON.parse(t); } catch (e) { throw mark(new Error('The census did not answer as expected.'), 'fail'); }
+    if (!o.ok) {
+      var m = String(o.error || ''), k = /too many times|Service invoked|Exceeded|quota|Lock|lock timeout|timed out|Timeout|Internal error|try again later|Server error|busy/i.test(m) && !/^[A-Z]+:/.test(m) ? 'fail' : 'refused';
+      if (/^AUTH:/.test(m)) k = 'auth';
+      throw mark(new Error(m), k);
+    }
+    var v = o.result; if (typeof v === 'string' && (v.charAt(0) === '{' || v.charAt(0) === '[')) { try { v = JSON.parse(v); } catch (e) { } }
+    rec(fn, Date.now() - t0, 'ok', rb); return v;
+  }, function (e) {
+    clearTimeout(tm);
+    if (e && e.kind) throw e;
+    throw mark(new Error(e && e.name === 'AbortError' ? 'No answer in 90 seconds' : 'No internet'), e && e.name === 'AbortError' ? 'fail' : 'offline');
+  }).catch(function (e) { if (!e.kind) e.kind = 'fail'; if (e.kind !== 'auth') rec(fn, Date.now() - t0, e.kind, rb, e.message); throw e; });
+}
+function mark(e, k) { e.kind = k; return e; }
+
+/* ---------- measurements ---------- */
+function rec(fn, ms, kind, rb, msg) {
+  if (!W) return;
+  var st = W.step, M = W.M[st] || (W.M[st] = {}), a = M[fn] || (M[fn] = { n: 0, ok: [], refused: 0, fail: 0, offline: 0 });
+  a.n++; if (kind === 'ok') a.ok.push(ms); else a[kind] = (a[kind] || 0) + 1;
+  W.recent.push({ t: simNow(), ms: ms, k: kind });
+  if (kind !== 'ok') {
+    var key = kind + '|' + fn + '|' + String(msg || '').slice(0, 140), x = W.errs[key] || (W.errs[key] = { kind: kind, fn: fn, msg: String(msg || ''), n: 0, first: Date.now(), last: 0, step: st });
+    x.n++; x.last = Date.now();
+  }
+  if (rb) { rb.calls++; rb.lastMs = ms; }
+}
+function q(arr, p) { if (!arr.length) return null; var s = arr.slice().sort(function (a, b) { return a - b; }); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]; }
+function windowStats(minutes) {
+  var from = simNow() - minutes * 60000, L = W.recent.filter(function (x) { return x.t >= from; }), ok = L.filter(function (x) { return x.k === 'ok'; }).map(function (x) { return x.ms; });
+  var fail = L.filter(function (x) { return x.k === 'fail'; }).length;
+  return { n: L.length, med: q(ok, 0.5), p95: q(ok, 0.95), fail: fail, failPct: L.length ? fail / L.length : 0, perMin: L.length / minutes };
+}
+
+/* ---------- simulated time: the test runs FAST times quicker in tests ---------- */
+function simNow() { return W ? W.t0 + (Date.now() - W.t0) * FAST : Date.now(); }
+function elapsed() { return simNow() - W.t0; }
+
+/* ---------- made-up patients (practice data only) ---------- */
+var FIRST_M = ['MUHAMMAD', 'AHMED', 'ALI', 'BILAL', 'USMAN', 'HAMZA', 'FAHAD', 'IMRAN', 'KASHIF', 'SAJID', 'TARIQ', 'ZUBAIR', 'NADEEM', 'ASIF', 'RASHID', 'SHAHID'];
+var FIRST_F = ['AYESHA', 'FATIMA', 'ZAINAB', 'MARIUM', 'SANA', 'NOOR', 'HINA', 'RABIA', 'SAIRA', 'SHAZIA', 'NAZIA', 'RUKHSANA', 'SAMINA', 'KHADIJA', 'BUSHRA', 'AMNA'];
+var LAST = ['KHAN', 'AHMED', 'SIDDIQUI', 'QURESHI', 'SHAIKH', 'BALOCH', 'MEMON', 'ANSARI', 'HUSSAIN', 'RAZA', 'ABBASI', 'JAMALI', 'MALIK', 'BUTT', 'CHAUDHRY', 'MIRZA'];
+var DX = ['CHEST PAIN', 'HYPERTENSION', 'ACUTE CORONARY SYNDROME', 'PALPITATIONS', 'HEART FAILURE', 'SHORTNESS OF BREATH', 'ATRIAL FIBRILLATION', 'SYNCOPE'];
+var OUTS = ['DIS', 'DIS', 'DIS', 'FU', 'REF', 'RIN'];
+function code3(n) { var s = ''; for (var i = 0; i < 3; i++) { s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26); } return s; }
+function newPatient() {
+  var sex = chance(0.55) ? 'M' : 'F', n = W.made++;
+  var name = (sex === 'M' ? pick(FIRST_M) : pick(FIRST_F)) + ' ' + pick(LAST) + ' ' + W.tag + code3(n);
+  var cat = 'EMR', r = Math.random();                    // the census decides what each shift allows: a refused kind is left alone for 30 min
+  if (!W.noCat.OPD && r < 0.3) cat = 'OPD'; else if (!W.noCat.ECHO && r < 0.42) cat = 'ECHO'; else if (!W.noCat.ETT && r < 0.48) cat = 'ETT';
+  var mob = '03' + String(Math.floor(rnd(0, 5))) + String(Math.floor(rnd(0, 10))) + '-' + String(Math.floor(rnd(1000000, 9999999)));
+  return { name: name, age: Math.floor(rnd(18, 85)), sex: sex, cat: cat, mob: mob, cid: 'stress-' + W.tag + '-' + n };
+}
+
+/* ---------- the robots ---------- */
+function Robot(n, name, role, login) { this.n = n; this.name = name; this.role = role; this.login = login; this.tok = ''; this.st = 'wait'; this.msg = 'Waiting to start'; this.scr = 'idle'; this.f = {}; this.fo = ''; this.cnt = 0; this.calls = 0; this.lastMs = null; this.when = 0; }
+Robot.prototype.say = function (st, msg, scr, f, fo) { this.st = st; this.msg = msg; if (scr) { this.scr = scr; this.f = f || {}; } this.fo = fo || ''; this.when = Date.now(); paintSoon(); };
+Robot.prototype.call = async function (fn, args) {
+  for (var tries = 0; ; tries++) {
+    if (!W || W.stopped) throw mark(new Error('stopped'), 'stop');
+    await waitOnline(this);
+    try { return await api(fn, [this.tok].concat(args || []), this); }
+    catch (e) {
+      if (e.kind === 'auth' && tries < 2) { await this.signIn(); continue; }
+      if (e.kind === 'offline') { goOffline(); if (this.n === 1) throw e; if (tries < 50) continue; }   // the desk does not wait: it keeps the patient itself
+      if (e.kind === 'fail' && tries < 2) { this.say('wait', 'The census is slow or refused (' + e.message.slice(0, 60) + '); trying again'); await sleep(rnd(5000, 15000)); continue; }
+      throw e;
+    }
+  }
+};
+Robot.prototype.signIn = async function () {
+  this.say('work', 'Signing in as ' + this.login, 'login', { id: this.login, pw: '••••••' }, 'pw');
+  for (var i = 0; ; i++) {
+    await waitOnline(this);
+    try { var r = await api('apiLogin', [this.login, CFG.pw, true, false], this); this.tok = r.token; return; }
+    catch (e) { if (e.kind === 'offline') { goOffline(); continue; } if (i >= 2 || e.kind === 'refused') throw e; await sleep(5000); }
+  }
+};
+/* typing as a person would (the watchers see the letters arrive) */
+Robot.prototype.type = async function (key, text, cps) {
+  var s = String(text); cps = cps || 7;
+  for (var i = 1; i <= s.length; i += Math.max(1, Math.round(cps / 4))) { this.f[key] = s.slice(0, i); this.fo = key; paintSoon(); await sleep(1000 / 4); }
+  this.f[key] = s; paintSoon();
+};
+async function waitOnline(rb) { if (rb && rb.n === 1) return; while (W && W.offline && !W.stopped) { if (rb && rb.role !== 'Registration desk') rb.say('off', 'No internet: waiting'); await sleep(3000); } }
+function goOffline() {
+  if (!W || W.offline) return;
+  W.offline = true; W.offSince = Date.now(); W.offTimes++; log('The internet is off (the census cannot be reached). The desk keeps registering with its own numbers.');
+  (async function () {                                   // a quick check every 15 seconds until the census answers again
+    while (W && W.offline && !W.stopped) { await new Promise(function (r) { setTimeout(r, 15000); }); try { await api('apiPing', [], null); W.offline = false; W.offTotal += Date.now() - W.offSince; log('The internet is back after ' + dur(Date.now() - W.offSince) + '.'); flushQueue(); } catch (e) { } }
+  })();
+}
+function log(s) { if (!W) return; W.log.unshift(hm(Date.now()) + '  ' + s); W.log.length = Math.min(W.log.length, 60); paintSoon(); }
+
+/* how fast: patients a minute now (rises step by step; held at the breaking point) */
+function stepAt() { return Math.min(5, Math.floor(elapsed() / (W.durMs / 6))); }
+function paceNow() { var p = PACE[W.step]; return W.held != null ? Math.min(p, W.held) : p; }
+function busyFactor() { return Math.max(0.5, paceNow()); }   // the other robots work faster when more patients come
+
+/* 1. Registration desk */
+async function deskLoop(rb) {
+  while (!W.stopped && elapsed() < W.durMs) {
+    var gap = 60000 / paceNow();
+    if (W.burst > 0) { W.burst--; gap = 6000; }
+    if (!W.offline && (W.flushing || W.queue.length)) { rb.say('work', 'Sending the patients kept on the desk first'); if (!W.flushing) flushQueue(); await sleep(2000); continue; }   // in order, as the CEC Register app does
+    var wait = W.nextReg - simNow(); if (wait > 0) { rb.say('wait', 'Next patient in ' + Math.round(wait / 1000) + ' s', 'reg', rb.f); await sleep(Math.min(wait, 20000)); continue; }
+    W.nextReg = simNow() + gap * rnd(0.6, 1.4);
+    var p = newPatient(); rb.f = {}; rb.scr = 'reg';
+    rb.say('work', 'Registering ' + p.name, 'reg', {}, 'name');
+    await rb.type('name', p.name, 9); await rb.type('age', p.age); rb.f.sex = { M: 'Male', F: 'Female' }[p.sex]; rb.fo = 'sex'; paintSoon(); await sleep(700);
+    if (p.cat === 'ECHO' || p.cat === 'ETT') await rb.type('mob', p.mob, 10);
+    rb.f.cat = { EMR: 'Emergency / Resus', OPD: 'OPD', ECHO: 'Echo', ETT: 'ETT' }[p.cat]; rb.fo = 'cat'; paintSoon(); await sleep(600); rb.fo = 'save'; rb.f.saving = 1; paintSoon();
+    if (W.offline) { offlineReg(rb, p); continue; }
+    var body = { name: p.name, age: p.age, sex: p.sex, cat: p.cat, autoMr: true, clientId: p.cid };
+    if (p.cat === 'ECHO') body.echoReg = 1; if (p.cat === 'ECHO' || p.cat === 'ETT') body.mob = p.mob;
+    try {
+      var r = await rb.call('apiAddEntry', ['', JSON.stringify(body)]);
+      p.mr = r.mr; p.id = r.id; p.shiftId = r.shiftId; p.at = simNow(); W.pts.push(p); W.byCat[p.cat] = (W.byCat[p.cat] || 0) + 1; rb.cnt++;
+      if (p.cat !== 'OPD' && /\d+$/.test(String(r.mr || ''))) W.lastMr = String(r.mr);   // the last MR No. (practice copy: DEMO-0055)
+      rb.f.saving = 0; rb.f.mr = (p.cat === 'OPD' ? 'OPD No. ' : 'MR No. ') + r.mr; rb.say('work', p.name + ': ' + rb.f.mr, 'reg', rb.f, 'mr'); await sleep(1500);
+    } catch (e) {
+      if (e.kind === 'stop') return;
+      if (e.kind === 'offline') { offlineReg(rb, p); continue; }
+      if (e.kind === 'refused' && p.cat !== 'EMR') { W.noCat[p.cat] = simNow() + 30 * 60000; log('The census refused ' + p.cat + ' now (' + e.message.slice(0, 80) + '); the desk registers others for 30 min.'); }
+      rb.say('wait', 'Not saved: ' + e.message.slice(0, 90), 'reg', rb.f); await sleep(3000);
+    }
+    Object.keys(W.noCat).forEach(function (k) { if (W.noCat[k] < simNow()) delete W.noCat[k]; });
+  }
+  rb.say('wait', 'Done: ' + rb.cnt + ' patients');
+}
+/* no internet: the desk gives the next number itself and keeps the patient; sent when the internet is back (as the CEC Register app does) */
+function nextNo(s) { var m = /^(.*?)(\d+)$/.exec(String(s || '')); if (!m) return String(Date.now() % 100000); var n = String(+m[2] + 1); while (n.length < m[2].length) n = '0' + n; return m[1] + n; }
+function offlineReg(rb, p) {
+  p.cat = 'EMR'; W.lastMr = nextNo(W.lastMr); p.mr = W.lastMr; p.offlineAt = new Date().toISOString();
+  W.queue.push(p); W.maxQueue = Math.max(W.maxQueue, W.queue.length); rb.cnt++;
+  rb.f.saving = 0; rb.f.mr = 'MR No. ' + p.mr + ' (no internet: kept on the desk)'; rb.say('off', p.name + ': kept on the desk, MR ' + p.mr, 'reg', rb.f, 'mr');
+}
+async function flushQueue() {
+  if (!W || W.flushing || !W.queue.length) return;
+  W.flushing = true; var rb = W.R[0], t0 = Date.now(), n = W.queue.length;
+  log('Sending ' + n + ' patient' + (n === 1 ? '' : 's') + ' kept on the desk…');
+  while (W.queue.length && !W.offline && !W.stopped) {
+    var p = W.queue[0];
+    try {
+      var r = await rb.call('apiAddEntry', ['', JSON.stringify({ name: p.name, age: p.age, sex: p.sex, cat: 'EMR', mr: p.mr, offlineAt: p.offlineAt, clientId: p.cid })]);
+      W.queue.shift(); if (r && (r.moved || r.mq)) { W.clashes++; log('Number given twice: ' + p.name + ' waits for the Morning register.'); }
+      else { p.mr = r.mr || p.mr; p.id = r.id; p.shiftId = r.shiftId; p.at = simNow(); W.pts.push(p); }
+      W.sentLate++;
+    } catch (e) { if (e.kind === 'stop' || e.kind === 'offline') break; W.queue.shift(); W.lost.push(p.name + ': ' + e.message.slice(0, 80)); }
+  }
+  if (!W.queue.length) { W.drains.push(Date.now() - t0); log('All ' + n + ' sent in ' + dur(Date.now() - t0) + '.'); }
+  W.flushing = false;
+}
+
+/* the open shift's list, as a nurse or doctor sees it (every look = a real read on the server) */
+async function lookList(rb) {
+  var st = W.shiftId;
+  if (!st) { var s = await rb.call('apiState', []); W.shiftId = st = (s && s.open && s.open.id) || ''; }
+  var sh = st ? await rb.call('apiGetShift', [st]) : null;
+  if (sh && sh.entries) { var m = {}; sh.entries.forEach(function (e) { m[e.id] = e; }); return m; }
+  W.shiftId = ''; return {};
+}
+function todo(test) { return W.pts.filter(function (p) { return p.id && test(p) && !p.busy; }); }
+
+/* 2. Nurse: vitals, blood sugar, ECG */
+async function nurseLoop(rb, sugarOnly) {
+  while (!W.stopped && elapsed() < W.durMs) {
+    var L = todo(function (p) { return sugarOnly ? p.vit && !p.sugar && p.cat !== 'ECHO' : !p.vit && p.cat !== 'OPD' || (!p.vit && chance(0.5)); });
+    if (!L.length) { rb.say('wait', 'No patient waiting for ' + (sugarOnly ? 'blood sugar' : 'vitals')); await sleep(20000 / busyFactor()); continue; }
+    var p = L[0]; p.busy = rb.n;
+    try {
+      rb.say('work', 'Opening the list', 'list', { title: 'Patients of this shift', who: p.name });
+      var m = await lookList(rb), e = m[p.id];
+      if (!e) { p.vit = p.sugar = 1; p.busy = 0; continue; }
+      if (!sugarOnly) {
+        var v = { bp: Math.floor(rnd(100, 175)) + '/' + Math.floor(rnd(60, 105)), pulse: String(Math.floor(rnd(58, 118))), spo2: String(Math.floor(rnd(90, 100))), temp: (rnd(97, 100.4)).toFixed(1) };
+        rb.say('work', 'Vitals: ' + p.name, 'vit', { name: p.name, mr: p.mr });
+        await rb.type('bp', v.bp); await rb.type('pulse', v.pulse); await rb.type('spo2', v.spo2); await rb.type('temp', v.temp); rb.fo = 'save'; paintSoon();
+        var e2 = Object.assign({}, e, { bp: v.bp, pulse: v.pulse, spo: v.spo2, spo2: v.spo2, temp: v.temp });
+        await rb.call('apiUpdateEntry', [p.shiftId, JSON.stringify(e2)]); p.vit = 1; rb.cnt++;
+        if (chance(0.4)) { rb.say('work', 'ECG done: ' + p.name, 'vit', rb.f, 'ecg'); rb.f.ecg = 'Done'; await rb.call('apiEcgDone', [p.shiftId, p.id, true]); }
+      }
+      if (sugarOnly || chance(0.3)) {
+        var sv = String(Math.floor(rnd(80, 320))); rb.say('work', 'Blood sugar: ' + p.name, 'vit', Object.assign(rb.f, { name: p.name, mr: p.mr }), 'sugar'); await rb.type('sugar', 'Random ' + sv);
+        await rb.call('apiRbsDone', [p.shiftId, p.id, true, JSON.stringify({ type: 'R', val: sv })]); p.sugar = 1; if (sugarOnly) rb.cnt++;
+      }
+      if (sugarOnly && chance(0.06)) {
+        rb.say('work', 'Day Care admission: ' + p.name, 'dc', { name: p.name, mr: p.mr }, 'why'); await rb.type('why', 'IV MEDICATION; OBSERVATION');
+        try { await rb.call('apiDcAdmit', [JSON.stringify({ id: p.id, why: 'IV MEDICATION; OBSERVATION', clientId: p.cid + '-dc' })]); W.dc++; } catch (e) { if (e.kind === 'stop') return; }
+      }
+      p.busy = 0; if (sugarOnly) p.sugar = 1;
+    } catch (e) { p.busy = 0; if (e.kind === 'stop') return; if (e.kind === 'refused') { p.vit = 1; p.sugar = 1; } rb.say('wait', 'Not saved: ' + e.message.slice(0, 90)); }
+    await sleep(rnd(15000, 45000) / busyFactor());
+  }
+  rb.say('wait', 'Done: ' + rb.cnt);
+}
+
+/* 6-8. Doctors: diagnosis and disposal (sign-off) */
+async function doctorLoop(rb) {
+  while (!W.stopped && elapsed() < W.durMs) {
+    var L = todo(function (p) { return (p.vit || simNow() - p.at > 20 * 60000) && !p.dx && (p.cat === 'EMR' || p.cat === 'OPD'); });
+    if (!L.length) { rb.say('wait', 'No patient waiting for a doctor'); await sleep(25000 / busyFactor()); continue; }
+    var p = L[Math.floor(Math.random() * Math.min(3, L.length))]; p.busy = rb.n;
+    try {
+      rb.say('work', 'Seeing ' + p.name, 'list', { title: 'Patients waiting for a doctor', who: p.name });
+      var m = await lookList(rb), e = m[p.id]; if (!e) { p.dx = 1; p.busy = 0; continue; }
+      var dx = pick(DX), out = pick(OUTS);
+      rb.say('work', 'Diagnosis for ' + p.name, 'dx', { name: p.name, mr: p.mr, bp: e.bp || '' }, 'dx'); await rb.type('dx', dx, 10);
+      rb.f.out = { DIS: 'Sent home', FU: 'Planned for cardiac follow-up', REF: 'Referred out', RIN: 'Referred to other OPD' }[out]; rb.fo = 'out'; paintSoon(); await sleep(1500);
+      rb.fo = 'save'; paintSoon();
+      await rb.call('apiUpdateEntry', [p.shiftId, JSON.stringify(Object.assign({}, e, { dxs: [dx], out: out, signed: true }))]); p.dx = 1; rb.cnt++;
+    } catch (e) { if (e.kind === 'stop') return; if (e.kind === 'refused') p.dx = 1; rb.say('wait', 'Not saved: ' + e.message.slice(0, 90)); }
+    p.busy = 0; await sleep(rnd(40000, 120000) / busyFactor());
+  }
+  rb.say('wait', 'Done: ' + rb.cnt);
+}
+
+/* 3. Echo technician (final reports, sends to the HOD) and 10. Echo aide (provisional reports) */
+var ECHO_STEPS = ['Patient', 'Measurements', 'Left ventricle', 'Valves', 'Doppler', 'Final echo report'];
+async function echoLoop(rb, aide) {
+  while (!W.stopped && elapsed() < W.durMs) {
+    var L = aide ? todo(function (p) { return p.cat === 'ECHO' && !p.echo; }) : todo(function (p) { return p.cat === 'ECHO' && (p.echo === 'draft' || p.echo === 'back' || (!p.echo && simNow() - p.at > 15 * 60000)); });
+    if (!L.length) { rb.say('wait', 'No echo patient waiting'); await sleep(30000 / busyFactor()); continue; }
+    var p = L[0]; p.busy = rb.n;
+    try {
+      var f = { name: p.name, mr: p.mr, step: 0 };
+      rb.say('work', (aide ? 'Provisional echo: ' : 'Echo report: ') + p.name, 'echo', f, 'lvef');
+      var rep = { date: pkDay(), name: p.name, entryId: p.id, sex: p.sex, age: String(p.age), ref: 'DR CEC', nid: p.echoNid || ('ec' + p.cid.replace(/[^a-z0-9]/gi, '').slice(-10)),
+        lvef: String(Math.floor(rnd(30, 65))), lv: 'Normal LV size; ' + pick(['normal', 'mildly reduced', 'moderately reduced']) + ' systolic function', valves: pick(['Normal valves', 'Mild MR', 'Mild TR', 'Moderate MR']),
+        final: pick(['Normal study', 'LV systolic dysfunction', 'Mild valvular disease']), rs: aide ? 'P' : 'F' };
+      if (p.echoId) rep.id = p.echoId;
+      for (var s = 0; s < ECHO_STEPS.length; s++) { rb.f.step = s; paintSoon(); if (s === 1) await rb.type('lvef', rep.lvef + ' %'); else if (s === 2) await rb.type('lv', rep.lv, 14); else if (s === 3) await rb.type('valves', rep.valves, 12); else if (s === 5) await rb.type('final', rep.final, 12); else await sleep(1800); }
+      rb.fo = 'save'; paintSoon();
+      var r = await rb.call('apiEchoSave', [JSON.stringify(rep)]); p.echoId = (r && (r.id || (r.rec && r.rec.id))) || p.echoId; p.echoNid = rep.nid;
+      if (aide) { p.echo = 'draft'; rb.cnt++; }
+      else {
+        rb.say('work', 'Sending to the HOD: ' + p.name, 'echo', rb.f, 'send');
+        await rb.call('apiRepSend', [JSON.stringify({ kind: 'echo', id: p.echoId })]); p.echo = 'sent'; rb.cnt++; W.echoSent++;
+      }
+    } catch (e) { if (e.kind === 'stop') return; if (e.kind === 'refused') p.echo = p.echo || 'x'; rb.say('wait', 'Not saved: ' + e.message.slice(0, 90)); }
+    p.busy = 0; await sleep(rnd(60000, 150000) / busyFactor());
+  }
+  rb.say('wait', 'Done: ' + rb.cnt);
+}
+
+/* 5. Admin RMO: ETT reports (PART 1), sends them; signs ETT reports too */
+async function ettLoop(rb) {
+  while (!W.stopped && elapsed() < W.durMs) {
+    var L = todo(function (p) { return p.cat === 'ETT' && !p.ett; });
+    if (L.length) {
+      var p = L[0]; p.busy = rb.n;
+      try {
+        var d = { name: p.name, mr: p.mr, age: String(p.age), sex: p.sex, date: pkDay(), proto: 'Bruce', time: '0' + Math.floor(rnd(6, 10)) + ':' + pad(Math.floor(rnd(0, 60))), mets: rnd(6, 13).toFixed(1),
+          hrRest: String(Math.floor(rnd(60, 95))), hrMax: String(Math.floor(rnd(130, 175))), bpRest: '120/80', bpMax: '170/90', conclusion: pick(['Negative for inducible ischaemia', 'Negative for inducible ischaemia', 'Positive for inducible ischaemia']) };
+        rb.say('work', 'ETT report: ' + p.name, 'ett', { name: p.name, mr: p.mr }, 'mets');
+        await rb.type('mets', d.mets + ' METs'); await rb.type('hr', d.hrRest + ' → ' + d.hrMax); await rb.type('conc', d.conclusion, 14); rb.fo = 'save'; paintSoon();
+        var r = await rb.call('apiEttSave', [JSON.stringify({ entryId: p.id, data: d, pages: [], rs: 'F' })]); p.ettId = r && (r.id || (r.rec && r.rec.id));
+        if (p.ettId) { rb.say('work', 'Sending the ETT report: ' + p.name, 'ett', rb.f, 'send'); await rb.call('apiRepSend', [JSON.stringify({ kind: 'ett', id: p.ettId })]); W.ettSent++; }
+        p.ett = 1; rb.cnt++;
+      } catch (e) { if (e.kind === 'stop') return; p.ett = 1; rb.say('wait', 'Not saved: ' + e.message.slice(0, 90)); }
+      p.busy = 0;
+    } else await signSome(rb, 'ett');
+    await sleep(rnd(50000, 120000) / busyFactor());
+  }
+  rb.say('wait', 'Done: ' + rb.cnt);
+}
+/* 4. HOD: opens each report waiting for a signature, reads it, signs (or sends one back now and then) */
+async function hodLoop(rb) {
+  while (!W.stopped && elapsed() < W.durMs) {
+    var n = await signSome(rb, 'echo'); if (!n) n = await signSome(rb, 'ett');
+    await sleep((n ? rnd(20000, 50000) : 45000) / busyFactor());
+  }
+  rb.say('wait', 'Done: ' + rb.cnt);
+}
+async function signSome(rb, kind) {
+  try {
+    rb.say('work', 'Opening ' + (kind === 'ett' ? 'ETT' : 'echo') + ' reports', 'list', { title: (kind === 'ett' ? 'ETT' : 'Echo') + ' reports waiting for my signature' });
+    var L = await rb.call(kind === 'ett' ? 'apiEttList' : 'apiEchoList', kind === 'ett' ? ['{}'] : []); L = Array.isArray(L) ? L : (L && (L.list || L.reports)) || [];
+    var w = L.filter(function (x) { return x && x.sgp && x.sgp.st === 'W'; });
+    if (!w.length) { rb.say('wait', 'Nothing waiting for a signature'); return 0; }
+    var x = w[0];
+    rb.say('work', 'Reading ' + (x.name || 'a report'), 'sign', { name: x.name || '', mr: x.mr || '', kind: kind }, 'read');
+    await rb.call(kind === 'ett' ? 'apiEttGet' : 'apiEchoGet', [x.id]); await sleep(rnd(8000, 20000));
+    if (chance(0.07)) {
+      rb.fo = 'back'; rb.f.note = 'PLEASE CHECK THE LVEF'; paintSoon();
+      await rb.call('apiRepBack', [JSON.stringify({ kind: kind, id: x.id, n: 'PLEASE CHECK THE LVEF' })]); W.backs++;
+      var p = W.pts.filter(function (q) { return q.echoId === x.id; })[0]; if (p) p.echo = 'back';
+    } else { rb.fo = 'sign'; paintSoon(); await rb.call('apiRepSign', [JSON.stringify({ kind: kind, id: x.id })]); W.signed++; rb.cnt++; }
+    return 1;
+  } catch (e) { if (e.kind === 'stop') throw e; rb.say('wait', 'Not done: ' + e.message.slice(0, 90)); return 0; }
+}
+/* 11. Records: the lists and registers people open all day (reads only; nothing is printed) */
+async function recordsLoop(rb) {
+  var jobs = [['apiPatientList', function () { return [pkDay(simNow() - 86400000), pkDay()]; }, 'Patients of the last two days'], ['apiEchoList', function () { return []; }, 'Echo reports'],
+    ['apiEttList', function () { return ['{}']; }, 'ETT reports'], ['apiMrRegister', function () { return []; }, 'MR register'], ['apiTodayList', function () { return ['{}']; }, 'Today’s list'], ['apiState', function () { return []; }, 'Refresh']];
+  while (!W.stopped && elapsed() < W.durMs) {
+    var j = pick(jobs);
+    try { rb.say('work', 'Opening: ' + j[2], 'list', { title: j[2] }); var r = await rb.call(j[0], j[1]()); rb.f.rows = Array.isArray(r) ? r.length : ''; rb.cnt++; paintSoon(); }
+    catch (e) { if (e.kind === 'stop') return; rb.say('wait', 'Could not open: ' + e.message.slice(0, 80)); }
+    await sleep(rnd(60000, 150000) / Math.max(0.5, busyFactor() / 1.5));
+  }
+  rb.say('wait', 'Done: ' + rb.cnt);
+}
+
+/* ---------- the run ---------- */
+async function start() {
+  var hours = +$('cHours').value; CFG = { api: $('cApi').value.trim(), relay: $('cRelay').value.trim(), secret: $('cSecret').value.trim(), pw: $('cPw').value, hours: hours,
+    hod: $('cHod').value.trim(), rmo: $('cRmo').value.trim(), doc: $('cDoc').value.trim(), nurse: $('cNurse').value.trim(), echo: $('cEcho').value.trim() };
+  if (!/\/exec$/.test(CFG.api) && !/^https:\/\/census\.test/.test(CFG.api)) return note('The census link must end in /exec.');
+  if (!CFG.pw) return note('Type the practice password.');
+  var save = Object.assign({}, CFG); delete save.pw; LS.set('cfg', save);
+  var t0 = Date.now();
+  W = { t0: t0, durMs: hours * 3600000, step: 0, M: {}, recent: [], errs: {}, log: [], pts: [], queue: [], made: 0, tag: code3(Math.floor(Math.random() * 17576)).slice(0, 2), noCat: {}, byCat: {},
+    nextReg: t0, burst: 0, lastStep: 0, held: null, breakAt: null, offline: false, offTimes: 0, offTotal: 0, maxQueue: 0, sentLate: 0, clashes: 0, lost: [], drains: [], dc: 0,
+    echoSent: 0, ettSent: 0, signed: 0, backs: 0, stopped: false, done: false, shiftId: '', steps: [] };
+  W.R = [new Robot(1, 'Robot 1', 'Registration desk', CFG.nurse), new Robot(2, 'Robot 2', 'Nurse: vitals, ECG', CFG.nurse), new Robot(3, 'Robot 3', 'Echo technician', CFG.echo),
+    new Robot(4, 'Robot 4', 'HOD: signs reports', CFG.hod), new Robot(5, 'Robot 5', 'Admin RMO: ETT, signs', CFG.rmo), new Robot(6, 'Robot 6', 'Doctor', CFG.doc),
+    new Robot(7, 'Robot 7', 'Doctor', CFG.doc), new Robot(8, 'Robot 8', 'Doctor', CFG.doc), new Robot(9, 'Robot 9', 'Nurse: sugar, Day Care', CFG.nurse),
+    new Robot(10, 'Robot 10', 'Echo aide (provisional)', CFG.echo), new Robot(11, 'Robot 11', 'Records: lists, registers', CFG.doc)];
+  wake(); showRun(); log('Started: ' + RUN_HOURS.filter(function (x) { return x[0] === hours; })[0][1] + ', about ' + expected(hours) + ' patients.');
+  try {
+    for (var i = 0; i < W.R.length; i++) { await W.R[i].signIn(); }
+    await api('apiDemoAs', [W.R[3].tok, 'hod'], W.R[3]).catch(function (e) { log('Practice role HOD not set: ' + e.message); });
+    await api('apiDemoAs', [W.R[4].tok, 'rmo'], W.R[4]).catch(function (e) { log('Practice role Admin RMO not set: ' + e.message); });
+    await api('apiDemoAs', [W.R[5].tok, 'doc'], W.R[5]).catch(function () { });
+  } catch (e) { log('Sign-in failed: ' + e.message + '. Check the practice IDs and the password.'); W.stopped = true; paint(); return; }
+  W.t0 = Date.now(); W.nextReg = W.t0;
+  var loops = [deskLoop(W.R[0]), nurseLoop(W.R[1]), echoLoop(W.R[2]), hodLoop(W.R[3]), ettLoop(W.R[4]), doctorLoop(W.R[5]), doctorLoop(W.R[6]), doctorLoop(W.R[7]), nurseLoop(W.R[8], true), echoLoop(W.R[9], true), recordsLoop(W.R[10])];
+  W.loops = loops; ticker(); relayLoop();
+  await Promise.all(loops.map(function (p) { return p.catch(function () { }); }));
+  await finish();
+}
+function expected(hours) { var m = hours * 60 / 6, n = 0; PACE.forEach(function (p) { n += p * m; }); return Math.round(n + 50); }
+async function ticker() {                                  // every few seconds: the step, the burst, the breaking point
+  while (W && !W.done) {
+    var s = stepAt();
+    if (s !== W.step) { W.steps.push({ step: W.step, end: Date.now() }); W.burst = 10; log('Step ' + (W.step + 1) + ' ended (burst of 10 patients). Step ' + (s + 1) + ': ' + PACE[s] + ' patient' + (PACE[s] === 1 ? '' : 's') + ' a minute.'); W.step = s; }
+    if (W.recent.length > 4000) W.recent = W.recent.filter(function (x) { return x.t >= simNow() - 15 * 60000; });
+    var ws = windowStats(10);
+    if (W.held == null && ws.n >= 20 && !W.offline && ((ws.med || 0) > 15000 || ws.failPct > 0.05)) { W.held = paceNow(); W.breakAt = { step: W.step + 1, pace: W.held, med: ws.med, fail: ws.failPct, at: Date.now() }; log('Breaking point: saves typically take ' + secs(ws.med) + ' and ' + Math.round(ws.failPct * 100) + '% fail. The load stops rising here.'); }
+    if (elapsed() >= W.durMs) W.stopped = true;
+    paint(); await new Promise(function (r) { setTimeout(r, 2000); });
+    if (W.stopped) break;
+  }
+}
+async function finish() {
+  if (W.done) return; W.stopped = true; W.done = true; W.end = Date.now(); log('Finished. Checking the census…');
+  W.steps.push({ step: W.step, end: W.end });
+  try {   // every patient counted once? every number once?
+    var rb = W.R[10]; W.stopped = false; var L = await rb.call('apiPatientList', [pkDay(W.t0 - 86400000), pkDay(Date.now() + 86400000)]); W.stopped = true;
+    L = Array.isArray(L) ? L : (L && (L.list || L.entries || L.patients)) || [];
+    L = [].concat.apply([], L.map(function (x) { return x && Array.isArray(x.entries) ? x.entries : [x]; }));   // a list of shifts, each with its patients
+    var mine = L.filter(function (x) { return x && x.name && x.name.indexOf(' ' + W.tag) > 0 && x.cat !== 'DC' && !x.dcOf; }), names = {}, mrs = {}, dupN = 0, dupM = 0;   // a Day Care admission is its own record with the same name
+    mine.forEach(function (x) { if (names[x.name]) dupN++; names[x.name] = 1; var k = (x.cat === 'OPD' ? 'O' : 'M') + x.mr; if (x.mr) { if (mrs[k]) dupM++; mrs[k] = 1; } });
+    var miss = W.pts.filter(function (p) { return !names[p.name]; }).length;
+    W.check = { found: mine.length, expected: W.pts.length, dupNames: dupN, dupNums: dupM, missing: miss };
+  } catch (e) { W.stopped = true; W.check = { err: e.message }; }
+  log('Report ready.'); paint(); relayPut(true);
+}
+function stop() { if (!W || W.done) return; if (!confirm('Stop the stress test now? The report is made from what was done so far.')) return; W.stopped = true; log('Stopped by hand.'); }
+
+/* ---------- keep the screen awake (the device must not sleep during the test) ---------- */
+var WL = null;
+function wake() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { WL = l; }).catch(function () { }); } catch (e) { } }
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && W && !W.done) wake(); });
+
+/* ---------- the relay (Test_Inspect watches through it) ---------- */
+function snapshot(full) {
+  var ws = windowStats(10);
+  var o = { v: 1, at: Date.now(), t0: W.t0, durMs: W.durMs, fast: FAST, step: W.step, pace: paceNow(), held: W.held, breakAt: W.breakAt, offline: W.offline, queue: W.queue.length, done: !!W.done,
+    pts: W.pts.length + W.queue.length, byCat: W.byCat, echoSent: W.echoSent, ettSent: W.ettSent, signed: W.signed, backs: W.backs, dc: W.dc, clashes: W.clashes,
+    win: { n: ws.n, med: ws.med, p95: ws.p95, fail: ws.fail, perMin: ws.perMin }, log: W.log.slice(0, 15),
+    R: W.R.map(function (r) { return { n: r.n, name: r.name, role: r.role, st: r.st, msg: r.msg, scr: r.scr, f: r.f, fo: r.fo, cnt: r.cnt, calls: r.calls, ms: r.lastMs }; }) };
+  if (full) o.rep = reportData();
+  return o;
+}
+function relayPost(body) {
+  if (!CFG.relay) return Promise.resolve(null);
+  return fetch(CFG.relay, { method: 'POST', body: JSON.stringify(Object.assign({ s: CFG.secret }, body)), cache: 'no-store' }).then(function (r) { return r.json(); });
+}
+function relayPut(full) { if (!W || !CFG.relay) return; var s = JSON.stringify(snapshot(full)); if (s.length > 95000) { var o = snapshot(false); o.R.forEach(function (r) { r.f = {}; }); s = JSON.stringify(o); }
+  relayPost({ op: 'put', live: JSON.parse(s) }).then(function (r) { W.relayOk = !!(r && r.ok); W.relayErr = r && !r.ok ? r.error : ''; if (r && r.stop && !W.stopped) { W.stopped = true; log('Stopped from Test_Inspect.'); } }, function () { W.relayOk = false; }); }
+async function relayLoop() { while (W && !W.done) { relayPut(false); await new Promise(function (r) { setTimeout(r, 4000); }); } }
+
+/* ---------- the report ---------- */
+function reportData() {
+  var steps = [], acts = {};
+  for (var s = 0; s < 6; s++) {
+    var M = W.M[s]; if (!M) continue;
+    var all = [], fail = 0, n = 0;
+    Object.keys(M).forEach(function (fn) { var a = M[fn]; all = all.concat(a.ok); fail += a.fail || 0; n += a.n; (acts[fn] = acts[fn] || []).push({ step: s, n: a.n, med: q(a.ok, 0.5), p95: q(a.ok, 0.95), max: a.ok.length ? Math.max.apply(null, a.ok) : null, fail: a.fail || 0, refused: a.refused || 0, offline: a.offline || 0 }); });
+    steps.push({ step: s + 1, pace: PACE[s], calls: n, med: q(all, 0.5), p95: q(all, 0.95), max: all.length ? Math.max.apply(null, all) : null, fail: fail });
+  }
+  var errs = Object.keys(W.errs).map(function (k) { return W.errs[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 60);
+  return { started: W.t0, ended: W.end || Date.now(), hours: W.durMs / 3600000, fast: FAST, pts: W.pts.length, queued: W.queue.length, byCat: W.byCat, echoSent: W.echoSent, ettSent: W.ettSent,
+    signed: W.signed, backs: W.backs, dc: W.dc, offTimes: W.offTimes, offTotal: W.offTotal, maxQueue: W.maxQueue, sentLate: W.sentLate, clashes: W.clashes, lost: W.lost, drains: W.drains,
+    breakAt: W.breakAt, check: W.check || null, steps: steps, acts: acts, errs: errs };
+}
+function reportHtml(R) {
+  var c = R.check || {}, rows = R.steps.map(function (s) { return '<tr><td>' + s.step + '</td><td>' + s.pace + '</td><td>' + s.calls + '</td><td>' + secs(s.med) + '</td><td>' + secs(s.p95) + '</td><td>' + secs(s.max) + '</td><td class="' + (s.fail ? 'err' : '') + '">' + s.fail + '</td></tr>'; }).join('');
+  var nst = R.steps.length, arows = Object.keys(R.acts).sort(function (a, b) { return (LABEL[a] || a) < (LABEL[b] || b) ? -1 : 1; }).map(function (fn) {   // one row an action: typical / slow time in each step
+    var by = {}, n = 0, fl = 0; R.acts[fn].forEach(function (a) { by[a.step] = a; n += a.n; fl += a.fail; });
+    var cells = ''; for (var i = 0; i < nst; i++) { var a = by[R.steps[i].step - 1]; cells += '<td>' + (a && a.med != null ? secs(a.med) + ' <span class="muted">/ ' + secs(a.p95) + '</span>' : '-') + '</td>'; }
+    return '<tr><td>' + h(LABEL[fn] || fn) + '</td><td>' + n + '</td>' + cells + '<td>' + (fl ? '<span class="err">' + fl + '</span>' : 0) + '</td></tr>'; }).join('');
+  var erows = R.errs.map(function (e) { return '<tr><td class="' + (e.kind === 'fail' ? 'err' : e.kind === 'offline' ? 'warn' : '') + '">' + ({ fail: 'Server problem', refused: 'Refused by a census rule', offline: 'No internet' })[e.kind] + '</td><td>' + h(LABEL[e.fn] || e.fn) + '</td><td>' + e.n + '</td><td>' + h(e.msg.slice(0, 160)) + '</td></tr>'; }).join('');
+  return '<div class="card"><div class="ct">Stress test report</div><p class="small">' + new Date(R.started).toLocaleString() + ' to ' + new Date(R.ended).toLocaleString() + (R.fast > 1 ? ' (test speed ×' + R.fast + ')' : '') + '</p>' +
+    '<div class="kpis"><div class="kpi"><div class="v">' + R.pts + '</div><div class="l">patients registered</div></div><div class="kpi"><div class="v">' + R.echoSent + ' / ' + R.ettSent + '</div><div class="l">echo / ETT reports sent</div></div>' +
+    '<div class="kpi"><div class="v">' + R.signed + '</div><div class="l">reports signed (' + R.backs + ' sent back)</div></div><div class="kpi"><div class="v">' + (R.breakAt ? 'Step ' + R.breakAt.step : 'None') + '</div><div class="l">breaking point' + (R.breakAt ? ' (' + R.breakAt.pace + ' patients a minute)' : ' reached') + '</div></div></div>' +
+    '<p class="small" style="margin-top:10px"><b>Every patient once:</b> ' + (c.err ? 'not checked (' + h(c.err) + ')' : c.found == null ? 'not checked' : (c.missing || c.dupNames || c.dupNums ? '<span class="err">' : '<span class="ok">') + c.found + ' found of ' + c.expected + ' expected; ' + c.missing + ' missing; ' + c.dupNames + ' twice by name; ' + c.dupNums + ' numbers given twice</span>') +
+    '<br><b>Internet off:</b> ' + R.offTimes + ' time' + (R.offTimes === 1 ? '' : 's') + ', ' + dur(R.offTotal) + ' in all; most patients kept on the desk at once: ' + R.maxQueue + '; sent late: ' + R.sentLate + '; numbers given twice: ' + R.clashes + (R.drains.length ? '; slowest catch-up: ' + dur(Math.max.apply(null, R.drains)) : '') + (R.lost.length ? '; <span class="err">not saved: ' + R.lost.length + '</span>' : '') + '</p></div>' +
+    '<div class="card"><div class="ct">Each step (all actions together)</div><table><tr><th>Step</th><th>Patients a minute</th><th>Calls</th><th>Typical</th><th>Slow (1 in 20)</th><th>Slowest</th><th>Server problems</th></tr>' + rows + '</table><canvas id="chart" width="900" height="220"></canvas></div>' +
+    '<div class="card"><div class="ct">Each action: typical / slow (1 in 20) time in each step</div><div style="overflow-x:auto"><table><tr><th>Action</th><th>Times</th>' + R.steps.map(function (s) { return '<th>Step ' + s.step + '</th>'; }).join('') + '<th>Server problems</th></tr>' + arows + '</table></div></div>' +
+    '<div class="card"><div class="ct">Problems</div>' + (erows ? '<table><tr><th>Kind</th><th>Action</th><th>Times</th><th>Message</th></tr>' + erows + '</table>' : '<p class="ok">None.</p>') + '</div>';
+}
+function drawChart(R) {
+  var cv = $('chart'); if (!cv) return; var g = cv.getContext('2d'), Wd = cv.width, Ht = cv.height; g.clearRect(0, 0, Wd, Ht);
+  var mx = Math.max(2000, Math.max.apply(null, R.steps.map(function (s) { return s.p95 || 0; }))) * 1.1, bw = (Wd - 60) / Math.max(1, R.steps.length);
+  g.font = '12px system-ui'; g.fillStyle = '#5d6b63'; g.fillText('seconds', 4, 12);
+  for (var i = 0; i <= 4; i++) { var y = Ht - 24 - (Ht - 40) * i / 4; g.fillText((mx * i / 4 / 1000).toFixed(1), 4, y + 4); g.strokeStyle = '#e7ece9'; g.beginPath(); g.moveTo(40, y); g.lineTo(Wd, y); g.stroke(); }
+  R.steps.forEach(function (s, i) {
+    var x = 50 + i * bw, y1 = Ht - 24 - (Ht - 40) * (s.med || 0) / mx, y2 = Ht - 24 - (Ht - 40) * (s.p95 || 0) / mx;
+    g.fillStyle = '#cfe9db'; g.fillRect(x, y2, bw * 0.6, Ht - 24 - y2); g.fillStyle = '#13804b'; g.fillRect(x, y1, bw * 0.6, Ht - 24 - y1);
+    g.fillStyle = '#17201b'; g.fillText('Step ' + s.step + ' (' + s.pace + '/min)', x, Ht - 8);
+  });
+}
+/* the report as an Excel file (written here; no library from the internet) */
+function xlsx(sheets) {
+  var enc = new TextEncoder(), x = function (t) { return String(t == null ? '' : t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var col = function (i) { var t = ''; i++; while (i > 0) { var m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; };
+  var cell = function (c, r, v, b) { var ref = col(c) + (r + 1); if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + (b ? ' s="1"' : '') + '><v>' + v + '</v></c>'; return '<c r="' + ref + '" t="inlineStr"' + (b ? ' s="1"' : '') + '><is><t xml:space="preserve">' + x(v) + '</t></is></c>'; };
+  var files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + x(s.name).slice(0, 31) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>']];
+  sheets.forEach(function (s, i) { files.push(['xl/worksheets/sheet' + (i + 1) + '.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + s.rows.map(function (r, ri) { return '<row r="' + (ri + 1) + '">' + r.map(function (v, ci) { return cell(ci, ri, v, ri === 0); }).join('') + '</row>'; }).join('') + '</sheetData></worksheet>']); });
+  var crcT = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+  var crc = function (b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  var u16 = function (v) { return [v & 255, (v >>> 8) & 255]; }, u32 = function (v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; };
+  var parts = [], cen = [], off = 0;
+  files.forEach(function (f) { var nm = enc.encode(f[0]), data = enc.encode(f[1]), c = crc(data); var lh = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c), u32(data.length), u32(data.length), u16(nm.length), u16(0)); parts.push(new Uint8Array(lh), nm, data); cen.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(c), u32(data.length), u32(data.length), u16(nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), nm); off += lh.length + nm.length + data.length; });
+  var cl = cen.reduce(function (a, b) { return a + b.length; }, 0);
+  return new Blob(parts.concat(cen, [new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cl), u32(off), u16(0)))]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function downloadReport(R) {
+  var c = R.check || {}, sum = [['Item', 'Value'], ['Started', new Date(R.started).toLocaleString()], ['Ended', new Date(R.ended).toLocaleString()], ['Length (hours)', R.hours], ['Patients registered', R.pts],
+    ['Echo reports sent / ETT reports sent', R.echoSent + ' / ' + R.ettSent], ['Reports signed', R.signed], ['Reports sent back', R.backs], ['Day Care admissions', R.dc],
+    ['Breaking point', R.breakAt ? 'Step ' + R.breakAt.step + ' (' + R.breakAt.pace + ' patients a minute)' : 'Not reached'], ['Every patient once', c.err ? 'Not checked: ' + c.err : c.found == null ? 'Not checked' : c.found + ' found of ' + c.expected + '; missing ' + c.missing + '; twice by name ' + c.dupNames + '; numbers twice ' + c.dupNums],
+    ['Internet off (times / minutes)', R.offTimes + ' / ' + Math.round(R.offTotal / 60000)], ['Most patients kept on the desk', R.maxQueue], ['Numbers given twice', R.clashes], ['Not saved', R.lost.length]];
+  var st = [['Step', 'Patients a minute', 'Calls', 'Typical (s)', 'Slow 1 in 20 (s)', 'Slowest (s)', 'Server problems']].concat(R.steps.map(function (s) { return [s.step, s.pace, s.calls, s.med / 1000, s.p95 / 1000, s.max / 1000, s.fail]; }));
+  var ac = [['Action', 'Step', 'Times', 'Typical (s)', 'Slow 1 in 20 (s)', 'Slowest (s)', 'Server problems', 'Refused', 'No internet']];
+  Object.keys(R.acts).forEach(function (fn) { R.acts[fn].forEach(function (a) { ac.push([LABEL[fn] || fn, a.step + 1, a.n, a.med / 1000, a.p95 / 1000, a.max / 1000, a.fail, a.refused, a.offline]); }); });
+  var er = [['Kind', 'Action', 'Times', 'Message']].concat(R.errs.map(function (e) { return [e.kind, LABEL[e.fn] || e.fn, e.n, e.msg]; }));
+  var b = xlsx([{ name: 'Summary', rows: sum }, { name: 'Steps', rows: st }, { name: 'Actions', rows: ac }, { name: 'Problems', rows: er }]);
+  var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'CEC stress test ' + pkDay(R.started) + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+}
+
+/* ---------- screens ---------- */
+var VIEW = { robot: 0 }, PS = null;
+function paintSoon() { if (PS) return; PS = setTimeout(function () { PS = null; paint(); }, 250); }
+function note(s) { var n = $('note'); if (n) n.textContent = s; else alert(s); }
+function setup() {
+  var c = cfgDefault(); $('hMode').textContent = 'Setup';
+  $('app').innerHTML = '<div class="card"><div class="ct">Run the robots (Test_Stress) or watch them (Test_Inspect)</div><p class="small muted" style="margin:0">The robots work as 11 people in the census’s <b>practice copy</b> (practice IDs; the real Sheet is never touched). Nothing is printed and no messages go to staff. Keep this device on the charger.</p></div>' +
+    '<div class="card"><div class="ct">The census and the relay</div><label>Census link (ends in /exec)</label><input id="cApi" value="' + h(c.api) + '" placeholder="https://script.google.com/macros/s/…/exec">' +
+    '<div class="row"><div><label>Relay link (for Test_Inspect; optional)</label><input id="cRelay" value="' + h(c.relay) + '" placeholder="https://script.google.com/macros/s/…/exec"></div><div><label>Relay secret word</label><input id="cSecret" value="' + h(c.secret) + '"></div></div></div>' +
+    '<div class="card"><div class="ct">Test_Stress: the practice IDs the robots use</div><div class="row"><div><label>Practice doctor, works as the HOD</label><input id="cHod" value="' + h(c.hod) + '"></div><div><label>Practice doctor, works as the Admin RMO</label><input id="cRmo" value="' + h(c.rmo) + '"></div><div><label>Practice doctor (3 doctors + records)</label><input id="cDoc" value="' + h(c.doc) + '"></div><div><label>Practice nurse (desk + 2 nurses)</label><input id="cNurse" value="' + h(c.nurse) + '"></div><div><label>Practice Echo technician (technician + aide)</label><input id="cEcho" value="' + h(c.echo) + '"></div></div>' +
+    '<div class="row"><div><label>Practice password (the same for all five)</label><input id="cPw" type="password"></div><div><label>How long</label><select id="cHours">' + RUN_HOURS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === c.hours ? ' selected' : '') + '>' + x[1] + ' (about ' + expected(x[0]) + ' patients)</option>'; }).join('') + '</select></div></div>' +
+    '<p class="small warn" id="nightNote"></p><div class="btns"><button class="pri" id="bStart">Simulate</button><button id="bWatch">Watch (Test_Inspect)</button></div><p class="small err" id="note"></p></div>';
+  var nn = function () { var hrs = +$('cHours').value, s = Date.now(), e = s + hrs * 3600000, hit = false; for (var t = s; t <= e; t += 600000) { var hr = new Date(t + 5 * 3600000).getUTCHours(); if (hr === 3) { hit = true; break; } } $('nightNote').textContent = hit ? 'This run crosses 3-4 am, when the census wipes the practice data every night. Start after 4 am, or choose a shorter run.' : ''; };
+  $('cHours').onchange = nn; nn();
+  $('bStart').onclick = function () { start(); };
+  $('bWatch').onclick = function () { CFG = { relay: $('cRelay').value.trim(), secret: $('cSecret').value.trim() }; if (!CFG.relay) return note('Paste the relay link to watch.'); var s = Object.assign(LS.get('cfg', {}) || {}, { relay: CFG.relay, secret: CFG.secret }); LS.set('cfg', s); watch(); };
+}
+function showRun() { $('hMode').textContent = 'Test_Stress: robots working'; $('app').innerHTML = '<div id="live"></div>'; paint(); }
+function paint() {
+  var S = W ? snapshot(false) : WATCH.live; if (!S || !$('live')) return;
+  var R = W && W.done ? reportData() : S.rep || null, el = S.durMs ? Math.min(S.durMs, (S.at - S.t0) * (S.fast || 1)) : 0;
+  $('hClock').textContent = S.done ? 'Finished' : 'Step ' + (S.step + 1) + ' of 6 · ' + S.pace + ' patients a minute' + (S.held != null ? ' (held)' : '') + ' · ' + dur(S.durMs - el) + ' left';
+  if (VIEW.robot) return paintRobot(S);
+  var w = S.win || {};
+  var html = (S.offline ? '<div class="card err"><b>No internet:</b> the desk keeps registering with its own numbers (' + S.queue + ' kept). The others wait.</div>' : '') +
+    '<div class="kpis"><div class="kpi"><div class="v">' + S.pts + '</div><div class="l">patients registered</div></div><div class="kpi"><div class="v">' + (w.perMin || 0).toFixed(1) + '</div><div class="l">calls a minute (last 10 min)</div></div>' +
+    '<div class="kpi"><div class="v">' + secs(w.med) + '</div><div class="l">typical wait (last 10 min)</div></div><div class="kpi"><div class="v">' + secs(w.p95) + '</div><div class="l">slow wait (1 in 20)</div></div>' +
+    '<div class="kpi"><div class="v ' + (w.fail ? 'err' : '') + '">' + (w.fail || 0) + '</div><div class="l">server problems (last 10 min)</div></div><div class="kpi"><div class="v">' + S.echoSent + ' / ' + S.signed + '</div><div class="l">echo sent / reports signed</div></div></div>' +
+    '<div class="card" style="margin-top:12px"><div class="bar"><i style="width:' + Math.round(100 * el / (S.durMs || 1)) + '%"></i></div>' + (S.breakAt ? '<p class="small warn" style="margin:6px 0 0">Breaking point at step ' + S.breakAt.step + ' (' + S.breakAt.pace + ' patients a minute): the load stopped rising.</p>' : '') + '</div>' +
+    '<div class="board">' + S.R.map(function (r) { return '<div class="tile" data-r="' + r.n + '"><div class="n"><span class="dot ' + r.st + '"></span>' + h(r.name) + '</div><div class="r">' + h(r.role) + '</div><div class="a">' + h(r.msg) + '</div><div class="c">' + r.cnt + ' done · last answer ' + secs(r.ms) + '</div></div>'; }).join('') + '</div>' +
+    (R ? reportHtml(R) + (W ? '<div class="btns"><button class="pri" id="bDl">Download the report (Excel)</button><button id="bNew">New test</button></div>' : '<div class="btns"><button class="pri" id="bDl">Download the report (Excel)</button></div>') : '') +
+    '<div class="card" style="margin-top:12px"><div class="ct">What happened</div><div class="small" style="white-space:pre-line">' + h((S.log || []).join('\n')) + '</div>' +
+    (W && !W.done ? '<div class="btns"><button class="dan" id="bStop">Stop the test</button></div>' : '') + (W && CFG.relay ? '<p class="small ' + (W.relayOk === false ? 'err' : 'muted') + '">Relay: ' + (W.relayOk ? 'Test_Inspect can watch' : W.relayOk === false ? 'not reachable' + (W.relayErr ? ' (' + h(W.relayErr) + ')' : '') : 'starting') + '</p>' : '') + '</div>';
+  $('live').innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll('.tile'), function (t) { t.onclick = function () { VIEW.robot = +t.getAttribute('data-r'); paint(); }; });
+  if ($('bStop')) $('bStop').onclick = stop; if ($('bDl')) $('bDl').onclick = function () { downloadReport(R); }; if ($('bNew')) $('bNew').onclick = function () { W = null; setup(); };
+  if (R) drawChart(R);
+}
+/* one robot's screen: what it is typing and pressing, drawn as the census page looks (a copy for watching; it is not the census) */
+function fld(r, key, label, val) { var fo = r.fo === key; return '<div class="fld' + (fo ? ' fo' : '') + '"><div class="lb">' + label + '</div><div class="in">' + h(val || '') + (fo ? '<span class="caret"></span>' : '') + '</div></div>'; }
+function paintRobot(S) {
+  var r = S.R.filter(function (x) { return x.n === VIEW.robot; })[0]; if (!r) { VIEW.robot = 0; return paint(); }
+  var f = r.f || {}, body = '';
+  if (r.scr === 'reg') body = '<div class="hd">Patient registration</div><div class="bd">' + fld(r, 'name', 'Patient name', f.name) + '<div class="row">' + fld(r, 'age', 'Age', f.age) + fld(r, 'sex', 'Gender', f.sex) + '</div>' + fld(r, 'mob', 'Mobile No.', f.mob) + fld(r, 'cat', 'Category', f.cat) +
+    '<div class="btns"><button class="pri ' + (r.fo === 'save' ? 'press' : '') + '">' + (f.saving ? 'Saving…' : 'Save') + '</button></div>' + (f.mr ? '<div class="big">' + h(f.mr) + '</div>' : '') + '</div>';
+  else if (r.scr === 'vit') body = '<div class="hd">Vitals: ' + h(f.name) + ' · ' + h(f.mr) + '</div><div class="bd"><div class="row">' + fld(r, 'bp', 'BP', f.bp) + fld(r, 'pulse', 'Pulse', f.pulse) + fld(r, 'spo2', 'SpO2 %', f.spo2) + fld(r, 'temp', 'Temp °F', f.temp) + '</div>' + fld(r, 'sugar', 'Blood sugar', f.sugar) + fld(r, 'ecg', 'ECG', f.ecg) + '<div class="btns"><button class="pri ' + (r.fo === 'save' ? 'press' : '') + '">Save</button></div></div>';
+  else if (r.scr === 'dx') body = '<div class="hd">Patient: ' + h(f.name) + ' · ' + h(f.mr) + '</div><div class="bd">' + (f.bp ? '<p class="small muted">BP ' + h(f.bp) + '</p>' : '') + fld(r, 'dx', 'Diagnosis', f.dx) + fld(r, 'out', 'Disposal', f.out) + '<div class="btns"><button class="pri ' + (r.fo === 'save' ? 'press' : '') + '">Save and sign off</button></div></div>';
+  else if (r.scr === 'echo') body = '<div class="hd">Echo report: ' + h(f.name) + ' · ' + h(f.mr) + '</div><div class="bd"><div class="steps">' + ECHO_STEPS.map(function (s, i) { return '<span class="' + (i === f.step ? 'on' : '') + '">' + s + '</span>'; }).join('') + '</div>' + fld(r, 'lvef', 'LVEF', f.lvef) + fld(r, 'lv', 'Left ventricle', f.lv) + fld(r, 'valves', 'Valves', f.valves) + fld(r, 'final', 'Final echo report', f.final) +
+    '<div class="btns"><button class="' + (r.fo === 'save' ? 'pri press' : '') + '">Check and save</button><button class="' + (r.fo === 'send' ? 'pri press' : '') + '">Send to the HOD</button></div></div>';
+  else if (r.scr === 'ett') body = '<div class="hd">ETT report: ' + h(f.name) + ' · ' + h(f.mr) + '</div><div class="bd">' + fld(r, 'mets', 'Max METs', f.mets) + fld(r, 'hr', 'Heart rate', f.hr) + fld(r, 'conc', 'Conclusion', f.conc) + '<div class="btns"><button class="' + (r.fo === 'save' ? 'pri press' : '') + '">Save</button><button class="' + (r.fo === 'send' ? 'pri press' : '') + '">Send for signature</button></div></div>';
+  else if (r.scr === 'sign') body = '<div class="hd">Sign reports: ' + h(f.name) + '</div><div class="bd"><p class="small">Reading the ' + (f.kind === 'ett' ? 'ETT' : 'echo') + ' report of <b>' + h(f.name) + '</b> (' + h(f.mr) + ')</p>' + (f.note ? '<p class="warn small">Note: ' + h(f.note) + '</p>' : '') +
+    '<div class="btns"><button class="' + (r.fo === 'sign' ? 'pri press' : '') + '">Sign electronically</button><button class="' + (r.fo === 'back' ? 'pri press' : '') + '">Send back</button><button>Skip</button></div></div>';
+  else if (r.scr === 'dc') body = '<div class="hd">Day Care admission: ' + h(f.name) + '</div><div class="bd">' + fld(r, 'why', 'Reason', f.why) + '</div>';
+  else if (r.scr === 'login') body = '<div class="hd">Sign in</div><div class="bd">' + fld(r, 'id', 'Login ID', f.id) + fld(r, 'pw', 'Password', f.pw) + '</div>';
+  else if (r.scr === 'list') body = '<div class="hd">' + h(f.title || 'List') + '</div><div class="bd"><p class="small">' + (f.who ? 'Looking for <b>' + h(f.who) + '</b>' : 'Opening…') + (f.rows !== '' && f.rows != null ? ' · ' + f.rows + ' rows' : '') + '</p><div class="bar"><i style="width:' + (r.st === 'work' ? 60 : 100) + '%"></i></div></div>';
+  else body = '<div class="hd">' + h(r.role) + '</div><div class="bd"><p class="small">' + h(r.msg) + '</p></div>';
+  $('live').innerHTML = '<div class="btns" style="margin:0 0 10px"><button id="bBack">← All robots</button>' + S.R.map(function (x) { return '<button data-r="' + x.n + '" class="' + (x.n === r.n ? 'pri' : '') + '">' + x.n + '</button>'; }).join('') + '</div>' +
+    '<div class="card"><div class="n"><span class="dot ' + r.st + '"></span><b>' + h(r.name) + '</b> · ' + h(r.role) + '</div><div class="small muted">' + h(r.msg) + ' · ' + r.cnt + ' done · last answer from the census ' + secs(r.ms) + '</div></div><div class="scr">' + body + '</div>' +
+    '<p class="small muted" style="text-align:center">A copy of what the robot is doing, for watching. You cannot change anything here.</p>';
+  $('bBack').onclick = function () { VIEW.robot = 0; paint(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-r]'), function (b) { b.onclick = function () { VIEW.robot = +b.getAttribute('data-r'); paint(); }; });
+}
+window.addEventListener('popstate', function () { if (VIEW.robot) { VIEW.robot = 0; paint(); } });
+
+/* ---------- Test_Inspect: watch through the relay (view only) ---------- */
+var WATCH = { live: null };
+async function watch() {
+  $('hMode').textContent = 'Test_Inspect: watching'; $('app').innerHTML = '<div id="live"><div class="card">Waiting for the robots… (the relay has nothing yet)</div></div>';
+  var typing = function (old, nw) {                        // type the new letters out, as they were typed on the robot device
+    if (!old || !nw) return;
+    nw.R.forEach(function (r) { var o = old.R.filter(function (x) { return x.n === r.n; })[0]; if (!o || o.scr !== r.scr) return; Object.keys(r.f || {}).forEach(function (k) { var a = String((o.f || {})[k] || ''), b = String(r.f[k] || ''); if (b.length > a.length + 1 && b.indexOf(a) === 0) { r._t = r._t || {}; r._t[k] = { from: a.length, to: b }; } }); });
+  };
+  for (; ;) {
+    try {
+      var r = await relayPost({ op: 'get' });
+      if (r && r.ok && r.live && (!WATCH.live || r.live.at !== WATCH.live.at)) {
+        typing(WATCH.live, r.live); WATCH.live = r.live; animate();
+      } else if (r && !r.ok) $('live').innerHTML = '<div class="card err">The relay says: ' + h(r.error) + '</div>';
+    } catch (e) { }
+    await new Promise(function (res) { setTimeout(res, 4000); });
+  }
+}
+function animate() {
+  var L = WATCH.live, steps = 12;
+  (function tick(i) {
+    L.R.forEach(function (r) { if (!r._t) return; Object.keys(r._t).forEach(function (k) { var t = r._t[k], n = Math.round(t.from + (t.to.length - t.from) * i / steps); r.f[k] = t.to.slice(0, n); if (i === steps) delete r._t[k]; }); });
+    paint(); if (i < steps && WATCH.live === L) setTimeout(function () { tick(i + 1); }, 280);
+  })(0);
+}
+window.__stress = { get W() { return W; }, start: start, report: function () { return W ? reportData() : null; } };   // tests
+if (Q.get('watch') === '1') { var c0 = cfgDefault(); CFG = { relay: c0.relay, secret: c0.secret }; watch(); } else setup();
+setInterval(function () { if (!W && !WATCH.live) $('hClock').textContent = new Date().toLocaleTimeString(); }, 1000);
+</script>
+</body>
+</html>
