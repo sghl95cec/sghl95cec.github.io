@@ -6557,6 +6557,103 @@ if (typeof module !== 'undefined') module.exports = CEC;
         return parseResult(o.result);
       }, function (e) { if (timer) clearTimeout(timer); var x = offlineErr(); x.retry = true; throw x; });
   }
+  /* ---------- V7.3 (Step 3, 07-12-2026): Oracle first, Google as the back-up. OFF unless this phone/browser has the switch
+     "cec_ora" = "1" (set from the test page), so the live census is unchanged. OLD switch: V73_OLD = true = Google only, exactly as V7.2.1.
+     Rules (from the stress page, tested): a call is never sent twice; Google only on a sure sign Oracle is gone (no connection, an error
+     page instead of the census's answer, the server handing over) or no answer even to its ping for about a minute; back to Oracle
+     after 6 good pings in a row; a patchy link waits longer each time (back-off, up to 4 minutes). ---------- */
+  var V73_OLD = false;
+  var ORA_URL = 'https://cec-arm-vnic.tail2925e1.ts.net';
+  var ORA_LIVE = false;   // GO-LIVE switch (Step 5): true = Oracle first for everyone (a phone can still opt out with ?ora=0)
+  var ORA_GEXEC = 'https://script.google.com/macros/s/AKfycbwFiZ_AkBE-sPe5rbOnK6btMgwQg38xt-pqebz-RmHjseCB1dRqdj4jZJFb5En1ZwQQhg/exec';   // live /exec: the Google back-up for the page served by Google
+  var ORA = { side: 'ORA', lastFail: 0, good: 0, cool: 0, lastBack: 0, pingT: null };
+  function oraOn() { var v = ''; try { v = localStorage.getItem('cec_ora') || ''; } catch (e) { } return !V73_OLD && (v === '1' || (ORA_LIVE && v !== '0')); }
+  function oraG() { return apiUrl() || ORA_GEXEC; }
+  function oraPost(url, body, ms) {
+    var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, ms);
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: ctl.signal, cache: 'no-store' }).then(function (r) {
+      return r.text().then(function (t) {
+        clearTimeout(tm); var o = null; try { o = JSON.parse(t); } catch (e) { }
+        if (!o || typeof o !== 'object') { var x = new Error('net'); x.net = 1; x.why = 'an error page (' + r.status + ')'; throw x; }
+        return o;
+      });
+    }, function (e) { clearTimeout(tm); var x = new Error('net'); x.net = 1; if (e && e.name === 'AbortError') { x.timeout = 1; x.why = 'no answer'; } else x.why = 'no connection'; throw x; });
+  }
+  function oraState(ms) {   // 'up' | 'handed' | 'gone' | 'slow'
+    var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, ms);
+    return fetch(ORA_URL + '/ping', { cache: 'no-store', signal: ctl.signal }).then(function (r) {
+      return r.text().then(function (t) { clearTimeout(tm); var p = null; try { p = JSON.parse(t); } catch (e) { } return r.ok && p && p.ok ? (p.ready ? 'up' : 'handed') : 'gone'; });
+    }, function (e) { clearTimeout(tm); return e && e.name === 'AbortError' ? 'slow' : 'gone'; });
+  }
+  function oraCall(fn, args) {   // one call, never sent twice; a busy Oracle is waited for (its ping still answers)
+    return new Promise(function (res, rej) {
+      var done = false, slow = 0, fin = function (f, v) { if (!done) { done = true; f(v); } };
+      oraPost(ORA_URL, { fn: fn, args: args }, 300000).then(function (o) { fin(res, o); }, function (e) {
+        if (e.timeout) { var b = new Error('The census did not answer in 5 minutes. Please try again.'); b.retry = true; return fin(rej, b); }   // a lost answer: not a reason to switch
+        fin(rej, e);
+      });
+      (function check(n) {
+        setTimeout(function () {
+          if (done) return;
+          oraState(n ? 20000 : 4000).then(function (st) {
+            if (done) return;
+            if (st === 'gone' || st === 'handed') { var x = new Error('net'); x.net = 1; x.why = st; fin(rej, x); }
+            else if (st === 'slow' && ++slow >= 3) { var y = new Error('net'); y.net = 1; y.why = 'no answer to the ping'; fin(rej, y); }
+            else { if (st === 'up') slow = 0; check(n + 1); }
+          });
+        }, n ? 2000 : 3000);
+      })(0);
+    });
+  }
+  function oraSide(s, why) {
+    if (ORA.side === s) return;
+    ORA.side = s; ORA.good = 0;
+    if (s === 'GOOGLE') {
+      ORA.lastFail = Date.now();
+      ORA.cool = ORA.lastBack && Date.now() - ORA.lastBack < 120000 ? Math.min(240000, (ORA.cool || 15000) * 2) : 0;   // patchy link: stay longer on Google
+      try { console.log('[CEC V7.3] Oracle not reachable (' + (why || '') + '): using Google'); } catch (e) { }
+      oraWatch();
+    } else { ORA.lastBack = Date.now(); try { console.log('[CEC V7.3] back on Oracle'); } catch (e) { } }
+  }
+  function oraWatch() {   // while on Google: ping Oracle every 20 s; 6 good pings in a row (and the back-off over) = back to Oracle
+    clearTimeout(ORA.pingT);
+    ORA.pingT = setTimeout(function () {
+      if (ORA.side !== 'GOOGLE' || !oraOn()) return;
+      oraState(8000).then(function (st) {
+        ORA.good = st === 'up' || st === 'handed' ? ORA.good + 1 : 0;
+        if (!(ORA.good >= 6 && Date.now() - ORA.lastFail >= ORA.cool)) return oraWatch();
+        if (st === 'up') return oraSide('ORA', '');
+        oraPost(ORA_URL + '/claim', {}, 400000).then(function (r) {   // V7.3 (07-12-2026, automatic): Oracle is back but Google is in charge: ask it to take over (it takes Google's data first)
+          if (r && r.ok && r.ready) oraSide('ORA', ''); else { ORA.good = 0; oraWatch(); }
+        }, function () { ORA.good = 0; oraWatch(); });
+      });
+    }, 20000);
+  }
+  function oraResult(o) {
+    if (!o.ok) { var e2 = new Error(o.error); e2.server = true; throw e2; }
+    return parseResult(o.result);
+  }
+  function oraApi(fn, args, ms) {
+    var loop = function (i) {
+      if (i > 4) { var x = offlineErr(); x.retry = true; return Promise.reject(x); }
+      if (ORA.side === 'ORA') {
+        return oraCall(fn, args).then(function (o) {
+          if (!o.ok && /^SWITCH:GOOGLE/.test(o.error || '')) { oraSide('GOOGLE', 'handed over'); return loop(i + 1); }
+          return oraResult(o);
+        }, function (e) { if (!e.net) throw e; oraSide('GOOGLE', e.why); return loop(i + 1); });
+      }
+      var gb = { fn: fn, args: args, a71: 'fallback' };
+      if (ORA.lastFail) gb.a71failAgo = Date.now() - ORA.lastFail;
+      return oraPost(oraG(), gb, ms).then(function (o) {
+        if (!o.ok && /^SWITCH:A71/.test(o.error || '')) { oraSide('ORA', ''); return new Promise(function (r) { setTimeout(r, 300); }).then(function () { return loop(i + 1); }); }
+        return oraResult(o);
+      }, function (eg) {   // Google failed too: try Oracle once before "no internet"
+        return oraState(3000).then(function (st) { if (st === 'up') { oraSide('ORA', ''); return loop(i + 1); } var x = offlineErr(); x.retry = true; throw x; });
+      });
+    };
+    return loop(0);
+  }
+  try { var oq = location.search.match(/[?&]ora=([01])/); if (oq) localStorage.setItem('cec_ora', oq[1]); } catch (e) { }   // V7.3 test switch: ?ora=1 on, ?ora=0 off
   function call(fn, args) {                                  // V4.1: a call made during a busy session holds it until answered
     var B = S.busy;
     if ((!B || B.ended) && S.bzTap && !S.bzTap.used && typeof busyAuto === 'function' && busyAuto(fn)) { busyStart(S.bzTap.el, S.bzTap.act, ''); B = S.busy; }   // V5.1.2 (item 66): any tap that asks the census
@@ -6568,6 +6665,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (!apiUrl()) return Promise.reject(new Error('The census link is not set.'));
       if (navigator.onLine === false) return Promise.reject(offlineErr());
       var ms = fn === 'apiLogin' || fn === 'apiState' ? 45000 : fn === 'apiBkSendNow' ? 330000 : 60000;   // V6.3: a back-up sent now takes a few minutes
+      if (oraOn()) return oraApi(fn, args, ms);   // V7.3: Oracle first, Google back-up
       return fetchOnce(fn, args, ms).then(null, function (e) {
         if (!e.retry || navigator.onLine === false || /^api(Add|Save|Update|Delete|Set|Skip|Apt|Appt|Upload|Remove|Bin|Sign|Backup|Forgot)/.test(fn) && fn !== 'apiSaveLists') throw e;
         return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return fetchOnce(fn, args, ms); });
