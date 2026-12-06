@@ -5978,7 +5978,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V7.2 (06-12-2026 19:11)';
+  var APP_VER = 'CEC V7.2.1 (06-12-2026 19:56)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -11469,6 +11469,25 @@ if (typeof module !== 'undefined') module.exports = CEC;
       });
     }).then(null, function () { });
   }
+  /* V7.2.1: the PDFs of reports saved before V7.2, one after another (this screen stays open; a report on hold is skipped) */
+  function archAll() {
+    if (S.archBusy) return toast('Already making the PDFs\u2026');
+    api('apiArchTodo').then(function (list) {
+      list = list || [];
+      if (!list.length) return modal('PDFs of older reports', '<p>All done. Every saved report already has its PDF in Drive.</p>', [{ label: 'OK', cls: 'pri', value: true }]);
+      return modal('PDFs of older reports', '<p><b>' + list.length + '</b> saved reports have no PDF yet.</p><p class="muted small">Keep this screen open until it says All done. It is safe to stop; press again later to continue.</p>',
+        [{ label: 'Cancel', value: null }, { label: 'Start', cls: 'pri', value: true }]).then(function (go) {
+        if (!go) return;
+        S.archBusy = true; var i = 0;
+        (function next() {
+          if (i >= list.length) { S.archBusy = false; return modal('PDFs of older reports', '<p>All done: ' + list.length + ' checked. A report on hold gets its PDF when it is saved again.</p>', [{ label: 'OK', cls: 'pri', value: true }]); }
+          ptoast('Making PDFs\u2026 ' + (i + 1) + ' of ' + list.length);
+          var x = list[i++];
+          archDo(x.kind, x.id).then(function () { setTimeout(next, 400); }, function () { setTimeout(next, 400); });
+        })();
+      });
+    }, function (e) { toast(errText(e)); });
+  }
   function askCopies(what) {
     if (S.v72old) return Promise.resolve(1);
     var p = modal('How many copies?', '<p class="muted small">' + h(what || 'This document') + '</p>' +
@@ -16693,6 +16712,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'echo-reg', act: 'echo-reg', i: TSV.ereg, l: 'Register echo patient', s: 'The MR No. from the counter (or the next one)', ok: canEchoReg() },   // V4.5 (item 23): canEchoReg (was the same test before V4.5)   // V3.8: + the Echo aide in the morning
       { k: 'oldrep', act: 'go', v: 'oldrep', i: TSV.ewait, l: 'Old reports', s: 'Echo / ETT reports made before the census (red mark)', ok: oldSee() },   // V7.2 (item 7)
       { k: 'arch', act: 'arch-open', i: NAV_ICON.echo, l: 'Report PDFs (Drive)', s: 'Every echo / ETT report as PDF: Provisional, Final, Trash', ok: isAdmin() && !S.v72old },   // V7.2 (item 10)
+      { k: 'archall', act: 'arch-all', i: NAV_ICON.echo, l: 'PDFs of older reports', s: 'Reports saved before V7.2: made into PDFs in Drive', ok: isAdmin() && !S.v72old },   // V7.2.1
       { k: 'ett-reg', act: 'ett-reg', i: TSV.ereg, l: 'Register ETT patient', s: 'MR No. from the manual register', ok: ettRegOk() },   // V7.2 (item 6)
       { k: 'echo-wait', act: 'echo-tab', v: 'wait', i: TSV.ewait, l: 'Patients registered for echo', s: nw == null ? 'Waiting for their report' : nw + ' waiting for a report', ok: canEchoSee() },
       { k: 'echo-new', act: 'ec-new', i: TSV.enew, l: 'Make echo report', s: 'For a patient registered for echo', ok: canEchoMake() },
@@ -18940,6 +18960,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'old-add': if (isAdmin()) oldAddFile(); break;   // V7.2 (item 3)
       case 'old-view': { var ov = oldGet(id); if (ov) modal(ov.name + ' \u00b7 ' + CEC.dmy(ov.date), '<div class="oldban">' + OLD_BANNER + '</div><div style="white-space:pre-wrap;line-height:1.45;max-height:60vh;overflow:auto">' + h(ov.text) + '</div>', [{ label: 'Close', cls: 'pri', value: true }]); break; }
       case 'old-print': { var op = oldGet(id); if (op) { if (oldMine(op)) oldPrint(op); else oldAccept(op); } break; }
+      case 'arch-all': archAll(); break;   // V7.2.1
       case 'arch-open': api('apiArchUrl').then(function (r) { if (r && r.url) { var w = window.open(r.url, '_blank'); if (!w) modal('Report PDFs', '<p><a href="' + h(r.url) + '" target="_blank" rel="noopener">Open the folder in Google Drive</a></p>', [{ label: 'OK', cls: 'pri', value: true }]); } }, function (e) { toast(errText(e)); }); break;   // V7.2 (item 10)
       case 'ett-reg': if (!ettRegOk()) { toast('ETT patients are registered at the registration desk.'); break; } echoRegister('ETT'); break;   // V7.2 (item 6)   // V4.5 (item 23)
       case 'ec-ns': echoNoShow(id, true); break;          // V5.2 (item 71)
