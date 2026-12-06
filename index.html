@@ -1822,6 +1822,71 @@ body.dlocked #userbar{display:none!important}
 /* V6.3 (item 117): Back-up e-mails: the buttons beside each address */
 .urow.bkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.urow.bkrow>div:first-child{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}.urow.bkrow .sbtns{flex:0 0 auto;margin:0;display:flex;gap:8px}.urow.bkrow .sbtns .btn{width:auto;flex:0 0 auto}
 
+/* V7.2 Abacus: copies */
+.cpy{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 4px}
+.cpb{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--g,#0a4a2b);background:#fff;color:var(--g,#0a4a2b);font-size:26px;font-weight:700;line-height:1;cursor:pointer;transition:transform .12s,background .12s}
+.cpb:active{transform:scale(.88);background:#e6f2ea}
+.cpn{width:74px!important;text-align:center;font-size:28px!important;font-weight:700}
+.cpbump{animation:cpb .22s ease}
+@keyframes cpb{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* V7.2 Abacus: version logo and the first-welcome child with an abacus */
+.abx{vertical-align:-3px}
+.abkid{display:block;margin:0 auto 6px}
+
+
+/* V7.2 Abacus (item 2): echo reports folded by date */
+.dgrp{margin:8px 0;border:1px solid #d8e4dc;border-radius:12px;background:#fff;overflow:hidden}
+.dsum{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;background:linear-gradient(#f6faf7,#eef5f0)}
+.dsum::-webkit-details-marker{display:none}
+.dsd{font-weight:800;font-size:16px;color:#0a4a2b;flex:1}
+.dsn{font-size:13px;color:#456;background:#e2efe6;border-radius:20px;padding:2px 10px}
+.dch{width:10px;height:10px;border-right:2.5px solid #0a4a2b;border-bottom:2.5px solid #0a4a2b;transform:rotate(45deg);transition:transform .25s;margin:0 4px 4px 0}
+.dgrp[open] .dch{transform:rotate(225deg);margin:4px 4px 0 0}
+.dgrp[open] .dbody{animation:dropx .28s ease-out}
+.dbody{padding:4px 10px 8px}
+@keyframes dropx{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+.owfill{font-size:17px;line-height:2.2}
+
+/* V7.2: Abacus beads moved one by one, as in counting */
+.abkid{--d0:23px;--d1:23px;--d2:23px;--d3:23px;--d4:30px;--d5:30px;--d6:30px;--d7:16px;--d8:16px;--d9:16px;--d10:16px;--d11:16px}
+.abkid .abk{animation:abk 6s cubic-bezier(.3,.8,.3,1) infinite}
+.abkid .abk3{animation-name:abk3}
+@keyframes abk3{0%,0.0%{transform:translateX(0)}4.2%,88%{transform:translateX(var(--d3))}96%,100%{transform:translateX(0)}}
+.abkid .abk2{animation-name:abk2}
+@keyframes abk2{0%,5.3%{transform:translateX(0)}9.5%,88%{transform:translateX(var(--d2))}96%,100%{transform:translateX(0)}}
+.abkid .abk1{animation-name:abk1}
+@keyframes abk1{0%,10.7%{transform:translateX(0)}14.8%,88%{transform:translateX(var(--d1))}96%,100%{transform:translateX(0)}}
+.abkid .abk0{animation-name:abk0}
+@keyframes abk0{0%,16.0%{transform:translateX(0)}20.2%,88%{transform:translateX(var(--d0))}96%,100%{transform:translateX(0)}}
+.abkid .abk6{animation-name:abk6}
+@keyframes abk6{0%,21.3%{transform:translateX(0)}25.5%,88%{transform:translateX(var(--d6))}96%,100%{transform:translateX(0)}}
+.abkid .abk5{animation-name:abk5}
+@keyframes abk5{0%,26.7%{transform:translateX(0)}30.8%,88%{transform:translateX(var(--d5))}96%,100%{transform:translateX(0)}}
+.abkid .abk4{animation-name:abk4}
+@keyframes abk4{0%,32.0%{transform:translateX(0)}36.2%,88%{transform:translateX(var(--d4))}96%,100%{transform:translateX(0)}}
+.abkid .abk11{animation-name:abk11}
+@keyframes abk11{0%,37.3%{transform:translateX(0)}41.5%,88%{transform:translateX(var(--d11))}96%,100%{transform:translateX(0)}}
+.abkid .abk10{animation-name:abk10}
+@keyframes abk10{0%,42.7%{transform:translateX(0)}46.8%,88%{transform:translateX(var(--d10))}96%,100%{transform:translateX(0)}}
+.abkid .abk9{animation-name:abk9}
+@keyframes abk9{0%,48.0%{transform:translateX(0)}52.2%,88%{transform:translateX(var(--d9))}96%,100%{transform:translateX(0)}}
+.abkid .abk8{animation-name:abk8}
+@keyframes abk8{0%,53.3%{transform:translateX(0)}57.5%,88%{transform:translateX(var(--d8))}96%,100%{transform:translateX(0)}}
+.abkid .abk7{animation-name:abk7}
+@keyframes abk7{0%,58.7%{transform:translateX(0)}62.8%,88%{transform:translateX(var(--d7))}96%,100%{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.abkid *{animation:none!important}}
+
+.abkid .abw1{transform-origin:100px 100px;animation:abrot 18s linear infinite}
+.abkid .abw2{transform-origin:100px 100px;animation:abrot 26s linear infinite reverse}
+.abkid .abdot{animation:abtw 2.4s ease-in-out infinite}
+@keyframes abrot{to{transform:rotate(360deg)}}
+@keyframes abtw{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.abkid *{animation:none!important}}
+
+.oldban{background:#fde8e8;border:1.5px solid #c62828;color:#b71c1c;font-weight:700;font-size:13px;border-radius:8px;padding:6px 10px;margin:2px 0 6px}
+
 </style>
 <script>
 /* 20-11-2026 (CEC V3.0): the colours chosen by the admin from the first moment (kept on this device by the page) */
@@ -5913,11 +5978,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC V7.1 (05-12-2026 15:36)';
+  var APP_VER = 'CEC V7.2 (06-12-2026 19:11)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
-  function verName(v) { var m = /CEC V[\d.]+/.exec(String(v || '')); return m ? m[0] : v ? 'the version of ' + v : 'an older version'; }
+  function verName(v) { var m = /CEC V[\d.]+/.exec(String(v || '')); return m ? m[0] + relName(m[0]) : v ? 'the version of ' + v : 'an older version'; }
+  /* V7.2 (item 8, 06-12-2026): updates get names in alphabetical order, like Android; V7.2 = Abacus. The next name only when she says so. */
+  var REL_NAMES = { '7.2': 'Abacus' };
+  function relName(v) { var m = /V([\d.]+)/.exec(String(v || '')), n = m && REL_NAMES[m[1].replace(/^(\d+\.\d+).*$/, '$1')]; return n ? ' ' + n : ''; }
+  var ABACUS_SVG = '<svg class="abx" viewBox="0 0 40 32" width="22" height="18" aria-hidden="true"><rect x="2" y="2" width="36" height="28" rx="3" fill="none" stroke="#0a4a2b" stroke-width="2.6"/>' +
+    '<g stroke="#0a4a2b" stroke-opacity=".55" stroke-width="1.2"><line x1="3" y1="10" x2="37" y2="10"/><line x1="3" y1="16" x2="37" y2="16"/><line x1="3" y1="22" x2="37" y2="22"/></g>' +
+    '<g><circle cx="9" cy="10" r="2.8" fill="#1f8a4c"/><circle cx="15" cy="10" r="2.8" fill="#1f8a4c"/><circle cx="27" cy="16" r="2.8" fill="#1f8a4c"/><circle cx="12" cy="16" r="2.8" fill="#1f8a4c"/><circle cx="31" cy="22" r="2.8" fill="#1f8a4c"/><circle cx="25" cy="22" r="2.8" fill="#1f8a4c"/></g></svg>';
+  function verBadge() { return S.v72old ? '' : ABACUS_SVG + ' '; }
   function verText() {
     if (verSame()) return 'Version: ' + verName(APP_VER);
     var a = verName(APP_VER), b = S.serverVer ? verName(S.serverVer) : 'older';
@@ -6522,6 +6594,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (S.slowPend && !S.offline && !S.slow) slowClear();
       if (S.offline || S.slow) { slowClear(); S.offline = false; S.slow = false; renderBanner(); if (S.form) syncMr(); }
       if (/^api(Delete|BinRestore)/.test(fn)) S.bin = null;              // 14-11-2026: the admin page shows the recycle bin as it is now after any delete or restore
+      if (ARCH_FNS[fn] && !S.v72old && !isDemo()) try { archSoon(fn, args, v); } catch (x) { }   // V7.2 (item 10): the report's PDF to Drive
       return v;
     },
       function (e) {
@@ -6716,7 +6789,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -6749,6 +6822,23 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* V5.1.1 (item 65): the version comes from the build itself, so every update is announced (it was set by hand and stayed at 4.6) */
   var NEWS_VER = (/V(\d+(?:\.\d+)+)/.exec(APP_VER) || [])[1] || '5.1.1';
   function newsList() {                                   // V5.1.1: what is new since V5.1 (only what this person can use); V5.2: V5.2 first
+    if (!S.v72old) { var n72 = newsListV72(); if (n72.length) return n72.concat(newsList71()); }
+    return newsList71();
+  }
+  function newsListV72() {                                // 06-12-2026 (CEC V7.2 Abacus, Part 1)
+    var a = [];
+    a.push(['How many copies', 'Print asks how many copies: 1 is already chosen; − and + change it (5 at most).']);
+    if (canEchoSee()) a.push(['Echo reports by date', 'Provisional, waiting and final reports are folded by date: tap a date to open it. Searching opens every date.']);
+    if (procRegOk('ECHO')) a.push(['Register echo patient', 'You add the echo patient yourself with the MR No. from the manual register; the patient then waits in Make echo report.']);
+    if (procRegOk('ETT')) a.push(['Register ETT patient', 'A new tile: add the ETT patient with the MR No. from the manual register.']);
+    if (canEchoMake()) a.push(['Your own echo lines', 'Your saved lines are cleaned up (spelling, capitals, the same line twice). A line with a value (for example = … mm) asks the value for each patient. Reports already made are not changed.']);
+    if (oldSee()) a.push(['Old reports', 'A new tile: echo and ETT reports made before the census, by date, each with a red mark. To print one, you confirm that you have gone through the original report.']);
+    if (isAdmin()) a.push(['Report PDFs (Drive)', 'Every echo and ETT report is kept as a PDF in Google Drive: Provisional, Final and Trash, by month.']);
+    if (canAppt() || canEchoSee() || isAdmin()) a.push(['Echo patient slip', 'Print forms: the Urdu echo slip. Half-cut A4: 1 slip; full A4: 2 slips.']);
+    if (isAdmin()) a.push(['One desk each', 'The Registration desk and the Print desk work on one device each: signing a desk in on another device signs it out on the first.']);
+    return a;
+  }
+  function newsList71() {
     var n71 = v71r() ? newsListV71() : [];
     if (aideEd()) return n71.concat(v71r() ? [['Echo reports', 'You make and edit echo reports (saved provisional) and mark No show. Erum, the admin or the Admin RMO sends them to the HOD; you print the signed reports.']] : [['CEC V7.0.1: echo reports', 'You now make and edit echo reports (saved provisional), send them to the HOD and mark No show. Only the HOD signs; you print the signed reports as before.']]).concat(newsListV52().concat(newsListV51()));   // V7.0.1 (item 126)
     if (n71.length) return n71.concat(newsListV52().concat(newsListV51()));
@@ -6861,6 +6951,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
      appearane and making user to tap ok"): once on each device for each person, on Home: the screen behind blurs like frosted glass; in the
      middle "CEC Vx.y.z is live" in the same see-through style, a small What's new and OK. It stays until OK (taps beside it do nothing).
      Each version gets its own entrance animation (picked from the version number: the same on every phone). Not for the Registration desk. */
+  /* V7.2: the first welcome of Abacus: a small child playing with an abacus (the beads slide to and fro) */
+  /* V7.2: the first welcome of Abacus: a CEC-green abacus whose beads are moved one by one, as when counting (her words 06-12-2026 18:51) */
+  /* V7.2: the first welcome of Abacus: a badge (her picture 06-12-2026 18:59): two scalloped CEC-green layers turning slowly, a dark centre,
+     ABACUS on an arc, twinkling dots, an abacus whose beads are counted one by one, and 7.2 */
+  var ABACUS_KID = '<svg class="abkid" viewBox="0 0 200 200" width="176" height="176" aria-hidden="true"><defs><path id="abArc" d="M38 104 A62 62 0 0 1 162 104"/></defs><path class="abw1" d="M198.9 100.0 L198.5 102.6 L197.4 105.1 L195.8 107.5 L193.6 109.8 L191.2 112.0 L188.8 114.1 L186.5 116.0 L184.5 118.0 L183.1 119.9 L182.2 122.0 L181.9 124.3 L182.2 126.7 L182.9 129.4 L183.9 132.2 L185.0 135.2 L186.0 138.3 L186.7 141.4 L186.9 144.3 L186.6 147.0 L185.6 149.4 L184.0 151.5 L181.8 153.1 L179.2 154.4 L176.2 155.3 L173.0 156.0 L169.8 156.6 L166.9 157.1 L164.2 157.8 L162.0 158.8 L160.2 160.2 L158.8 162.0 L157.8 164.2 L157.1 166.9 L156.6 169.8 L156.0 173.0 L155.3 176.2 L154.4 179.2 L153.1 181.8 L151.5 184.0 L149.5 185.6 L147.0 186.6 L144.3 186.9 L141.4 186.7 L138.3 186.0 L135.2 185.0 L132.2 183.9 L129.4 182.9 L126.7 182.2 L124.3 181.9 L122.0 182.2 L119.9 183.1 L118.0 184.5 L116.0 186.5 L114.1 188.8 L112.0 191.2 L109.8 193.6 L107.5 195.8 L105.1 197.4 L102.6 198.5 L100.0 198.9 L97.4 198.5 L94.9 197.4 L92.5 195.8 L90.2 193.6 L88.0 191.2 L85.9 188.8 L84.0 186.5 L82.0 184.5 L80.1 183.1 L78.0 182.2 L75.7 181.9 L73.3 182.2 L70.6 182.9 L67.8 183.9 L64.8 185.0 L61.7 186.0 L58.6 186.7 L55.7 186.9 L53.0 186.6 L50.6 185.6 L48.5 184.0 L46.9 181.8 L45.6 179.2 L44.7 176.2 L44.0 173.0 L43.4 169.8 L42.9 166.9 L42.2 164.2 L41.2 162.0 L39.8 160.2 L38.0 158.8 L35.8 157.8 L33.1 157.1 L30.2 156.6 L27.0 156.0 L23.8 155.3 L20.8 154.4 L18.2 153.1 L16.0 151.5 L14.4 149.4 L13.4 147.0 L13.1 144.3 L13.3 141.4 L14.0 138.3 L15.0 135.2 L16.1 132.2 L17.1 129.4 L17.8 126.7 L18.1 124.3 L17.8 122.0 L16.9 119.9 L15.5 118.0 L13.5 116.0 L11.2 114.1 L8.8 112.0 L6.4 109.8 L4.2 107.5 L2.6 105.1 L1.5 102.6 L1.1 100.0 L1.5 97.4 L2.6 94.9 L4.2 92.5 L6.4 90.2 L8.8 88.0 L11.2 85.9 L13.5 84.0 L15.5 82.0 L16.9 80.1 L17.8 78.0 L18.1 75.7 L17.8 73.3 L17.1 70.6 L16.1 67.8 L15.0 64.8 L14.0 61.7 L13.3 58.6 L13.1 55.7 L13.4 53.0 L14.4 50.6 L16.0 48.5 L18.2 46.9 L20.8 45.6 L23.8 44.7 L27.0 44.0 L30.2 43.4 L33.1 42.9 L35.8 42.2 L38.0 41.2 L39.8 39.8 L41.2 38.0 L42.2 35.8 L42.9 33.1 L43.4 30.2 L44.0 27.0 L44.7 23.8 L45.6 20.8 L46.9 18.2 L48.5 16.0 L50.5 14.4 L53.0 13.4 L55.7 13.1 L58.6 13.3 L61.7 14.0 L64.8 15.0 L67.8 16.1 L70.6 17.1 L73.3 17.8 L75.7 18.1 L78.0 17.8 L80.1 16.9 L82.0 15.5 L84.0 13.5 L85.9 11.2 L88.0 8.8 L90.2 6.4 L92.5 4.2 L94.9 2.6 L97.4 1.5 L100.0 1.1 L102.6 1.5 L105.1 2.6 L107.5 4.2 L109.8 6.4 L112.0 8.8 L114.1 11.2 L116.0 13.5 L118.0 15.5 L119.9 16.9 L122.0 17.8 L124.3 18.1 L126.7 17.8 L129.4 17.1 L132.2 16.1 L135.2 15.0 L138.3 14.0 L141.4 13.3 L144.3 13.1 L147.0 13.4 L149.5 14.4 L151.5 16.0 L153.1 18.2 L154.4 20.8 L155.3 23.8 L156.0 27.0 L156.6 30.2 L157.1 33.1 L157.8 35.8 L158.8 38.0 L160.2 39.8 L162.0 41.2 L164.2 42.2 L166.9 42.9 L169.8 43.4 L173.0 44.0 L176.2 44.7 L179.2 45.6 L181.8 46.9 L184.0 48.5 L185.6 50.6 L186.6 53.0 L186.9 55.7 L186.7 58.6 L186.0 61.7 L185.0 64.8 L183.9 67.8 L182.9 70.6 L182.2 73.3 L181.9 75.7 L182.2 78.0 L183.1 80.1 L184.5 82.0 L186.5 84.0 L188.8 85.9 L191.2 88.0 L193.6 90.2 L195.8 92.5 L197.4 94.9 L198.5 97.4Z" fill="#1f8a4c" fill-opacity=".85"/><path class="abw2" d="M185.1 100.0 L185.4 102.2 L186.3 104.5 L187.7 106.9 L189.4 109.4 L191.2 112.0 L193.0 114.7 L194.4 117.5 L195.4 120.3 L195.8 123.0 L195.5 125.6 L194.5 128.0 L192.8 130.2 L190.5 132.1 L187.9 133.7 L185.0 135.2 L182.1 136.6 L179.4 137.9 L177.0 139.2 L175.1 140.8 L173.7 142.6 L172.8 144.6 L172.5 147.1 L172.5 149.8 L172.7 152.8 L173.0 156.0 L173.2 159.2 L173.0 162.4 L172.5 165.3 L171.5 167.8 L169.9 169.9 L167.8 171.5 L165.3 172.5 L162.4 173.0 L159.2 173.2 L156.0 173.0 L152.8 172.7 L149.8 172.5 L147.1 172.5 L144.6 172.8 L142.6 173.7 L140.8 175.1 L139.2 177.0 L137.9 179.4 L136.6 182.1 L135.2 185.0 L133.7 187.9 L132.1 190.5 L130.2 192.8 L128.0 194.5 L125.6 195.5 L123.0 195.8 L120.3 195.4 L117.5 194.4 L114.7 193.0 L112.0 191.2 L109.4 189.4 L106.9 187.7 L104.5 186.3 L102.2 185.4 L100.0 185.1 L97.8 185.4 L95.5 186.3 L93.1 187.7 L90.6 189.4 L88.0 191.2 L85.3 193.0 L82.5 194.4 L79.7 195.4 L77.0 195.8 L74.4 195.5 L72.0 194.5 L69.8 192.8 L67.9 190.5 L66.3 187.9 L64.8 185.0 L63.4 182.1 L62.1 179.4 L60.8 177.0 L59.2 175.1 L57.5 173.7 L55.4 172.8 L52.9 172.5 L50.2 172.5 L47.2 172.7 L44.0 173.0 L40.8 173.2 L37.6 173.0 L34.7 172.5 L32.2 171.5 L30.1 169.9 L28.5 167.8 L27.5 165.3 L27.0 162.4 L26.8 159.2 L27.0 156.0 L27.3 152.8 L27.5 149.8 L27.5 147.1 L27.2 144.6 L26.3 142.6 L24.9 140.8 L23.0 139.2 L20.6 137.9 L17.9 136.6 L15.0 135.2 L12.1 133.7 L9.5 132.1 L7.2 130.2 L5.5 128.0 L4.5 125.6 L4.2 123.0 L4.6 120.3 L5.6 117.5 L7.0 114.7 L8.8 112.0 L10.6 109.4 L12.3 106.9 L13.7 104.5 L14.6 102.2 L14.9 100.0 L14.6 97.8 L13.7 95.5 L12.3 93.1 L10.6 90.6 L8.8 88.0 L7.0 85.3 L5.6 82.5 L4.6 79.7 L4.2 77.0 L4.5 74.4 L5.5 72.0 L7.2 69.8 L9.5 67.9 L12.1 66.3 L15.0 64.8 L17.9 63.4 L20.6 62.1 L23.0 60.8 L24.9 59.2 L26.3 57.5 L27.2 55.4 L27.5 52.9 L27.5 50.2 L27.3 47.2 L27.0 44.0 L26.8 40.8 L27.0 37.6 L27.5 34.7 L28.5 32.2 L30.1 30.1 L32.2 28.5 L34.7 27.5 L37.6 27.0 L40.8 26.8 L44.0 27.0 L47.2 27.3 L50.2 27.5 L52.9 27.5 L55.4 27.2 L57.4 26.3 L59.2 24.9 L60.8 23.0 L62.1 20.6 L63.4 17.9 L64.8 15.0 L66.3 12.1 L67.9 9.5 L69.8 7.2 L72.0 5.5 L74.4 4.5 L77.0 4.2 L79.7 4.6 L82.5 5.6 L85.3 7.0 L88.0 8.8 L90.6 10.6 L93.1 12.3 L95.5 13.7 L97.8 14.6 L100.0 14.9 L102.2 14.6 L104.5 13.7 L106.9 12.3 L109.4 10.6 L112.0 8.8 L114.7 7.0 L117.5 5.6 L120.3 4.6 L123.0 4.2 L125.6 4.5 L128.0 5.5 L130.2 7.2 L132.1 9.5 L133.7 12.1 L135.2 15.0 L136.6 17.9 L137.9 20.6 L139.2 23.0 L140.8 24.9 L142.6 26.3 L144.6 27.2 L147.1 27.5 L149.8 27.5 L152.8 27.3 L156.0 27.0 L159.2 26.8 L162.4 27.0 L165.3 27.5 L167.8 28.5 L169.9 30.1 L171.5 32.2 L172.5 34.7 L173.0 37.6 L173.2 40.8 L173.0 44.0 L172.7 47.2 L172.5 50.2 L172.5 52.9 L172.8 55.4 L173.7 57.5 L175.1 59.2 L177.0 60.8 L179.4 62.1 L182.1 63.4 L185.0 64.8 L187.9 66.3 L190.5 67.9 L192.8 69.8 L194.5 72.0 L195.5 74.4 L195.8 77.0 L195.4 79.7 L194.4 82.5 L193.0 85.3 L191.2 88.0 L189.4 90.6 L187.7 93.1 L186.3 95.5 L185.4 97.8Z" fill="#0a4a2b" fill-opacity=".75"/><circle cx="100" cy="100" r="76" fill="#0b2b1e"/><circle class="abdot" style="animation-delay:0.0s" cx="48" cy="62" r="2.2" fill="#f7d36b"/><circle class="abdot" style="animation-delay:0.3s" cx="150" cy="58" r="1.6" fill="#f7d36b"/><circle class="abdot" style="animation-delay:0.7s" cx="40" cy="120" r="1.4" fill="#f7d36b"/><circle class="abdot" style="animation-delay:1.0s" cx="160" cy="128" r="2.2" fill="#f7d36b"/><circle class="abdot" style="animation-delay:1.4s" cx="60" cy="150" r="1.6" fill="#f7d36b"/><circle class="abdot" style="animation-delay:1.8s" cx="142" cy="152" r="1.4" fill="#f7d36b"/><circle class="abdot" style="animation-delay:2.1s" cx="100" cy="46" r="1.3" fill="#f7d36b"/><circle class="abdot" style="animation-delay:2.4s" cx="30" cy="90" r="1.2" fill="#f7d36b"/><circle class="abdot" style="animation-delay:2.8s" cx="170" cy="92" r="1.2" fill="#f7d36b"/><text font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="17" font-weight="800" letter-spacing="5" fill="#ffffff"><textPath href="#abArc" startOffset="50%" text-anchor="middle">ABACUS</textPath></text><rect x="68" y="82" width="64" height="38" rx="6" fill="none" stroke="#5ee39a" stroke-width="3"/><g stroke="#5ee39a" stroke-opacity=".5" stroke-width="1"><line x1="70" y1="92" x2="130" y2="92"/><line x1="70" y1="102" x2="130" y2="102"/><line x1="70" y1="112" x2="130" y2="112"/></g><rect class="abk abk0" x="74" y="88.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk1" x="81" y="88.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk2" x="88" y="88.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk3" x="95" y="88.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk4" x="74" y="98.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk5" x="81" y="98.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk6" x="88" y="98.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk7" x="74" y="108.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk8" x="81" y="108.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk9" x="88" y="108.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk10" x="95" y="108.5" width="6" height="7" rx="3" fill="#ffffff"/><rect class="abk abk11" x="102" y="108.5" width="6" height="7" rx="3" fill="#ffffff"/><text x="100" y="150" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="24" font-weight="800" fill="#ffffff">7.2</text></svg>';
   var NEWS_ANIMS = ['vrise', 'vzoom', 'vslide', 'vshine', 'vflip', 'vdrop'];
   function newsAnim(v) { var n = 0; String(v).split('').forEach(function (c, i) { n += c.charCodeAt(0) * (i + 1); }); return NEWS_ANIMS[n % NEWS_ANIMS.length]; }
   function newsCheck() {
@@ -6874,7 +6969,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     S.newsBusy = true;
     var w = document.createElement('div'); w.id = 'vwrap'; w.className = 'vwrap';
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'vwT');
-    w.innerHTML = '<div class="vnote vcard ' + newsAnim(NEWS_VER) + '" id="vnote"><b id="vwT">CEC V' + h(NEWS_VER) + ' is live</b>' +
+    var nm = relName('V' + NEWS_VER);
+    w.innerHTML = '<div class="vnote vcard ' + newsAnim(NEWS_VER) + '" id="vnote">' + (nm && !S.v72old ? ABACUS_KID : '') + '<b id="vwT">CEC' + (nm && !S.v72old ? nm + ' (V' + h(NEWS_VER) + ')' : ' V' + h(NEWS_VER)) + ' is live</b>' +
       '<span class="vrow"><button type="button" class="vwn" data-x="news">What\u2019s new</button><button type="button" class="vok" data-x="ok">OK</button></span></div>';   // the pill of V4.6, in the middle
     var done = function (then) {
       store_(key, NEWS_VER);                                  // seen: kept once OK (or What's new) is tapped
@@ -7217,7 +7313,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* ---------------- rendering ---------------- */
   function setView(v) {
     S.scrollOf = S.scrollOf || {}; if (S.view) S.scrollOf[S.view] = window.scrollY;   // 23-11-2026 (V3.2): Back returns to the same place
-    if (isEchoId() && ['home', 'appt', 'echo', 'settings', 'about', 'dt', 'wifi', 'mine', 'rgout', 'nshow', 'run'].indexOf(v) < 0) v = 'home';   // V5.2: + No show patients; V6.2: + the send run
+    if (isEchoId() && ['home', 'appt', 'echo', 'settings', 'about', 'dt', 'wifi', 'mine', 'rgout', 'nshow', 'run', 'oldrep'].indexOf(v) < 0) v = 'home';   // V5.2: + No show patients; V6.2: + the send run
     if ((v === 'shift' || v === 'opdp' || v === 'erx') && !isEchoId()) { if (v !== 'shift') S.ptsCatNext = v === 'opdp' ? 'OPD' : 'EMR'; v = 'pts'; }   // V4.6 (item 32): the three old pages are Patients now
     if (v === 'certs' && CERT_OFF) v = canBd() ? 'bdq' : 'home';   // V5.3 (item 78): the Death certificate page is off (a notification or an old link opens the Deceased patients page)
     if (!viewOn(v)) { toast('This page is switched off by the admin for now.'); v = 'home'; }   // V4.5 (item 24)   // 15-11-2026: the Echo technician: her 5 jobs only (no patient dashboard)
@@ -7231,7 +7327,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (v === 'settings' && isAdmin()) api('apiState').then(function (st) { applyCustom(st.custom); if (S.view === 'settings' && !typing()) render(); }, function () { });   // latest options added by users
   }
   /* 19-11-2026 (V2.7): a refresh (reload) opens the page you were on (within 30 minutes), not Home */
-  var VIEW_BACK = ['sign', 'nshow', 'rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl',
+  var VIEW_BACK = ['oldrep', 'sign', 'nshow', 'rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl',
     'att', 'roster', 'detail'];   // V6.0 (item 86): + attendance, a roster, a shift's details
   function viewKeep() { try { store_('cec_view', { v: S.view, ap: S.ap && S.ap.type || '', apStep: S.ap && S.ap.step || '', et: S.echoTab || '', rs: S.rosterShift || '', did: S.view === 'detail' && S.detail && S.detail.id || '', uid: S.me && S.me.id, at: Date.now() }); } catch (e) { } }
   /* V6.0 (item 86, his words 03-12-2026 21:46 "refreshing also gets glitchy some time home some time same page"; his answer: Home after 30 minutes
@@ -7550,7 +7646,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (S.view === 'ettform') v.innerHTML = ettEdOk() ? ettFormHtml() : '<section class="card">ETT reports are for the admin, the HOD and the Admin RMO.</section>';
     else if (S.view === 'sign') v.innerHTML = signHtml();          // V5.2 (item 73): the HOD's page
     else if (S.view === 'run') v.innerHTML = runHtml();            // V6.2 (items 104, 107): the send and sign runs
-    else if (S.view === 'nshow') v.innerHTML = nshowHtml();        // V5.2 (item 71): No show patients
+    else if (S.view === 'nshow') v.innerHTML = nshowHtml();
+    else if (S.view === 'oldrep') v.innerHTML = oldHtml();         // V7.2 (items 3, 7): old reports        // V5.2 (item 71): No show patients
     else if (S.view === 'dcadm') v.innerHTML = canEnter() && !isPrintId() ? dcHtml() : '<section class="card">Day Care admissions are made by those who register patients.</section>';   // 23-11-2026 (V3.2)
     else if (S.view === 'bdq') v.innerHTML = bdHtml();
     else if (S.view === 'wifi') v.innerHTML = wifiHtml();            // 24-11-2026 (V3.5)
@@ -8297,7 +8394,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     admList().forEach(function (x) { if (!last || last.g !== x[0]) { last = { g: x[0], l: [] }; groups.push(last); } last.l.push(x); });
     /* V4.2 (item 13, his words 17:55: "unable to see reload and refresh everyone and logout every option ... Version of software installed has
        also disappeared"): since V4.0 they were inside the My account and Data protection tiles; now on this page too */
-    var top = '<div class="admtop"><div class="admver small' + (verSame() ? '' : ' vbad') + '" id="admVer">' + h(verText()) + '</div><div class="admquick">' +
+    var top = '<div class="admtop"><div class="admver small' + (verSame() ? '' : ' vbad') + '" id="admVer">' + verBadge() + h(verText()) + '</div><div class="admquick">' +
       '<button class="btn sm" data-act="sec-reload">Reload everybody (new version)</button><button class="btn sm dan" data-act="sec-all">Sign out everybody</button></div></div>';
     return '<div class="admtiles">' + warn + top + groups.map(function (g) {
       return '<div class="admg">' + h(g.g) + '</div><div class="admgrid">' + g.l.map(function (x) {
@@ -8376,7 +8473,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="sbtns"><button class="btn sm dan" data-act="sign-out">Sign out</button></div>' +
       (APP_BUILD ? '<p class="muted small" style="margin:12px 0 0;word-break:break-all">Census link: ' + h(apiUrl()) + ' <button class="lnk" data-act="app-relink">Change</button></p>' : '') + '</section>'
       : '<section class="card"><div class="ct">My account</div><div class="kv" style="margin:0"><b>' + h(me.name) + '</b> &middot; ' + h(me.roleLabel) +
-      '<div class="muted small">Login ID: ' + h(me.login) + ' &middot; Rights: ' + h(rightsText(me)) + '</div><div class="small' + (verSame() ? ' muted' : ' vbad') + '" id="verLine">' + h(verText()) + '</div><button class="lnk small" data-act="back-rec">Back record</button></div>' +
+      '<div class="muted small">Login ID: ' + h(me.login) + ' &middot; Rights: ' + h(rightsText(me)) + '</div><div class="small' + (verSame() ? ' muted' : ' vbad') + '" id="verLine">' + verBadge() + h(verText()) + '</div><button class="lnk small" data-act="back-rec">Back record</button></div>' +
       '<label class="lb" for="pOld">Current password</label><input class="in" id="pOld" type="password" autocomplete="current-password">' +
       '<div class="row2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label class="lb" for="pNew">New password</label><input class="in" id="pNew" type="password" autocomplete="new-password"></div>' +
       '<div><label class="lb" for="pNew2">Repeat</label><input class="in" id="pNew2" type="password" autocomplete="new-password"></div></div>' +
@@ -9325,10 +9422,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* The Echo technician registers an Echo patient: the usual registration form, the category set to Echo (the only one offered). */
   function echoForm() { return isEchoId() || !!(S.form && S.form.echoOnly); }   // Echo only, MR No. typed and optional, no day switch, no automatic numbers
-  function echoRegister() {
+  function echoRegister(cat) {
     if (!S.open) return toast('No shift is open yet. Refresh the page.');
-    S.work = S.open; S.echoRegOn = true; openReg(false);
-    S.form.cat = 'ECHO'; syncForm(); syncMr();
+    S.work = S.open; S.echoRegOn = true; openReg(procRegOk(cat || 'ECHO'));   // V7.2: the MR No. typed from the manual register
+    S.form.cat = cat || 'ECHO'; syncForm(); syncMr();
   }
   function onlyNote(fc, e) {
     var at = e && e.t ? ' at ' + CEC.hm(onlyEnds(e)) : ' 1 hour after registration';
@@ -10579,7 +10676,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var echoF = echoForm(), badge = isNew && (mode === 'next' || mode === 'solo') && !echoF;
     if (isNew && echoF && (mode === 'next' || mode === 'man')) { closeForm(); render(); manPop(temp, false, 'echo', 'reg', true); return; }   // V3.8: the Echo register: its MR No. in large letters, then the next echo patient
     if (badge) { closeForm(); render(); manPop(temp, false, mode === 'solo' ? 'solo' : target === 'work' ? 'reg' : 'form:' + target, 'reg', !!f.man); return; }
-    if (mode === 'next') { toast(msg + '. Enter the next patient.'); if (target === 'work' && f.echoOnly) echoRegister(); else if (target === 'work') openReg(!!f.man); else openForm(target, null); }
+    if (mode === 'next') { toast(msg + '. Enter the next patient.'); if (target === 'work' && f.echoOnly) echoRegister(f.cat === 'ETT' ? 'ETT' : ''); else if (target === 'work') openReg(!!f.man); else openForm(target, null); }
     else if (mode === 'solo') { toast(msg + '. Next patient.'); openSolo(false); }
     else { closeForm(); toast(mode === 'vitals' ? msg + '. Opening vitals\u2026' : msg); }
     render();
@@ -11212,6 +11309,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecAnim = function (d) { return busyAnimToday(d); }; window.__cecBusyCard = function (m) { return busyCard({ k: 'Loading…', sub: '' }, m); }; window.__cecShareOk = function (n) { return shareOk(n); };   // V4.5: for the tests
   window.__cecBusy = function () { var B = S.busy; return B ? { mode: B.ended ? 'ended' : B.carry ? 'carry' : B.mode || (B.off ? 'off' : 'shield'), k: B.k, sub: B.sub, n: B.n, off: B.off } : null; };   // for the tests
   function deskJob(job, label, sure) {
+    if (!S.v72old && !job.copies && !NO_COPIES[job.kind]) return askCopies(label).then(function (n) { if (n) { job.copies = n; deskJob(job, label + (n > 1 ? ' (' + n + ' copies)' : ''), sure); } });
     if (isOff()) { toast('No internet: ' + label + ' could not be sent to the Print desk. Try again when the internet is back.'); return; }
     if (isDemo() && !sure && !window.__cecPrintOk) {  // 19-11-2026 (V2.6): a practice ID asks before every print (paper is not wasted on practice); __cecPrintOk: older tests
       modal('Practice ID: print on paper?', '<p>You are using a <b>practice ID</b>. Do you want <b>' + h(label) + '</b> on paper, or is this only online practice?</p>' +
@@ -11308,6 +11406,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function printJob0(j) {
     var paper = apPaper(), list = [], i;
+    S.jobCopies = NO_COPIES[j.kind] ? 0 : (j.copies || 1);   // V7.2: no question at the Print desk
     if (j.err) return toast('Print desk: ' + j.err);
     if (j.kind === 'slips') return printSlips((j.list || []).map(function (e) { return { e: e }; }), paper, { claimed: true });
     if (j.kind === 'blankslips') { for (i = 0; i < j.n; i++) list.push({ e: { blank: true } }); return printSlips(list, j.paper === 'a6' && S.v62old ? 'a6' : paper, { claimed: true, blank: true }); }   // V6.0 (item 88): the A6 test slip
@@ -11323,6 +11422,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       return;
     }
     if (j.kind === 'testslip') return printSlips([{ e: testSlipE() }], paper, { claimed: true });
+    if (j.kind === 'html') return printA4(j.html, 'Print desk: ' + j.what, '0', !!j.land, null, j.size || '');   // V7.2: old reports, the echo slip
     if (j.kind === 'cert') return printPages(CEC.deathCertSvg(j.cert, S.settings, logoBytes()), 'Print desk: ' + j.what);
     if (j.kind === 'blankcert') return printPages(CEC.deathCertSvg({}, S.settings, logoBytes(), j.n), 'Print desk: ' + j.what);
     if (j.kind === 'pages') {
@@ -11346,6 +11446,44 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   /* 13-11-2026: A4 pages printed straight from this page, like the slips (kiosk printing: no window). Pages: SVG (a certificate) or a photo.
      The logo / photo is loaded first, so it is on the paper. Nothing is kept: the print area is emptied after printing. */
+  /* V7.2 Abacus (item 4): Print asks how many copies (1 by default, 5 at most, - and + buttons). OLD switch: S.v72old. */
+  /* V7.2 Abacus (item 10): after a report is saved, sent, signed or sent back, its PDF (drawn as for Print) goes to Drive, in the background */
+  var ARCH_FNS = { apiEchoSave: 1, apiEttSave: 1, apiRepSend: 1, apiRepSign: 1, apiRepBack: 1, apiRepHold: 1 };
+  function archSoon(fn, args, v) {
+    var o = v && typeof v === 'string' && /^[{\[]/.test(v) ? JSON.parse(v) : v, a = {};
+    try { a = JSON.parse(args[1] || '{}') || {}; } catch (x) { a = {}; }
+    var kind = fn === 'apiEchoSave' ? 'echo' : fn === 'apiEttSave' ? 'ett' : a.kind === 'ett' ? 'ett' : 'echo';
+    var id = (fn === 'apiEchoSave' || fn === 'apiEttSave') ? (o && o.id) || a.id : a.id;
+    if (!id) return;
+    setTimeout(function () { archDo(kind, id); }, 1500);
+  }
+  function archDo(kind, id) {
+    var get = kind === 'ett' ? api('apiEttGet', id) : api('apiEchoGet', id);
+    return get.then(function (r) {
+      if (!r) return;
+      var st = sgSt(r); if (st !== 'P' && st !== 'W' && st !== 'S') return;   // on hold: kept as it was
+      var mk = kind === 'ett' ? ettImgsFor(r, true).then(function (imgs) { return CEC.ettPdf(Object.assign({}, r, { imgs: imgs }), S.settings, logoBytes()); }) : Promise.resolve(CEC.echoPdf(echoDated(r), S.settings, logoBytes()));
+      return mk.then(function (bytes) {
+        var sg = r.sgp || {};
+        return api('apiArchPut', JSON.stringify({ kind: kind, id: id, st: st === 'P' ? 'P' : 'F', name: r.name || '', mr: r.mr || '', v: String(r.v || r.upAt || r.at || '') + '|' + st + '|' + (sg.sa || sg.at || ''), b64: b64(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)) }));
+      });
+    }).then(null, function () { });
+  }
+  function askCopies(what) {
+    if (S.v72old) return Promise.resolve(1);
+    var p = modal('How many copies?', '<p class="muted small">' + h(what || 'This document') + '</p>' +
+      '<div class="cpy"><button type="button" class="cpb" data-cp="-1" aria-label="One less">&minus;</button><input class="in cpn" id="cpN" type="number" inputmode="numeric" min="1" max="5" value="1" readonly>' +
+      '<button type="button" class="cpb" data-cp="1" aria-label="One more">+</button></div>',
+      [{ label: 'Cancel', value: null }, { label: 'Print', cls: 'pri', value: 'form:go' }]).then(function (v) { return v ? Math.max(1, Math.min(5, Math.round(+v.cpN || 1))) : 0; });
+    setTimeout(function () {
+      var n = $('cpN'); if (!n) return;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cp]'), function (b) {
+        b.addEventListener('click', function () { var v = Math.max(1, Math.min(5, (+n.value || 1) + (+b.getAttribute('data-cp')))); if (v !== +n.value) { n.value = v; n.classList.remove('cpbump'); void n.offsetWidth; n.classList.add('cpbump'); } });
+      });
+    }, 30);
+    return p;
+  }
+  var NO_COPIES = { slips: 1, blankslips: 1, testslip: 1 };
   function printPages(svgs, what) {
     var html = svgs.join(''), m = /href="(data:image\/[a-z]+;base64,[^"]+)"/.exec(html), land = /^<svg[^>]*width="297mm"/.test(html);
     var sz = /^<svg[^>]*width="([\d.]+mm)" height="([\d.]+mm)"/.exec(html), size = sz && !/^(297|210)mm$/.test(sz[1]) ? sz[1] + ' ' + sz[2] : '';   // 23-11-2026 (V3.2): a half-A4 page (Day Care card)
@@ -11562,8 +11700,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function printA4(html, what, margin, land, after, size) {
     if (!canPrintHere()) { if (after) after(); return phoneNoDesk(function () { }); }   // 15-11-2026: only the Registration desk prints
+    if (S.jobCopies) { var jc = S.jobCopies; S.jobCopies = 0; return printA4n(html, what, margin, land, after, size, jc); }   // V7.2: a desk job carries its copies
+    askCopies(what).then(function (n) { if (n) printA4n(html, what, margin, land, after, size, n); else if (after) after(); });
+  }
+  function printA4n(html, what, margin, land, after, size, n) {
     var pa = $('printArea'); if (!pa) return;
-    pa.innerHTML = html;
+    pa.innerHTML = new Array((n || 1) + 1).join(html);
     var ps = $('pageSize');
     if (!ps) { ps = document.createElement('style'); ps.id = 'pageSize'; document.head.appendChild(ps); }
     ps.textContent = '@page{size:' + (size || 'A4 ' + (land ? 'landscape' : 'portrait')) + ';margin:' + (margin || '0') + '}';
@@ -13781,6 +13923,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (canEnter() && !isPrintId()) a.push({ key: 'list', title: 'List builder (OPD, ETT, Echo, BD, Resus and any list you make)', sub: 'Choose the dates, which patients and which columns; tick or untick patients; download as PDF or Excel, or copy for WhatsApp.',
       btns: '<button class="btn sm pri" data-act="go" data-v="lists">' + ICON.dl + ' Open the List builder</button>' });
     /* 19-11-2026 (V2.7): the blank down-time forms here too (they are made on this device: no internet needed) */
+    if (!S.v72old && (canAppt() || canEchoSee() || isAdmin() || isPrintId())) a.push({ key: 'eslip', title: 'Echo patient slip (Urdu)', sub: 'The echo instructions for the patient. Half-cut A4: 1 slip; full A4: 2 slips. (Design not final yet.)',
+      btns: '<button class="btn sm pri" data-act="eslip" data-v="a4h">Half-cut A4</button><button class="btn sm" data-act="eslip" data-v="a4">Full A4 (2 slips)</button>' });   // V7.2 (item 5)
     a.push({ key: 'dt', title: 'Down-time forms (MR, OPD and Echo registers)', sub: 'Big boxes, 20 patients a sheet, the census heading: for when the census or the internet is down. 2 sheets each; more sheets and printing on the Down-time forms page.',
       btns: [['mr', 'MR form'], ['opd', 'OPD form'], ['dc', 'Day Care form'], ['echo', 'Echo form']].map(function (x) { return '<button class="btn sm' + (x[0] === 'mr' ? ' pri' : '') + '" data-act="dtf-get" data-v="' + x[0] + '">' + dl + ' ' + x[1] + '</button>'; }).join('') +
         ((canEnter() || isEchoId()) && !isPrintId() || isPrintId() ? '<button class="btn sm" data-act="go" data-v="dt">More sheets / print</button>' : '') });
@@ -14590,7 +14734,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function canEchoMake() { return !!(S.me && S.me.echoEd); }   // V5.2 (item 67): the Echo technician, the admin, the HOD, the Admin RMO
   function canEchoSee() { return !!(S.me && (S.me.echoEd || S.me.echoAide)); }
   function canEchoPr() { return canEchoSee() || !!(S.me && !S.v62old && S.me.seeRepE); }   // V6.2 (item 107): + the doctors (Print reports)   // V5.2: + the Echo aide (patients registered, signed reports)
-  function canEchoReg() { return !!(S.me && !S.aideOff && (canEnter() && !isEchoId() && featOn('reg'))) && canReg(); }   // V4.5 (item 23, his words 17:20 and 17:24): only the registration desk registers echo patients (not the Echo ID, not the Echo aide)   // V3.8: who registers Echo patients (the Echo aide in the morning)
+  function canEchoReg() { return !!(S.me && !S.aideOff && (canEnter() && !isEchoId() && featOn('reg'))) && canReg() || procRegOk('ECHO'); }
+  /* V7.2 Abacus (item 6): the admin, the Echo technician, the Echo aide and the Admin RMO register Echo patients (the ETT makers: ETT patients) themselves, MR No. typed from the manual register */
+  function procRegOk(cat) { return !!(S.me && !S.v72old && !isPrintId() && (isAdmin() || (cat === 'ECHO' ? canEchoMake() || isAide() : ettEdOk()))); }
+  function ettRegOk() { return procRegOk('ETT'); }   // V4.5 (item 23, his words 17:20 and 17:24): only the registration desk registers echo patients (not the Echo ID, not the Echo aide)   // V3.8: who registers Echo patients (the Echo aide in the morning)
   function loadEcho(force) {
     if (S.echoBusy && !force) return Promise.resolve();
     S.echoBusy = true;
@@ -14718,6 +14865,101 @@ if (typeof module !== 'undefined') module.exports = CEC;
       loadEcho(true).then(function () { render(); });
     }, function (e) { toast(errText(e)); });
   }
+  /* ---------- V7.2 Abacus (items 3 and 7): Old reports (made before the census) ---------- */
+  /* V7.2 Abacus (item 5): the echo patient slip (Urdu; the design of 05-12-2026, not final yet). Half-cut A4 = 1 slip; full A4 = 2 slips. */
+  var ESLIP_UR = "<div class=\"ur\"><h3>\u0636\u0631\u0648\u0631\u06cc \u0627\u0637\u0644\u0627\u0639</h3><ul><li><span class=\"e\">Appointment</span> \u0645\u0644\u0646\u06d2 \u06a9\u0627 \u0645\u0637\u0644\u0628 \u06cc\u06c1 \u0646\u06c1\u06cc\u06ba \u06a9\u06c1 \u0627\u064f\u0633\u06cc \u062f\u0646 \u0622\u067e \u06a9\u0627 <span class=\"e\">Echo</span> \u0644\u0627\u0632\u0645\u06cc \u06c1\u0648\u06af\u0627\u06d4</li><li><span class=\"e\">Registration</span> \u0635\u0628\u062d <span class=\"e\">8:30</span> \u0628\u062c\u06d2 \u0634\u0631\u0648\u0639 \u06c1\u0648\u062a\u06cc \u06c1\u06d2\u06d4</li><li>\u0631\u0648\u0632\u0627\u0646\u06c1 \u0645\u062d\u062f\u0648\u062f \u0645\u0631\u06cc\u0636\u0648\u06ba \u06a9\u0627 <span class=\"e\">Echo</span> \u06c1\u0648\u062a\u0627 \u06c1\u06d2\u06d4 \u0628\u0627\u0631\u06cc \"\u067e\u06c1\u0644\u06d2 \u0622\u0626\u06cc\u06d2\u060c \u067e\u06c1\u0644\u06d2 \u067e\u0627\u0626\u06cc\u06d2\" \u06a9\u06d2 \u0627\u0635\u0648\u0644 \u067e\u0631 \u0645\u0644\u06d2 \u06af\u06cc\u06d4</li><li>\u0645\u0642\u0631\u0631\u06c1 \u062a\u0639\u062f\u0627\u062f \u067e\u0648\u0631\u06cc \u06c1\u0648\u0646\u06d2 \u06a9\u06d2 \u0628\u0639\u062f \u06a9\u0633\u06cc \u0642\u0633\u0645 \u06a9\u06cc \u0633\u0641\u0627\u0631\u0634 \u06cc\u0627 \u0627\u0635\u0631\u0627\u0631 \u0642\u0628\u0648\u0644 \u0646\u06c1\u06cc\u06ba \u06a9\u06cc\u0627 \u062c\u0627\u0626\u06d2 \u06af\u0627\u06d4</li></ul><h3><span class=\"e\">Echo</span> \u0648\u0627\u0644\u06d2 \u062f\u0646 \u06cc\u06c1 \u0686\u06cc\u0632\u06cc\u06ba \u0633\u0627\u062a\u06be \u0644\u0627\u0626\u06cc\u06ba</h3><ul><li>\u06cc\u06c1 \u067e\u0631\u0686\u06cc</li><li><span class=\"e\">OPD</span> \u06a9\u06cc \u0648\u06c1 \u067e\u0631\u0686\u06cc \u062c\u0633 \u067e\u0631 \u0688\u0627\u06a9\u0679\u0631 \u0646\u06d2 <span class=\"e\">Echo</span> \u0644\u06a9\u06be\u0627 \u06c1\u06d2 \u0627\u0648\u0631 \u0627\u0633 \u06a9\u06cc \u0648\u062c\u06c1 \u062f\u0631\u062c \u06c1\u06d2</li><li>\u062a\u0645\u0627\u0645 \u067e\u0631\u0627\u0646\u06cc \u0631\u067e\u0648\u0631\u0679\u06cc\u06ba: <span class=\"e\">ECG</span>\u060c \u067e\u0631\u0627\u0646\u06cc <span class=\"e\">Echo</span>\u060c \u062e\u0648\u0646 \u06a9\u06d2 \u0679\u06cc\u0633\u0679 \u0627\u0648\u0631 <span class=\"e\">Discharge Summary</span></li><li>\u062c\u0648 \u062f\u0648\u0627\u0626\u06cc\u06ba \u0622\u067e \u0627\u0633\u062a\u0639\u0645\u0627\u0644 \u06a9\u0631 \u0631\u06c1\u06d2 \u06c1\u06cc\u06ba\u060c \u0648\u06c1 \u062a\u0645\u0627\u0645 \u062f\u0648\u0627\u0626\u06cc\u06ba \u06cc\u0627 \u0627\u0646 \u06a9\u06cc \u067e\u0631\u0686\u06cc</li></ul><h3><span class=\"e\">Echo</span> \u0648\u0627\u0644\u06d2 \u062f\u0646</h3><ul><li>\u062e\u0627\u0644\u06cc \u067e\u06cc\u0679 \u0622\u0646\u0627 \u0636\u0631\u0648\u0631\u06cc \u0646\u06c1\u06cc\u06ba\u060c \u06a9\u06be\u0627\u0646\u0627 \u06a9\u06be\u0627 \u06a9\u0631 \u0622 \u0633\u06a9\u062a\u06d2 \u06c1\u06cc\u06ba\u06d4</li><li>\u0631\u0648\u0632\u0627\u0646\u06c1 \u06a9\u06cc \u062f\u0648\u0627\u0626\u06cc\u06ba \u0645\u0639\u0645\u0648\u0644 \u06a9\u06d2 \u0645\u0637\u0627\u0628\u0642 \u0644\u06cc\u06ba\u060c \u062c\u0628 \u062a\u06a9 \u0688\u0627\u06a9\u0679\u0631 \u0645\u0646\u0639 \u0646\u06c1 \u06a9\u0631\u06d2\u06d4</li><li>\u0627\u06cc\u0633\u06d2 \u06a9\u067e\u0691\u06d2 \u067e\u06c1\u0646 \u06a9\u0631 \u0622\u0626\u06cc\u06ba \u062c\u0646 \u0645\u06cc\u06ba \u0633\u06cc\u0646\u06d2 \u06a9\u0627 \u0645\u0639\u0627\u0626\u0646\u06c1 \u0622\u0633\u0627\u0646\u06cc \u0633\u06d2 \u06c1\u0648 \u0633\u06a9\u06d2\u06d4</li><li>\u062e\u0648\u0627\u062a\u06cc\u0646 \u0645\u0631\u06cc\u0636 \u0627\u067e\u0646\u06d2 \u0633\u0627\u062a\u06be \u06a9\u0633\u06cc \u062e\u0627\u062a\u0648\u0646 \u06a9\u0648 \u0644\u0627 \u0633\u06a9\u062a\u06cc \u06c1\u06cc\u06ba\u060c \u067e\u0631\u062f\u06d2 \u06a9\u0627 \u0645\u06a9\u0645\u0644 \u062e\u06cc\u0627\u0644 \u0631\u06a9\u06be\u0627 \u062c\u0627\u062a\u0627 \u06c1\u06d2\u06d4</li><li><span class=\"e\">Echo</span> \u0645\u06cc\u06ba \u062a\u0642\u0631\u06cc\u0628\u0627\u064b <span class=\"e\">20</span> \u0633\u06d2 <span class=\"e\">30</span> \u0645\u0646\u0679 \u0644\u06af\u062a\u06d2 \u06c1\u06cc\u06ba\u060c \u0627\u0633 \u0645\u06cc\u06ba \u06a9\u0648\u0626\u06cc \u062a\u06a9\u0644\u06cc\u0641 \u0646\u06c1\u06cc\u06ba \u06c1\u0648\u062a\u06cc\u06d4</li><li>\u0645\u0631\u06cc\u0636 \u06a9\u06d2 \u0633\u0627\u062a\u06be \u0635\u0631\u0641 \u0627\u06cc\u06a9 \u062a\u06cc\u0645\u0627\u0631\u062f\u0627\u0631 \u0622\u0626\u06d2\u06d4</li></ul><div class=\"box\"><span class=\"e\">Echo</span> \u06a9\u06d2 \u0628\u0639\u062f \u06cc\u06c1 \u067e\u0631\u0686\u06cc \u0633\u0646\u0628\u06be\u0627\u0644 \u06a9\u0631 \u0631\u06a9\u06be\u06cc\u06ba\u06d4 <span class=\"e\">Echo</span> \u06a9\u06cc <span class=\"e\">Report</span> \u0635\u0631\u0641 \u06cc\u06c1 \u067e\u0631\u0686\u06cc \u062c\u0645\u0639 \u06a9\u0631\u0648\u0627\u0646\u06d2 \u067e\u0631 \u06c1\u06cc \u0645\u0644\u06d2 \u06af\u06cc\u06d4</div></div>";
+  function eslipOne() {
+    var f = 'font-family:Arial,Helvetica,sans-serif';
+    return '<div class="eslip" style="width:148.5mm;height:210mm;box-sizing:border-box;padding:7mm 8mm;' + f + ';color:#000;position:relative;overflow:hidden">' +
+      '<div style="display:flex;align-items:center;gap:3mm;border-bottom:1.2px solid #000;padding-bottom:2mm"><img src="' + SLIP_LOGO + '" style="height:17mm" alt=""><div style="flex:1;text-align:center"><div style="font-weight:700;font-size:10.5pt">SINDH GOVERNMENT HOSPITAL LIAQUATABAD</div><div style="font-weight:700;font-size:13pt">Cardiac Emergency Centre (C.E.C)</div></div></div>' +
+      '<div style="margin:2mm 0;border:1.2px solid #000;text-align:center;font-weight:700;font-size:11pt;padding:1mm 0">ECHO APPOINTMENT SLIP</div>' +
+      '<div style="font-size:9.5pt;line-height:2"><div>MR No.: ______________ &nbsp; Date given: ______________</div><div>Name: ________________________ &nbsp; Age/Sex: ________</div><div style="font-weight:700;font-size:11pt">Echo Date: ______________________________</div><div>Registration: 08:30 AM, Cardiac Emergency Centre (CEC)</div></div>' +
+      '<div dir="rtl" style="font-family:\'Noto Nastaliq Urdu\',\'Jameel Noori Nastaleeq\',\'Noto Naskh Arabic\',\'Noto Sans Arabic\',serif;font-size:10.5pt;line-height:1.55;text-align:right;border-top:1px solid #000;margin-top:1.5mm;padding-top:1mm">' + ESLIP_UR.replace(/<span class="e">/g, '<span dir="ltr" style="unicode-bidi:isolate;' + f + ';font-size:9pt">').replace(/<h3>/g, '<div style="font-weight:700;font-size:11.5pt;margin:1.4mm 0 .2mm">').replace(/<\/h3>/g, '</div>').replace(/<ul>/g, '<ul style="margin:0;padding:0 4.5mm 0 0">').replace('<div class="box">', '<div style="border:1.3px solid #000;padding:1mm 2.5mm;margin-top:1.6mm;font-weight:700">') + '</div>' +
+      '<div style="position:absolute;bottom:4mm;left:8mm;right:8mm;font-size:7.5pt;display:flex;justify-content:space-between"><span>Phone: ' + h((S.settings && S.settings.phone) || '021-99334317') + '</span><span>Patient copy</span></div></div>';
+  }
+  function eslipPrint(paper, n) {
+    n = Math.max(1, Math.min(200, n || 1));
+    var full = paper === 'a4', pages = [], i;
+    for (i = 0; i < n; i += full ? 2 : 1) pages.push(full ? '<div style="display:flex;width:297mm;height:210mm">' + eslipOne() + (i + 1 < n ? eslipOne() : '') + '</div>' : eslipOne());
+    var html = pages.join(''), what = n + ' echo slip' + (n === 1 ? '' : 's');
+    withDesk(function () {
+      if (canDeskDoc()) return deskJob({ kind: 'html', html: html, what: what, land: full, size: full ? '' : '148.5mm 210mm', copies: 1 }, what);   // the count is the number of slips (no copies question)
+      phoneNoDesk(function () { S.jobCopies = 1; printA4(html, what, '0', full, null, full ? '' : '148.5mm 210mm'); });
+    });
+  }
+  function oldSee() { return !!(S.me && !S.v72old && !isPrintId() && (isAdmin() || canEchoSee() || ettEdOk() || isSigner())); }
+  var OLD_BANNER = 'Reporting done by the old system. Please refer to the original record.';
+  function oldLoad() { if (S.oldBusy) return; S.oldBusy = true; api('apiOldList').then(function (l) { S.oldBusy = false; S.old = l || []; if (S.view === 'oldrep') render(); }, function (e) { S.oldBusy = false; toast(errText(e)); }); }
+  function oldMine(x) { return (x.acc || []).some(function (a) { return S.me && a.l === S.me.login; }); }
+  function oldHtml() {
+    if (!S.old) { oldLoad(); return '<div class="narrow"><h3>Old reports</h3><p class="muted">Opening\u2026</p></div>'; }
+    var q = (S.oldQ || '').toLowerCase(), l = S.old.filter(function (x) { return !q || (x.name + ' ' + x.mr + ' ' + x.ref + ' ' + x.kind).toLowerCase().indexOf(q) >= 0; }), g = [], last = null;
+    l.forEach(function (x) { if (!last || last.date !== x.date) { last = { date: x.date, items: [] }; g.push(last); } last.items.push(x); });
+    S.dOpen = S.dOpen || {};
+    return '<div class="narrow"><div class="listhead"><h3>Old reports (' + S.old.length + ')</h3></div>' +
+      '<p class="muted small">Echo and ETT reports made before the census. Each is marked in red. To print one, you first confirm that you have gone through the original report; your name and the time are kept.</p>' +
+      (isAdmin() ? '<button type="button" class="btn pri" data-act="old-add" style="margin:4px 0 10px">Add old reports (the file from Claude)</button>' : '') +
+      '<input class="in" id="oldQ" type="search" placeholder="Search name, MR No., doctor" value="' + h(S.oldQ || '') + '" autocomplete="off">' +
+      (g.length ? g.slice(0, 200).map(function (gg) {
+        return '<details class="dgrp" data-d="old' + h(gg.date) + '"' + (q || S.dOpen['old' + gg.date] ? ' open' : '') + '><summary class="dsum"><span class="dsd">' + h(CEC.weekday(gg.date) + ', ' + CEC.dmy(gg.date)) + '</span><span class="dsn">' + gg.items.length + ' report' + (gg.items.length === 1 ? '' : 's') + '</span><span class="dch" aria-hidden="true"></span></summary><div class="plist dbody">' +
+          gg.items.map(function (x) {
+            return '<div class="drow"><div class="oldban">' + OLD_BANNER + '</div><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' <span class="tag">' + h(x.kind === 'ETT' ? 'ETT' : 'Echo') + '</span></div>' +
+              '<div class="pr-sub">' + [x.sex, x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : ''].filter(Boolean).map(h).join(' &middot; ') + '</div>' +
+              '<div class="sbtns ico"><button class="btn sm" data-act="old-view" data-id="' + h(x.id) + '">' + ICON.eye + ' View</button><button class="btn sm" data-act="old-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button></div></div>';
+          }).join('') + '</div></details>';
+      }).join('') : '<p class="muted small" style="margin-top:8px">' + (q ? 'No report matches.' : 'No old reports yet.') + '</p>') + '</div>';
+  }
+  function oldGet(id) { return (S.old || []).filter(function (x) { return x.id === id; })[0]; }
+  function oldPage(x) {
+    var acc = (x.acc || []).filter(function (a) { return S.me && a.l === S.me.login; }).slice(-1)[0];
+    return '<div class="oldpg" style="width:210mm;min-height:297mm;box-sizing:border-box;padding:14mm 16mm;font:11pt Arial,sans-serif;color:#000">' +
+      '<div style="text-align:center;font-weight:700;font-size:13pt">SINDH GOVERNMENT HOSPITAL LIAQUATABAD</div><div style="text-align:center;font-weight:700;font-size:15pt;margin-bottom:6mm">Cardiac Emergency Centre (C.E.C)</div>' +
+      '<div style="border:2px solid #c00;color:#c00;font-weight:700;text-align:center;padding:3mm;margin-bottom:5mm">' + OLD_BANNER + '</div>' +
+      '<div style="font-weight:700;font-size:13pt;margin-bottom:2mm">' + (x.kind === 'ETT' ? 'ETT report' : 'Echo report') + ' &middot; ' + h(CEC.dmy(x.date)) + '</div>' +
+      '<div style="margin-bottom:4mm">Name: <b>' + h(x.name) + '</b> &nbsp; MR No.: <b>' + h(x.mr || '-') + '</b> &nbsp; Age/Sex: ' + h((x.age || '-') + ' / ' + (x.sex || '-')) + (x.ref ? ' &nbsp; Ref: ' + h(x.ref) : '') + '</div>' +
+      '<div style="white-space:pre-wrap;line-height:1.45">' + h(x.text) + '</div>' +
+      '<div style="margin-top:8mm;font-size:9pt;color:#444">Printed from the old record (' + h(x.src || 'old system') + '). ' + (acc ? 'Original report read and accepted for printing by ' + h(acc.n) + ' on ' + h(String(acc.at).slice(0, 16).replace('T', ' ')) + '.' : '') + '</div></div>';
+  }
+  function oldPrint(x) {
+    var html = oldPage(x), what = 'old ' + (x.kind === 'ETT' ? 'ETT' : 'echo') + ' report ' + x.name;
+    withDesk(function () {
+      if (canDeskDoc()) return deskJob({ kind: 'html', html: html, what: what }, what);
+      phoneNoDesk(function () { printA4(html, what, '0'); });
+    });
+  }
+  function oldAccept(x) {
+    return modal('Before printing', '<div class="oldban">' + OLD_BANNER + '</div><p><b>' + h(x.name) + '</b> &middot; ' + h(CEC.dmy(x.date)) + '</p>' +
+      '<label class="tog"><input type="checkbox" id="oldOk"> <span>I have gone through the original report. I take the responsibility for printing it.</span></label>',
+      [{ label: 'Back', value: null }, { label: 'Accept and print', cls: 'pri', value: 'form:go' }]).then(function (v) {
+        if (!v) return;
+        if (!v.oldOk) { toast('Tick that you have gone through the original report.'); return oldAccept(x); }
+        return api('apiOldAccept', x.id).then(function (o) { S.old = (S.old || []).map(function (y) { return y.id === o.id ? o : y; }); oldPrint(o); }, function (e) { toast(errText(e)); });
+      });
+  }
+  function oldAddFile() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var d; try { d = JSON.parse(rd.result); } catch (e) { return toast('This is not the import file from Claude (a .json file).'); }
+        var list = (d && Array.isArray(d.reports)) ? d.reports : Array.isArray(d) ? d : [];
+        if (!list.length) return toast('The file has no reports.');
+        var doubt = list.filter(function (x) { return x.doubt || !x.mr || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')); });
+        var days = {}; list.forEach(function (x) { days[x.date] = (days[x.date] || 0) + 1; });
+        modal('Add ' + list.length + ' old report' + (list.length === 1 ? '' : 's') + '?', '<p>' + Object.keys(days).sort().map(function (k) { return h(k) + ': ' + days[k]; }).join(' &middot; ') + '</p>' +
+          (doubt.length ? '<p style="color:#b00"><b>' + doubt.length + ' to check</b> (no MR No., no clear date or marked doubtful by Claude): ' + doubt.slice(0, 12).map(function (x) { return h(x.name || '?') + (x.doubt ? ' (' + h(x.doubt) + ')' : ''); }).join('; ') + '</p>' : '') +
+          '<p class="muted small">Each is kept by its date with the red mark. A report already added is not added twice.</p>',
+          [{ label: 'Cancel', value: null }, { label: 'Add them', cls: 'pri', value: true }]).then(function (ok) {
+            if (!ok) return;
+            ptoast('Adding\u2026');
+            api('apiOldAdd', JSON.stringify({ reports: list, src: d.src || '' })).then(function (r) { toast(r.added + ' added' + (r.dup ? ', ' + r.dup + ' were already there' : '') + (r.bad ? ', ' + r.bad + ' could not be read' : '') + '.'); S.old = null; render(); }, function (e) { toast(errText(e)); });
+          });
+      };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
   function nshowHtml() {
     if (!canEchoMake()) return '<section class="card">No show patients are for the Echo technician, the admin, the HOD and the Admin RMO.</section>';
     var E = S.echo;
@@ -14785,17 +15027,22 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function echoListHtml(groups) {
     if (!groups.length) return '<p class="muted small" style="margin:6px 0 0">' + ((S.echo && S.echo.q) ? 'No report matches.' : 'No echo reports yet.') + '</p>';
+    var fold = !S.v72old, open = !!(S.echo && S.echo.q);   // V7.2 Abacus (item 2): each date folded; tap the date to open it (all open while searching)
+    S.dOpen = S.dOpen || {};
     return groups.slice(0, 120).map(function (g) {
-      return '<div class="gh2">' + (g.date ? h(CEC.weekday(g.date) + ', ' + CEC.dmy(g.date)) : 'Date not written') + ' (' + g.items.length + ')</div><div class="plist">' + g.items.map(function (x) {
+      var dl = (g.date ? h(CEC.weekday(g.date) + ', ' + CEC.dmy(g.date)) : 'Date not written');
+      return (fold ? '<details class="dgrp" data-d="' + h(g.date || '') + '"' + (open || S.dOpen[g.date || ''] ? ' open' : '') + '><summary class="dsum"><span class="dsd">' + dl + '</span><span class="dsn">' + g.items.length + ' report' + (g.items.length === 1 ? '' : 's') + '</span><span class="dch" aria-hidden="true"></span></summary><div class="plist dbody">'
+        : '<div class="gh2">' + dl + ' (' + g.items.length + ')</div><div class="plist">') + g.items.map(function (x) {
         var ok = sgOk(x);                       // V5.2 (item 73): only a signed report prints, downloads and shares
         return '<div class="drow"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
           '<div class="pr-sub">' + [CEC.sexWord(x.sex), x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : '', isAdmin() && x.by ? 'made by ' + h(x.by) : ''].filter(Boolean).join(' &middot; ') + '</div>' + sgNotes(x) +
           '<div class="sbtns ico"><button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>' + (ok ? '<button class="btn sm" data-act="ec-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
           (v62r() ? '' : '<button class="btn sm" data-act="ec-dl" data-id="' + h(x.id) + '">' + ICON.dl + ' Download</button>') : '') +
           (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + '</div></div>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + (fold ? '</details>' : '');
     }).join('');
   }
+  document.addEventListener('toggle', function (ev) { var d = ev.target; if (d && d.classList && d.classList.contains('dgrp')) { S.dOpen = S.dOpen || {}; S.dOpen[d.getAttribute('data-d') || ''] = d.open; } }, true);
   function echoGet(id) { ptoast('Opening…'); return api('apiEchoGet', id).then(function (r) { if (!r) toast('This report no longer exists.'); return r; }, function (e) { toast(errText(e)); return null; }); }
   /* 15-11-2026: a provisional report prints with the date of that print */
   function echoDated(r) { return Object.assign({}, r, { prDate: pkToday() }, v62r() ? { vc: S.rcode || '' } : {}); }   // V6.2 (item 108): the reader's code at the foot
@@ -15131,7 +15378,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var html = all.map(function (t) {
       var on = cg.indexOf(t) >= 0, kept = saved.indexOf(t) >= 0;
       return '<div class="ewo own' + (on ? ' on' : '') + '"><button type="button" class="ewb" data-act="ew-cg" data-g="' + h(g) + '" data-t="' + h(t) + '" aria-pressed="' + on + '">' +
-        '<span class="ewc" aria-hidden="true">' + (on ? '&#10003;' : '') + '</span><span class="ewt">' + h(t) + (kept ? '' : ' <i class="ewu">this patient</i>') + '</span></button>' +
+        '<span class="ewc" aria-hidden="true">' + (on ? '&#10003;' : '') + '</span><span class="ewt">' + h(t).replace(/__/g, '<span class="ewblank">\u2026</span>') + (kept ? '' : ' <i class="ewu">this patient</i>') + '</span></button>' +
         (kept ? '<span class="ewlk"><button type="button" class="lnk small ewdel" data-act="ec-phr-ed" data-v="' + s + '" data-g="' + h(g) + '" data-t="' + h(t) + '" title="Change the words of this saved line">Change</button>' +
           '<button type="button" class="lnk small ewdel" data-act="ec-phr-del" data-v="' + s + '" data-g="' + h(g) + '" data-t="' + h(t) + '" title="Take this line off the list">Take off the list</button></span>' : '') + '</div>';
     }).join('');
@@ -15140,6 +15387,22 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<label class="tog"><input type="checkbox" id="efAddKeep"> <span>Keep it in the list for next time</span></label>' +
       '<div class="sbtns"><button type="button" class="btn sm pri" data-act="ec-addok">Add</button><button type="button" class="btn sm" data-act="ec-addx">Cancel</button></div></div>'
       : '<button type="button" class="ewaddb" data-act="ew-addopen" data-v="' + s + '" data-g="' + h(g) + '">+ Add my own line' + (label ? ' (' + h(label) + ')' : '') + '</button>');
+  }
+  /* V7.2 Abacus (item 9): a saved line with a value (__) asks the value for this patient; the line goes on the report filled in */
+  function ewFillOwn(g, t) {
+    var n = (t.match(/__/g) || []).length, bi = 0;
+    var row = h(t).replace(/__/g, function () { var i = bi++; return '<input class="eblank" id="owF' + i + '" inputmode="decimal" autocomplete="off" maxlength="12" style="width:72px">'; });
+    modal('Fill in the value', '<p class="muted small">Type the value for this patient.</p><div class="owfill">' + row + '</div>',
+      [{ label: 'Cancel', value: null }, { label: 'Add to the report', cls: 'pri', value: 'form:go' }]).then(function (v) {
+        if (!v) return;
+        var i = 0, miss = false, full = t.replace(/__/g, function () { var x = String(v['owF' + (i++)] || '').trim(); if (!x) miss = true; return x || '__'; });
+        if (miss) { toast('Type every value, or tap Cancel.'); return ewFillOwn(g, t); }
+        var r = S.ef.r, wc = r.cg || (r.cg = {}), wl = wc[g] || (wc[g] = []);
+        if (wl.indexOf(full) < 0) wl.push(full);
+        var wst = EW[S.ef.st]; if (wst) ewNoneOff(wst.k);
+        ewRender();
+      });
+    setTimeout(function () { var f = $('owF0'); if (f) f.focus(); }, 60);
   }
   function ewNoneBtn(k, text) {
     var on = ewNone(k);
@@ -16428,6 +16691,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'rosters', act: 'go', v: 'rosters', i: NAV_ICON.rosters, l: 'Shifts & rosters', s: 'Who is on duty', ok: canRosters() },
       { k: 'ap-echo', act: 'ap-give', v: 'ECHO', i: TSV.apg, l: 'Give appointment for echo', s: 'A date for the echo', ok: canAppt() || isEchoId() },
       { k: 'echo-reg', act: 'echo-reg', i: TSV.ereg, l: 'Register echo patient', s: 'The MR No. from the counter (or the next one)', ok: canEchoReg() },   // V4.5 (item 23): canEchoReg (was the same test before V4.5)   // V3.8: + the Echo aide in the morning
+      { k: 'oldrep', act: 'go', v: 'oldrep', i: TSV.ewait, l: 'Old reports', s: 'Echo / ETT reports made before the census (red mark)', ok: oldSee() },   // V7.2 (item 7)
+      { k: 'arch', act: 'arch-open', i: NAV_ICON.echo, l: 'Report PDFs (Drive)', s: 'Every echo / ETT report as PDF: Provisional, Final, Trash', ok: isAdmin() && !S.v72old },   // V7.2 (item 10)
+      { k: 'ett-reg', act: 'ett-reg', i: TSV.ereg, l: 'Register ETT patient', s: 'MR No. from the manual register', ok: ettRegOk() },   // V7.2 (item 6)
       { k: 'echo-wait', act: 'echo-tab', v: 'wait', i: TSV.ewait, l: 'Patients registered for echo', s: nw == null ? 'Waiting for their report' : nw + ' waiting for a report', ok: canEchoSee() },
       { k: 'echo-new', act: 'ec-new', i: TSV.enew, l: 'Make echo report', s: 'For a patient registered for echo', ok: canEchoMake() },
       { k: 'echo-ns', act: 'go', v: 'nshow', i: TSV.ewait, l: 'No show patients', s: 'Registered for echo, no echo: restore if the report was kept by hand', ok: canEchoMake() },   // V5.2 (item 71)
@@ -16440,13 +16706,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'about', act: 'go', v: 'about', i: NAV_ICON.about, l: 'About', s: 'The census and its help', ok: !!S.me },
       { k: 'settings', act: 'go', v: 'settings', i: NAV_ICON.settings, l: admSplit() ? 'Admin' : isAdmin() ? 'Account & admin' : 'Account', s: admSplit() ? 'Users, the census, records and safety' : 'Password, email' + (isAdmin() ? ', users' : ''), ok: !!S.me },
       { k: 'myacc', act: 'go', v: 'myacc', i: NAV_ICON.settings, l: 'Account', s: 'Password, email, this device', ok: admSplit() }   // V4.5 (item 21)
-    ].map(featTile).map(function (t) { if (!canReg() && (t.k === 'reg' || t.k === 'slipgen' || t.k === 'echo-reg')) t.ok = false; return t; });   // V4.5 (item 24): a feature switched off for his group: its tiles go; V6.2 (item 109): registration only where allowed
+    ].map(featTile).map(function (t) { if (!canReg() && (t.k === 'reg' || t.k === 'slipgen' || (t.k === 'echo-reg' && !procRegOk('ECHO')))) t.ok = false; return t; });   // V4.5 (item 24): a feature switched off for his group: its tiles go; V6.2 (item 109): registration only where allowed
   }
   /* 24-11-2026 (V3.4): doctors: the six; nursing staff and others: registration and the Record Room first, OPD / Day Care / ER last */
   var TILE_STD_DOC = ['slipgen', 'reg', 'mrreg', 'opdp', 'dc', 'erp', 'certs'];
   var TILE_STD = ['slipgen', 'reg', 'mrreg', 'vit', 'ecg', 'bd', 'petty', 'slip', 'rbs', 'acct', 'opdp', 'dc', 'erp'];
   function tileStd() { return S.aideOff ? (aideEd() ? ['ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['ap-echo', 'echo-wait', 'echo-list']) : isAide() && !canEnter() ? (aideEd() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list']) : isEchoId() ? TILE_STD_ECHO : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
-  var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'];   // V5.2 (item 71): + No show patients
+  var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns', 'oldrep'];   // V5.2 (item 71): + No show patients
   function myTiles() {          // a change made here wins for a minute over a state that was already on its way from the server
     if (S.tLoc && Date.now() - S.tLoc.at < 60000) return S.tLoc.k;
     return S.me && Array.isArray(S.me.tiles) ? S.me.tiles : null;
@@ -18607,7 +18873,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'ew-skip': S.ef.skip[EW[S.ef.st].k] = 1; ewGo(S.ef.st + 1); break;
       case 'ew-opt': ewOptTap(el.getAttribute('data-k')); break;
       case 'ew-none': ewNoneTap(v); break;
-      case 'ew-cg': { var wr = S.ef.r, wg = el.getAttribute('data-g'), wt = el.getAttribute('data-t'), wc = wr.cg || (wr.cg = {}), wl = wc[wg] || (wc[wg] = []), wi = wl.indexOf(wt);
+      case 'ew-cg': if (!S.v72old && String(el.getAttribute('data-t') || '').indexOf('__') >= 0) { ewFillOwn(el.getAttribute('data-g'), el.getAttribute('data-t')); break; }   // V7.2 (item 9): a line with a value: its fill box
+      { var wr = S.ef.r, wg = el.getAttribute('data-g'), wt = el.getAttribute('data-t'), wc = wr.cg || (wr.cg = {}), wl = wc[wg] || (wc[wg] = []), wi = wl.indexOf(wt);
         if (wi >= 0) { wl.splice(wi, 1); if (!wl.length) delete wc[wg]; } else { wl.push(wt); var wst = EW[S.ef.st]; if (wst) ewNoneOff(wst.k); }
         ewRender(); break; }
       case 'ew-dp': { var dr = S.ef.r, dg = el.getAttribute('data-g'), dk = el.getAttribute('data-k');
@@ -18664,7 +18931,17 @@ if (typeof module !== 'undefined') module.exports = CEC;
         });
         break;
       }
-      case 'echo-reg': if (!canEchoReg()) { toast('Echo patients are registered at the registration desk.'); break; } echoRegister(); break;   // V4.5 (item 23)
+      case 'echo-reg': if (!canEchoReg()) { toast('Echo patients are registered at the registration desk.'); break; } echoRegister(); break;
+      case 'eslip': { var ep = v === 'a4' ? 'a4' : 'a4h'; modal('Echo patient slips', '<label class="lb" for="esN">How many slips</label><input class="in" id="esN" type="number" inputmode="numeric" min="1" max="200" value="' + (ep === 'a4' ? 2 : 1) + '">' + '<p class="muted small">' + (ep === 'a4' ? 'Full A4: 2 slips on each sheet.' : 'Half-cut A4: 1 slip on each half sheet.') + '</p>',
+        [{ label: 'Cancel', value: null }, { label: 'Preview', value: 'form:pv' }, { label: 'Print', cls: 'pri', value: 'form:print' }]).then(function (x) {
+          if (!x) return; var nn = Math.round(+x.esN || 1);
+          if (x._b === 'pv') modal('Echo patient slip', '<div style="transform:scale(.45);transform-origin:top left;width:148.5mm;height:95mm;overflow:visible">' + eslipOne() + '</div>', [{ label: 'Close', cls: 'pri', value: true }]);
+          else eslipPrint(ep, nn); }); break; }   // V7.2 (item 5)
+      case 'old-add': if (isAdmin()) oldAddFile(); break;   // V7.2 (item 3)
+      case 'old-view': { var ov = oldGet(id); if (ov) modal(ov.name + ' \u00b7 ' + CEC.dmy(ov.date), '<div class="oldban">' + OLD_BANNER + '</div><div style="white-space:pre-wrap;line-height:1.45;max-height:60vh;overflow:auto">' + h(ov.text) + '</div>', [{ label: 'Close', cls: 'pri', value: true }]); break; }
+      case 'old-print': { var op = oldGet(id); if (op) { if (oldMine(op)) oldPrint(op); else oldAccept(op); } break; }
+      case 'arch-open': api('apiArchUrl').then(function (r) { if (r && r.url) { var w = window.open(r.url, '_blank'); if (!w) modal('Report PDFs', '<p><a href="' + h(r.url) + '" target="_blank" rel="noopener">Open the folder in Google Drive</a></p>', [{ label: 'OK', cls: 'pri', value: true }]); } }, function (e) { toast(errText(e)); }); break;   // V7.2 (item 10)
+      case 'ett-reg': if (!ettRegOk()) { toast('ETT patients are registered at the registration desk.'); break; } echoRegister('ETT'); break;   // V7.2 (item 6)   // V4.5 (item 23)
       case 'ec-ns': echoNoShow(id, true); break;          // V5.2 (item 71)
       case 'ec-nsback': echoNoShow(id, false); break;
       case 'ec-dup': echoDupSet(id, String(v).slice(2), String(v).charAt(0) === '1'); break;
@@ -18876,6 +19153,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (t.id === 'tpvPg') tpvBox(t.value);
     else if (t.id === 'ecQm') { S.echo.mq = t.value; var mq2 = t.value.trim().toLowerCase(), box2 = $('ecMk');   // V3.8: Make echo report: search
       if (box2) box2.innerHTML = echoMakeRows(echoPending().filter(function (p) { return !mq2 || (p.name + ' ' + (p.mr || '')).toLowerCase().indexOf(mq2) >= 0; }), canEchoMake(), canEchoReg()); }
+    else if (t.id === 'oldQ') { S.oldQ = t.value; var vv = $('view'), pos = t.selectionStart; render(); var t2 = $('oldQ'); if (t2) { t2.focus(); try { t2.setSelectionRange(pos, pos); } catch (x) { } } }   // V7.2
     else if (t.id === 'ecQ') { S.echo.q = t.value; var eq = (S.echo.q || '').trim().toLowerCase(), eg = [], el2 = null;
       var esub = canEchoMake() ? S.echoSub : 'F';
       (S.echo.list || []).filter(function (x) { return (!esub || (v62r() ? (esub === 'F' ? sgOk(x) : esub === 'H' ? sgHold(x) : sgSt(x) === esub) : esub === 'P' ? x.rs === 'P' : x.rs !== 'P')) && (!eq || (x.name + ' ' + (x.mr || '') + ' ' + (x.ref || '')).toLowerCase().indexOf(eq) >= 0); }).forEach(function (x) { if (!el2 || el2.date !== x.date) { el2 = { date: x.date, items: [] }; eg.push(el2); } el2.items.push(x); });
