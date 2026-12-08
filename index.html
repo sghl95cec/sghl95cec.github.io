@@ -4843,6 +4843,7 @@ var CEC = (function () {
       d.text(L, sy, r.tech || 'Miss Erum', 'R', 10.5); d.text(L, sy + 14, 'Echo cardiographer', 'R', 10.5);
       d.line(R - 165, sy - 18, R, sy - 18, 0.7);
       d.text(R - 165, sy, 'Reporting Physician', 'R', 10.5); d.text(R - 165, sy + 14, r.phys || st.hod || DEFAULTS.hod, 'R', 10.5);
+      codeBar(d, codeOf(r), R + 7, sy + 20, 0.85, 13);   // Bruce 1.0.3: beside the signing space, along the right border
       if (DEMO.on) d.stamp(R - 175, sy - 50, 185, 46, 'NOT VALID', 'DEMONSTRATION - PRACTICE ONLY');
     }
     var gaps = 0, G = F.gap || 0, lhF = lhOf(FS), first = true;
@@ -4907,6 +4908,20 @@ var CEC = (function () {
   var QR_ON = false;
   function setQr(on) { QR_ON = !!on; }
   function codeQr(d, code, x, y, size) { if (QR_ON && RC_V63 && code) d.qr(x, y, size, code); }
+  var BAR_ON = true; function setBar(on) { BAR_ON = !!on; }   // Bruce 1.0.3: the barcode beside the signature
+  var C128 = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+  function c128(s) {   // Code 128 B: the bars and spaces, one entry per module (1 = bar)
+    s = String(s || ''); var v = [104], m = [], k, i, j;
+    for (i = 0; i < s.length; i++) { k = s.charCodeAt(i) - 32; if (k < 0 || k > 94) return null; v.push(k); }
+    var sum = 104; for (i = 1; i < v.length; i++) sum += i * v[i]; v.push(sum % 103); v.push(106);
+    for (i = 0; i < v.length; i++) for (j = 0; j < C128[v[i]].length; j++) for (k = 0; k < +C128[v[i]][j]; k++) m.push(j % 2 ? 0 : 1);
+    return m;
+  }
+  function codeBar(d, code, x, yBottom, mw, w) {   // upright: the code reads from bottom to top along the border
+    if (!BAR_ON || !RC_V63 || !code) return; var m = c128(code); if (!m) return;
+    for (var i = 0; i < m.length; i++) if (m[i]) d.rect(x, yBottom - (i + 1) * mw, w, mw, 0);
+  }
+
   function codeOf(r) { var p = r && r.prn; return (p && p.code) || (r && r.vc) || ''; }
   function codeV(d, code, x, cy) { if (code) d.textV(x, cy, code, 'B', 6.5, 0.3); }
   function codeH(d, code, x, y, size, align) { if (code) d.text(x, y, code, 'B', size || 6, align || 'center', 0.3); }
@@ -5937,7 +5952,7 @@ var CEC = (function () {
 
   return {
     setRc: setRc,                                          // V6.3 (item 113)
-    setQr: setQr,                                          // V7.1 (item 131)
+    setQr: setQr, setBar: setBar,                                          // V7.1 (item 131)
     CATS: CATS, OUTS: OUTS, outExtra: outExtra, PROCS: PROCS, SHIFTS: SHIFTS, DEFAULTS: DEFAULTS, label: label, short: short, shiftName: shiftName, ymd: ymd, addDays: addDays,
     dmy: dmy, hm: hm, hm12: hm12, dxOf: dxOf, mainDx: mainDx, shiftTimes: shiftTimes, censusDateFor: censusDateFor, suggestShift: suggestShift, sexCount: sexCount, sexWord: sexWord, monthName: monthName,
     shiftModel: shiftModel, dropDx: dropDx, dayModel: dayModel, monthModel: monthModel, last24Model: last24Model, deathRegSpec: deathRegSpec, diedOf: diedOf, DIED_L: DIED_L, letterHtml: letterHtml, letterPdf: letterPdf, summaryText: summaryText, offData: offData, offText: offText, offData2: offData2, offText2: offText2, offCheck: offCheck, offNum: offNum, offMisc: offMisc, offTabs: offTabs, setServedFrom: setServedFrom, esc: h,
@@ -6051,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.0.1 (08-12-2026 20:30)';
+  var APP_VER = 'CEC Bruce 1.0.3 (08-12-2026 22:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6982,7 +6997,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old || S.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -7271,25 +7286,25 @@ if (typeof module !== 'undefined') module.exports = CEC;
       t.indexOf('var REG_APP = ' + (REG_APP ? 'true' : 'false') + ';') > 0 && t.indexOf('var CEC_UPD = 1;') > 0 && t.lastIndexOf('</html>') > t.length - 200;
   }
   function updSources() {
-    var b = 'cecupd=' + Date.now(), L = ['./index.html?' + b, ORA_URL + '/app/' + (REG_APP ? 'register/' : '') + 'index.html?' + b], g = apiUrl() || ORA_GEXEC;
+    var b = 'cecupd=' + Date.now(), L = ['./index.html?' + b, ORA_URL + '/app/' + (REG_APP ? 'register/' : '') + 'index.html?' + b], g = (!S.v8old && ORA_GEXEC) || apiUrl() || ORA_GEXEC;
     if (!S.v8old && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)) g = ORA_GEXEC;   // Bruce 1.0 (security)
     if (g) L.push(g + (g.indexOf('?') < 0 ? '?' : '&') + 'page=' + (REG_APP ? 'reg' : 'app'));
     return L;
   }
-  function updPause(ev) { if (UPD.busy && UPD.ctl && !UPD.force) { UPD.paused = true; try { UPD.ctl.abort(); } catch (e) { } } }
+  function updPause(ev) { if (S.v8old && UPD.busy && UPD.ctl && !UPD.force) { UPD.paused = true; try { UPD.ctl.abort(); } catch (e) { } } }
   ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, updPause, { passive: true, capture: true }); });
   function updTick() {
     if (S.v8old || !S.me || UPD.busy || UPD.going || !updNewer()) return;
     if (!APP_BUILD) return updAsk();
     if (navigator.onLine === false || !window.caches || !window.fetch) return;
     if (UPD.ready === S.serverVer) return updAsk();
-    if (!UPD.force && (Date.now() - (S.lastAct || 0) < 10000 || document.hidden || Date.now() < UPD.wait)) return;
+    if (!UPD.force && ((S.v8old && (Date.now() - (S.lastAct || 0) < 10000 || document.hidden)) || Date.now() < UPD.wait)) return;   // 1.0.2: no waiting for a quiet moment
     UPD.busy = true; UPD.paused = false; UPD.ctl = window.AbortController ? new AbortController() : null;
     var src = updSources(), i = 0, want = S.serverVer;
     var stop = function () { UPD.busy = false; };
     var next = function () {
       if (UPD.paused) return stop();
-      if (i >= src.length) { stop(); UPD.wait = Date.now() + Math.min(30 * 60000, 60000 * Math.pow(2, UPD.tried++)); return; }   // nobody answered: later
+      if (i >= src.length) { stop(); UPD.wait = Date.now() + (S.v8old ? Math.min(30 * 60000, 60000 * Math.pow(2, UPD.tried++)) : Math.min(120000, 20000 * Math.pow(2, UPD.tried++))); return; }   // nobody answered: later
       var u = src[i++], tm = setTimeout(function () { try { UPD.ctl && UPD.ctl.abort(); } catch (e) { } }, 180000);
       fetch(u, { cache: 'no-store', signal: UPD.ctl ? UPD.ctl.signal : undefined }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
         clearTimeout(tm);
@@ -18610,6 +18625,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var html = '<div class="narrow">' + head + (t.c === 'ETT' ? ettRepCardHtml() + ettWaitHtml() : '') + '<section class="card"><button class="btn pri block" data-act="ap-new">+ Give date (new ' + h(t.c === 'ECHO' ? 'echo' : t.l) + ' booking)</button></section>';
     if (!A.list) return html + '<section class="card center muted"><span class="spin"></span>Loading bookings&hellip;</section></div>';
     if (A.date && A.from && !(A.from <= A.date && A.date <= A.to)) return html + '<section class="card"><div class="ct">Registration list</div>' + waitBox('Loading ' + CEC.weekday(A.date) + ' ' + CEC.dmy(A.date) + '\u2026') + '</section></div>';   // V4.5 (item 20): never "No patient booked" while reading
+    if (!S.v8old) {   // Bruce 1.0.3: the coming echo days first, 8 usual days ahead
+      var tdy = pkToday(), dts = {}; apList(A.type).forEach(function (a) { if (a.date >= tdy && a.status !== 'C') dts[a.date] = (dts[a.date] || 0) + 1; });
+      var dd0 = firstUsual(A.type); for (var k0 = 0; k0 < 8; k0++) { if (!(dd0 in dts)) dts[dd0] = 0; dd0 = usualDay(A.type, dd0, 1); }
+      html = html + '<section class="card"><div class="ct">Coming ' + h(t.c === 'ECHO' ? 'echo' : t.l) + ' days</div><div class="chipsx">' + Object.keys(dts).sort().slice(0, 12).map(function (x) {
+        return '<button class="btn sm' + (x === A.date ? ' pri' : '') + '" data-act="ap-go" data-v="' + x + '">' + CEC.weekday(x).slice(0, 3) + ' ' + CEC.dmy(x).slice(0, 5) + ' <span class="cnt">' + dts[x] + '</span></button>';
+      }).join('') + '</div></section>';
+    }
     var day = apList(A.type, A.date), n = booked(A.type, A.date), usual = isUsual(A.type, A.date);
     html += '<section class="card"><div class="ct">Registration list</div><div class="datenav"><button class="btn" data-act="ap-day" data-v="-1" aria-label="Previous ' + h(t.l) + ' day">&lsaquo;</button>' +
       '<input class="in" type="date" id="apDate" value="' + A.date + '"><button class="btn" data-act="ap-day" data-v="1" aria-label="Next ' + h(t.l) + ' day">&rsaquo;</button></div>' +
@@ -18619,7 +18641,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var today = pkToday(), dates = {};
     apList(A.type).forEach(function (a) { if (a.date >= today && a.status !== 'C') dates[a.date] = (dates[a.date] || 0) + 1; });
     var d = firstUsual(A.type); for (var i = 0; i < 4; i++) { if (!(d in dates)) dates[d] = 0; d = usualDay(A.type, d, 1); }
-    html += '<section class="card"><div class="ct">Coming ' + h(t.c === 'ECHO' ? 'echo' : t.l) + ' days</div><div class="chipsx">' + Object.keys(dates).sort().slice(0, 10).map(function (x) {
+    if (S.v8old) html += '<section class="card"><div class="ct">Coming ' + h(t.c === 'ECHO' ? 'echo' : t.l) + ' days</div><div class="chipsx">' + Object.keys(dates).sort().slice(0, 10).map(function (x) {
       return '<button class="btn sm' + (x === A.date ? ' pri' : '') + '" data-act="ap-go" data-v="' + x + '">' + CEC.weekday(x).slice(0, 3) + ' ' + CEC.dmy(x).slice(0, 5) + ' <span class="cnt">' + dates[x] + '</span></button>';
     }).join('') + '</div></section>';
     html += '<section class="card"><div class="ct">Find a booking</div><input class="in" id="apQ" placeholder="MR No., name or phone" value="' + h(A.q) + '" style="margin-top:6px"><div id="apRes">' + apSearchHtml() + '</div></section>';
