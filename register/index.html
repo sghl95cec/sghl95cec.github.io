@@ -1889,7 +1889,7 @@ body.dlocked #userbar{display:none!important}
 @media (prefers-reduced-motion:reduce){.abkid *{animation:none!important}}
 
 /* Bruce 1.0: the badge (welcome card, splash) and the small icon of the version */
-.brb{display:block;width:100%;height:100%;--bd:8.4s;--bi:infinite}
+.brb{display:block;width:100%;height:100%;--bd:12.6s;--bi:infinite}
 .brb .brw1,.brb .brw2{transform-origin:150px 150px;animation:brr var(--bd) linear var(--bi)}.brb .brw2{animation-direction:reverse}
 @keyframes brr{to{transform:rotate(30deg)}}
 .brb .brtw{animation:brtw calc(var(--bd)/3) ease-in-out infinite}@keyframes brtw{0%,100%{opacity:.25}50%{opacity:1}}
@@ -6051,7 +6051,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.0 (08-12-2026 12:00)';
+  var APP_VER = 'CEC Bruce 1.0.1 (08-12-2026 20:30)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -8610,7 +8610,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     api('apiSetFeat', JSON.stringify({ group: g, key: key, on: !!on, label: f[1] })).then(function (r) { S.feat = r; toast(f[1] + ': ' + (on ? 'on' : 'off') + ' for ' + FEAT_G.filter(function (x) { return x[0] === g; })[0][3].toLowerCase()); render(); },
       function (e) { S.feat = prev; render(); toast('Not saved: ' + errText(e)); });
   }
-  var ADM_I = {
+  var ADM_I = { rcode: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>', bkmail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     feat: '<rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="3"/>',   // V4.5 (item 24): a switch
     tiledef: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',   // V4.6.1
     busy: '<path d="M3 12h4l2-5 3 10 2-5h7"></path>',          // V4.1: a heartbeat line
@@ -18323,7 +18323,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       f.opd = false; var dd = $('fDay'); if (dd) dd.innerHTML = '';
       if (tg) { var tl = tg.closest('label'); if (tl) tl.classList.remove('hidden'); }
       if ($('fAutoL')) $('fAutoL').textContent = 'Automatic MR';
-      if (f.echoAuto == null) f.echoAuto = !f.editId && !!(S.mr && S.mr.last);
+      if (f.echoAuto == null) f.echoAuto = !f.editId && !!(S.mr && S.mr.last) && !!S.v8old;   // Bruce 1.0.1: Manual system: typed from the manual register
       f.auto = !f.editId && f.echoAuto; if (tg) tg.checked = f.auto; inp.disabled = f.auto;
       if (f.auto) {
         inp.value = ''; inp.placeholder = 'Next: ' + S.mr.next + ' (given when you save)';
