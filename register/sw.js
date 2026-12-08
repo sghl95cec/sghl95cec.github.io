@@ -1,23 +1,79 @@
 /* CEC Census / CEC Register phone app: keeps the app itself on the phone so it opens without internet.
-   Patient data is never stored here; calls to the Google script always go straight to Google. */
-var PFX = 'cec-register-', CACHE = PFX + '4059783';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
-var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+   Patient data is never stored here; calls to the Google script always go straight to Google.
+   Bruce 1.0 (08-12-2026, her words: "They basically should download the update in background. Once done ask user to install update or wait";
+   07-12: on Jazz github.io is blocked and phones hung while the app waited for it): the app opens from its own saved copy AT ONCE, whatever
+   the network. A new version is downloaded by the page itself in the background (from this site, Oracle or Google) and switched in only when
+   the person taps Update now (or after 3 times Later). A copy saved by an older version (without the page's own updater) is refreshed here
+   in the background, from this site or from Oracle. OLD switch: SW_V8_OLD = true works as before (newest from the network, saved copy when offline). */
+var SW_V8_OLD = false;
+var PFX = 'cec-register-', CACHE = PFX + 'b1-1';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
+var SHELL_C = 'cecr-shell';                       // Bruce 1.0: the app page in use (written by the page on Update now)
+var ORA_APP = 'https://cec-arm-vnic.tail2925e1.ts.net/app/register/index.html';
+var REG_SW = true;
+var STATIC = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+var SHELL = ['./', './index.html'].concat(STATIC);
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+  if (SW_V8_OLD) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); return; }
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(STATIC).catch(function () { }); }).then(function () { return self.skipWaiting(); }));   // small files only: no 2 MB download while staff work
 });
+function pageOk(t) { return typeof t === 'string' && t.length > 500000 && t.indexOf("var APP_VER = '") > 0 && t.indexOf('var APP_BUILD = true;') > 0 && t.indexOf('var REG_APP = ' + (REG_SW ? 'true' : 'false') + ';') > 0 && t.lastIndexOf('</html>') > t.length - 200; }
+function pageRes(t) { return new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== CACHE && k.indexOf(PFX) === 0; }).map(function (k) { return caches.delete(k); }));   // V6.3: only this app's old copies (not the other app's, not the sign-in for reminders)
+  e.waitUntil(caches.open(SHELL_C).then(function (sc) {
+    return sc.match('./index.html').then(function (have) {
+      if (have || SW_V8_OLD) return;
+      return caches.keys().then(function (ks) {   // the copy saved by the older version: kept, so the app still opens offline or on Jazz
+        var olds = ks.filter(function (k) { return k !== CACHE && k.indexOf(PFX) === 0; });
+        return olds.reduce(function (p, k) { return p.then(function (got) { if (got) return got; return caches.open(k).then(function (c) { return c.match('./index.html').then(function (r) { return r || c.match('./'); }); }); }); }, Promise.resolve(null))
+          .then(function (r) { if (r) return r.text().then(function (t) { if (pageOk(t)) return sc.put('./index.html', pageRes(t)); }); });
+      });
+    });
+  }).then(function () {
+    return caches.keys().then(function (ks) {
+      return Promise.all(ks.filter(function (k) { return k !== CACHE && k.indexOf(PFX) === 0; }).map(function (k) { return caches.delete(k); }));   // V6.3: only this app's old copies (not the other app's, not the sign-in for reminders)
+    });
   }).then(function () { return self.clients.claim(); }));
 });
+function scopePath() { return new URL(self.registration.scope).pathname; }
+/* an older page (no updater of its own) in the saved copy: get the newest from this site, else from Oracle, and keep it for the next opening */
+function refreshOld(sc) {
+  var bust = 'cecupd=' + Date.now();
+  var get = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (!pageOk(t)) throw new Error('bad'); return t; }); };
+  return get(scopePath() + 'index.html?' + bust).then(null, function () { return get(ORA_APP + '?' + bust); }).then(function (t) { return sc.put('./index.html', pageRes(t)); }, function () { });
+}
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  e.respondWith(fetch(req).then(function (res) {                 // newest version when online
-    if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-    return res;
-  }).catch(function () {                                          // saved copy when offline
-    return caches.match(req).then(function (r) { return r || caches.match('./index.html'); });
+  if (SW_V8_OLD) {
+    e.respondWith(fetch(req).then(function (res) {                 // newest version when online
+      if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
+      return res;
+    }).catch(function () {                                          // saved copy when offline
+      return caches.match(req).then(function (r) { return r || caches.match('./index.html'); });
+    }));
+    return;
+  }
+  if (url.searchParams.has('cecupd')) return;                       // the page downloading a new version: straight to the network
+  var sp = scopePath(), isPage = req.mode === 'navigate' || url.pathname === sp || url.pathname === sp + 'index.html';
+  if (isPage) {
+    e.respondWith(caches.open(SHELL_C).then(function (sc) {
+      return sc.match('./index.html').then(function (hit) {
+        if (hit) {
+          e.waitUntil(hit.clone().text().then(function (t) { if (t.indexOf('var CEC_UPD = 1;') < 0) return refreshOld(sc); }));
+          return hit;                                                // the saved copy, at once
+        }
+        return fetch(req).then(function (res) {                     // first time: from the network, then saved
+          if (res && res.ok && res.type === 'basic') { var c2 = res.clone(); c2.text().then(function (t) { if (pageOk(t)) sc.put('./index.html', pageRes(t)); }); }
+          return res;
+        });
+      });
+    }));
+    return;
+  }
+  e.respondWith(caches.match(req).then(function (hit) {             // icons, settings: the saved copy at once, refreshed quietly
+    var net = fetch(req).then(function (res) { if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); } return res; });
+    if (hit) { e.waitUntil(net.then(null, function () { })); return hit; }
+    return net;
   }));
 });
 
