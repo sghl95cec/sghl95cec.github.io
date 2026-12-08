@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.0.3 (08-12-2026 22:00)';
+  var APP_VER = 'CEC Bruce 1.0.4 (08-12-2026 22:15)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -7646,6 +7646,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     setTimeout(function () { trapLoad(false); }, 0);
     var T = S.trap; if (!T || T.off) return '';
     var ev = T.events || [], bait = ev.filter(function (e) { return e.k === 'bait'; }).length;
+    if (!S.v8old && !T.lock && !(T.blocked || []).length && ev.every(function (e) { return e.k === 'probe'; })) ev = [];   // 1.0.4: harmless scans only: the short line
     if (!T.lock && !ev.length && !(T.blocked || []).length) return '<section class="card"><p class="small" style="margin:0">Security: no trap touched. <button type="button" class="lnk" data-act="trap-lock">Lockdown</button></p></section>';
     return '<section class="card' + (T.lock || bait ? ' admwarn' : '') + '"><div class="ct">Security</div>' +
       (T.lock ? '<p class="small" style="margin:0 0 6px"><b>LOCKDOWN is on</b> (' + h(T.lock) + '): every ID except the admins is stopped.</p>' : '') +
@@ -14407,7 +14408,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (canEnter() && !isPrintId()) a.push({ key: 'list', title: 'List builder (OPD, ETT, Echo, BD, Resus and any list you make)', sub: 'Choose the dates, which patients and which columns; tick or untick patients; download as PDF or Excel, or copy for WhatsApp.',
       btns: '<button class="btn sm pri" data-act="go" data-v="lists">' + ICON.dl + ' Open the List builder</button>' });
     /* 19-11-2026 (V2.7): the blank down-time forms here too (they are made on this device: no internet needed) */
-    if (!S.v72old && (canAppt() || canEchoSee() || isAdmin() || isPrintId())) a.push({ key: 'eslip', title: 'Echo patient slip (Urdu)', sub: 'The echo instructions for the patient. Half-cut A4: 1 slip; full A4: 2 slips. (Design not final yet.)',
+    if (!S.v72old && (!S.v8old || canAppt() || canEchoSee() || isAdmin() || isPrintId())) a.push({ key: 'eslip', title: 'Echo patient slip (Urdu)', sub: 'The echo instructions for the patient. Half-cut A4: 1 slip; full A4: 2 slips. (Design not final yet.)',
       btns: '<button class="btn sm pri" data-act="eslip" data-v="a4h">Half-cut A4</button><button class="btn sm" data-act="eslip" data-v="a4">Full A4 (2 slips)</button>' });   // V7.2 (item 5)
     a.push({ key: 'dt', title: 'Down-time forms (MR, OPD and Echo registers)', sub: 'Big boxes, 20 patients a sheet, the census heading: for when the census or the internet is down. 2 sheets each; more sheets and printing on the Down-time forms page.',
       btns: [['mr', 'MR form'], ['opd', 'OPD form'], ['dc', 'Day Care form'], ['echo', 'Echo form']].map(function (x) { return '<button class="btn sm' + (x[0] === 'mr' ? ' pri' : '') + '" data-act="dtf-get" data-v="' + x[0] + '">' + dl + ' ' + x[1] + '</button>'; }).join('') +
