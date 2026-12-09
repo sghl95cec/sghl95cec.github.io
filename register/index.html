@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.6 (10-12-2026 01:00)';
+  var APP_VER = 'CEC Bruce 1.1.9 (10-12-2026 03:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -15275,7 +15275,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (Date.now() - (E.at || 0) > 120000 && !S.echoBusy) setTimeout(loadEcho, 0);
     /* 15-11-2026 (evening): two pages for everyone, opened from the Echo tiles: "Patients registered for echo" (wait) and "Print echo reports" (list) */
     var mk = canEchoMake(), q = (E.q || '').trim(), tab = S.echoTab === 'wait' || S.echoTab === 'make' ? S.echoTab : 'list', pend = tab !== 'list' ? echoPending() : [];
-    var html = '<div class="narrow"><div class="listhead"><h3>' + (tab === 'make' ? 'Make echo report' : tab === 'wait' ? (S.b11old ? 'Patients registered for echo' : 'Patients counter') : S.b11old ? 'Print echo reports' : S.echoGrp === 'prn' ? 'Print final reports' : 'Echo reporting') + '</h3>' + (isEchoId() || S.aideOff ? '' : '<button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button>') + '</div>';
+    var html = '<div class="narrow"><div class="listhead"><h3>' + (tab === 'make' ? 'Make echo report' : tab === 'wait' ? (S.b11old ? 'Patients registered for echo' : 'Patients counter') : S.b11old ? 'Print echo reports' : S.echoGrp === 'prn' ? 'Print final reports' : 'Echo reporting') + '</h3>' + (isEchoId() || S.aideOff || (isAide() && !S.b11old) ? '' : '<button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button>') + '</div>';
     html += echoDraftHtml();
     if (tab === 'make' && aideLock()) html += '<div class="card" style="padding:10px 12px;margin:0 0 12px;border-left:4px solid var(--pri,#0b5d36)"><b>Wednesday, 08:30 to 14:30</b><div class="small muted">The Echo aide makes and changes echo reports, bookings and patients in these hours. At other times she can see everything.</div></div>';   // Bruce 1.1.1
     if (!S.b11old && tab === 'wait' && canEchoReg()) html += '<button type="button" class="btn pri block" data-act="echo-reg" style="margin:0 0 12px">+ Add new patient</button>';   // Bruce 1.1.1: Patients counter                            // V3.8: unsaved reports kept on this phone
@@ -16036,7 +16036,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         return api('apiBlcCounts').then(function (c) { S.blCnt = c || {}; }, function () { S.blCnt = {}; });
       }).then(function () { S.blBusy = false; if (S.view === 'bloop') render(); }, function (e) { S.blBusy = false; S.blErr = errText(e); if (S.view === 'bloop') render(); });
     }
-    var head = '<div class="narrow"><div class="listhead"><h3>B-Loop <span class="muted" style="font-weight:400">&middot; PACS</span></h3><button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button></div>';
+    var head = '<div class="narrow"><div class="listhead"><h3>B-Loop <span class="muted" style="font-weight:400">&middot; PACS</span></h3>' + (isEchoId() || isAide() ? '' : '<button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button>') + '</div>';
     if (S.blErr && !S.blAll) return head + '<section class="card"><b>The B-Loop list could not be opened.</b><p class="muted small" style="margin:6px 0 10px">' + h(S.blErr) + (/not allowed|403/i.test(S.blErr) ? ' (the census server may not have the new B-Loop part yet)' : '') + '</p><button class="btn sm pri" data-act="bl-go">Try again</button></section></div>';
     if (!S.blAll) return head + '<section class="card">' + blLoading() + '</section></div>';
     var rep = {}; ((S.echo && S.echo.list) || []).forEach(function (x) { rep[x.id] = x; });
@@ -18246,7 +18246,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         ok: canCert(), count: (S.pendCerts || 0) + (S.cnicMiss || 0), blink: !!S.cnicMiss },   // 24-11-2026 (V3.3): + paper certificates without a CNIC photo
       { k: 'forms', act: 'go', v: 'forms', i: NAV_ICON.forms, l: 'Print forms', s: 'Paper forms to print', ok: canClin() || isPrintId() },
       { k: 'tmpdoc', act: 'go', v: 'tmpdoc', i: NAV_ICON.tmpdoc, l: 'Print a document', s: 'A PDF or photo, kept 1 hour', ok: canTmp() },
-      { k: 'apecho', act: 'ap-type', v: 'ECHO', i: NAV_ICON.apecho, l: 'Echo', s: 'Appointments, registration and reports', ok: canAppt() && !isEchoId() },   // V5.1 (item 62): was Procedures
+      { k: 'apecho', act: 'ap-type', v: 'ECHO', i: NAV_ICON.apecho, l: 'Echo', s: 'Appointments, registration and reports', ok: isEchoId() ? !S.b11old : canAppt() },   // V5.1 (item 62): was Procedures; 1.1.7: + the Echo technician
       { k: 'apett', act: 'ap-type', v: 'ETT', i: NAV_ICON.apett, l: 'ETT', s: 'Bookings, patients registered and reports', ok: canAppt() && canEnter() && !isEchoId() },
       { k: 'rosters', act: 'go', v: 'rosters', i: NAV_ICON.rosters, l: 'Shifts & rosters', s: 'Who is on duty', ok: canRosters() },
       { k: 'ap-echo', act: 'ap-give', v: 'ECHO', i: TSV.apg, l: S.b11old ? 'Give appointment for echo' : 'Echo booking diary', s: S.b11old ? 'A date for the echo' : 'Who is booked for echo, by date', ok: canAppt() || isEchoId() },
@@ -18275,7 +18275,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var TILE_STD_DOC = ['slipgen', 'reg', 'mrreg', 'opdp', 'dc', 'erp', 'certs'];
   var TILE_STD = ['slipgen', 'reg', 'mrreg', 'vit', 'ecg', 'bd', 'petty', 'slip', 'rbs', 'acct', 'opdp', 'dc', 'erp'];
   function tileStd() { if (!S.b11old && isAide() && (S.aideOff || !canEnter() || S.me.role === 'eaide')) return ['echo-wait', 'ap-echo', 'echo-new', 'echo-rpt', 'echo-list', 'echo-bl'];   // Bruce 1.1.1: her six tiles on every day
-    return S.aideOff ? (aideEd() ? ['ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['ap-echo', 'echo-wait', 'echo-list']) : isAide() && !canEnter() ? (aideEd() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list']) : isEchoId() ? TILE_STD_ECHO : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
+    return S.aideOff ? (aideEd() ? ['ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['ap-echo', 'echo-wait', 'echo-list']) : isAide() && !canEnter() ? (aideEd() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list']) : isEchoId() ? (S.b11old ? TILE_STD_ECHO : ['apecho']) : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
   var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns', 'oldrep'];   // V5.2 (item 71): + No show patients
   function myTiles() {          // a change made here wins for a minute over a state that was already on its way from the server
     if (S.tLoc && Date.now() - S.tLoc.at < 60000) return S.tLoc.k;
@@ -18299,6 +18299,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (t.k === 'slipgen') return '<div class="slipgen" role="group" aria-label="Slip generation"><div class="sgh">Slip generation</div><div class="sgb">' +
       '<button class="stile mode mblue" data-act="mode" data-v="e"><span class="sti" aria-hidden="true">' + svg(TSV.slip) + '</span><b>Electronic slip</b><span>The system prints the slip</span></button>' +
       '<button class="stile mode mred" data-act="mode" data-v="m"><span class="sti" aria-hidden="true">' + svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>') + '</span><b>Manual slip</b><span>The staff write the paper slip by hand</span></button></div></div>';
+    if (t.k === 'echo-bl' && !S.b11old) return bloopTile();   // 1.1.9: every B-Loop tile shows the logo
     return '<button class="stile' + (t.blink ? ' blink' : '') + '" data-act="' + t.act + '"' + (t.v ? ' data-v="' + t.v + '"' : '') + ' data-tile="' + t.k + '"><span class="sti" aria-hidden="true">' + svg(t.i) + '</span><b>' + h(t.l) +
       (t.count ? ' <span class="tcount">' + t.count + '</span>' : '') + '</b><span>' + h(t.s) + '</span></button>';
   }
@@ -18312,6 +18313,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function tilesHtml() {
     if (!S.me) return '';
     if (S.tEdit) return tileEditHtml();
+    if ((isEchoId() || isAide()) && !S.b11old) return echoTilesHtml();   // 1.1.8: the Echo technician's Home = the six Echo tiles; 1.1.9: the Echo aide too
     var cat = tileCat(), by = {}; cat.forEach(function (t) { by[t.k] = t; });
     var keys = myTileKeys();
     if (regPerson()) {                                // V6.2 (item 109): the Registration desk: five tiles, always the same
@@ -18830,7 +18832,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (S.aideOff) { if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0); return '<div class="home1">' + aremHtml() + '<section class="card aidec"><div class="ct">Echo aide</div><p class="small" style="margin:0">Outside the morning shift only the Echo pages are open: echo appointments, the patients registered for echo, ' + (aideEd() ? (S.me && S.me.sendEcho ? 'making, sending and printing echo reports' : 'making and printing echo reports') : 'and printing echo reports') + '. Everything else opens at ' + h((S.aideOff && S.aideOff.from) || '08:30') + '.</p></section>' + tilesHtml() + '</div>'; }   // V3.8
     if (isEchoId()) { if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0); return '<div class="home1">' + endNoticeHtml() + earlyHtml() + echoDraftHtml() + tilesHtml() + '</div>'; }   // 15-11-2026: no patient dashboard
     if (regPerson()) return '<div class="home1">' + tilesHtml() + (dsOn() ? dsCardHtml() : '') + '</div>';   // V6.2 (item 109): the Registration desk: the five tiles only
-    var noDash = !isAdmin() && S.me && (S.me.role === 'doctor' || S.me.role === 'nurse' || S.me.role === 'student');
+    var noDash = !isAdmin() && S.me && (S.me.role === 'doctor' || S.me.role === 'nurse' || S.me.role === 'student' || (isAide() && !S.b11old));   // 1.1.9: the Echo aide: the six Echo tiles only
     var doctor = canEdit() || isAdmin(), dash = noDash ? '' : dashCardHtml(), tiles = tilesHtml();
     if (S.tEdit) return '<div class="home1">' + tiles + '</div>';   // 24-11-2026 (V3.4): the tile editor alone
     return '<div class="home1">' + demoAsHtml() + pclkHtml() + attLineHtml() + (isAdmin() ? verWarn() + trapCardHtml() + alertCardHtml() : '') + apprCardHtml() + packHomeHtml() + endNoticeHtml() + earlyHtml() + handHtml() + aremHtml() + echoDraftHtml() + (doctor ? dash + tiles : tiles + dash) + pendAlertHtml() + '</div>';   // 24-11-2026 (V3.3): attendance line
@@ -19550,7 +19552,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var t = CEC.apptType(A.type), nm = t.c === 'ECHO' ? 'Echo' : t.l;
     if (!A.date) A.date = firstUsual(A.type);
     if (!A.list || A.key.indexOf(A.type) !== 0) { if (!A.loading) setTimeout(function () { loadAppts(); }, 0); }
-    var head = '<div class="listhead"><h3>' + (t.c === 'ECHO' ? (S.b11old ? 'Give appointment for echo' : 'Echo booking diary') : h(nm) + ' procedures') + '</h3>' + (isEchoId() ? '' : t.c === 'ECHO' ? '<button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button>' : '') + '</div>';   // V5.1 (item 62): no "Change test"
+    var head = '<div class="listhead"><h3>' + (t.c === 'ECHO' ? (S.b11old ? 'Give appointment for echo' : 'Echo booking diary') : h(nm) + ' procedures') + '</h3>' + (isEchoId() || (isAide() && !S.b11old) ? '' : t.c === 'ECHO' ? '<button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button>' : '') + '</div>';   // V5.1 (item 62): no "Change test"
     if (A.step !== 'list') return '<div class="narrow">' + head + (t.c === 'ETT' ? ettRepCardHtml() + ettWaitHtml() : '') + '<div class="stiles">' +
       '<button class="stile" data-act="ap-new"><span class="sti" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></span>' +
         '<b>' + (t.c === 'ECHO' && !S.b11old ? 'Book a patient' : 'Give date') + '</b><span>Choose the date and enter the patient’s details</span></button>' +
