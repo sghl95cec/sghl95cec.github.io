@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.3 (09-12-2026 22:00)';
+  var APP_VER = 'CEC Bruce 1.1.4 (09-12-2026 23:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -15667,7 +15667,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cons = function () { return { audio: snd ? AUD : false, video: { facingMode: { ideal: 'environment' }, width: { ideal: Q[q].w, max: Q[q].w }, height: { ideal: Q[q].h, max: Q[q].h }, frameRate: { ideal: 30, max: 30 } } }; };
     gum().then(function (s) {
       snd = !!(s.getAudioTracks && s.getAudioTracks().length); mime = pick();
-      var d = vidSheet('<div style="width:100%;max-width:640px"><div style="font-weight:700;margin-bottom:6px;color:#fff">B-Loop: ' + h(tag) + '</div>' +
+      var d = vidSheet('<div style="width:100%;max-width:640px">' + (blLogoImg() ? '' : '') +
         '<div style="position:relative"><video id="vidLive" autoplay playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:8px;display:block"></video><div id="vidOv" style="position:absolute;left:8px;right:8px;top:8px"></div></div>' +
         '<div id="vidInfo" style="margin:8px 0;color:#fff"></div>' +
         '<div style="display:flex;gap:8px"><button type="button" class="btn" id="vidX">Cancel</button><button type="button" class="btn pri" id="vidGo">Start</button></div></div>');
@@ -15677,9 +15677,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var mb = function () { return Math.max(1, Math.round((Q[q].bps + (snd ? 64000 : 0)) * len / 8 / 1048576)); };
       var pills = function (k, opts, cur) { return '<div style="display:flex;gap:6px;margin-top:6px">' + opts.map(function (o) { return '<button type="button" data-vq="' + k + '" data-x="' + o[0] + '" style="' + vpill(o[0] === cur) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
       var draw = function () {
-        if (rec) { ov.innerHTML = '<div style="' + LBL + '">' + h(lab) + '</div><span style="' + VCAP + ';border-color:#e53935"><span style="color:#ff5252">&#9679;</span> ' + q + 'p &middot; ' + (len === 60 ? '1 min' : '30 s') + '</span>'; return; }
+        if (rec) { ov.innerHTML = '<div style="display:flex;gap:8px"><div style="' + LBL + ';flex:1;min-width:0">' + h(lab) + '</div><div style="' + LBL + '">' + h(blNow()) + '</div></div><span style="' + VCAP + ';border-color:#e53935"><span style="color:#ff5252">&#9679;</span> ' + q + 'p &middot; ' + (len === 60 ? '1 min' : '30 s') + '</span>'; return; }
         var qp = pills('q', [['720', '720p'], ['1080', '1080p']], q), lp = pills('l', [['30', '30 s'], ['60', '1 min']], String(len));
-        ov.innerHTML = '<div style="' + LBL + '">' + h(lab) + '</div><div style="display:flex;gap:6px;align-items:center"><button type="button" data-vc="q" style="' + VCAP + '">' + q + 'p &#9662;</button><button type="button" data-vc="l" style="' + VCAP + '">' + (len === 60 ? '1 min' : '30 s') + ' &#9662;</button><span style="flex:1"></span><button type="button" data-vc="all" aria-label="B-Loop settings" style="' + VCAP + ';font-size:17px;padding:3px 10px">&#9881;</button></div>' +
+        ov.innerHTML = '<div style="display:flex;gap:8px"><div style="' + LBL + ';flex:1;min-width:0">' + h(lab) + '</div><div style="' + LBL + '">' + h(blNow()) + '</div></div><div style="display:flex;gap:6px;align-items:center"><span style="flex:1"></span><button type="button" data-vc="all" aria-label="B-Loop settings" style="' + VCAP + ';font-size:17px;padding:3px 10px">&#9881;</button></div>' +
           (open === 'q' ? qp : open === 'l' ? lp : open === 'all' ? '<div style="display:inline-block;background:rgba(0,0,0,.72);border-radius:14px;padding:8px 10px;margin-top:6px;color:#fff;font-size:13px">Quality' + qp + '<div style="margin-top:8px">Length</div>' + lp + '</div>' : '');
         info.textContent = 'About ' + mb() + ' MB at most; it stops by itself after ' + (len === 60 ? '1 minute' : '30 seconds') + '.' + (snd ? ' With sound.' : ' No sound: the microphone is not allowed.');
       };
@@ -15699,12 +15699,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
           return gum().then(function (s2) { s = s2; v.srcObject = s2; });
         }).then(null, function () { toast('This phone could not change the quality.'); });
       };
-      var engrave = function () {   // the label is drawn into every frame, so it stays on the clip when shared
+      var engrave = function () {   // 1.1.4: name · MR · part on the left, the date on the right, the B-Loop logo low on the right: in every frame, so they stay when shared
         var W = v.videoWidth, H = v.videoHeight, cv = document.createElement('canvas'); if (!W || !H || !cv.captureStream) return s;
-        cv.width = W; cv.height = H; var g = cv.getContext('2d'), fs = Math.max(18, Math.round(H * 0.05));
+        cv.width = W; cv.height = H; var g = cv.getContext('2d'), fs = Math.max(16, Math.round(Math.min(H * 0.05, W * 0.042))), m = Math.round(fs * 0.8), lg = blLogoImg();
         g.font = '700 ' + fs + 'px Arial, sans-serif'; g.textBaseline = 'top'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, Math.round(fs / 5));
-        var t = lab; while (t.length > 8 && g.measureText(t).width > W - 2 * fs) t = t.slice(0, -2); if (t !== lab) t = t.slice(0, -1) + '\u2026';
-        var fr = function () { g.drawImage(v, 0, 0, W, H); g.strokeStyle = '#000'; g.strokeText(t, fs, Math.round(fs * 0.6)); g.fillStyle = '#fff'; g.fillText(t, fs, Math.round(fs * 0.6)); raf = requestAnimationFrame(fr); };
+        var ds = blNow(), dw = g.measureText(ds).width, room = W - 2 * m - dw - fs;
+        var t = lab; while (t.length > 4 && g.measureText(t).width > room) t = t.slice(0, -2); if (t !== lab) t = t.slice(0, -1) + '\u2026';
+        var lw = Math.round(Math.min(W, H) * 0.28), lh = lg.complete && lg.naturalWidth ? Math.round(lw * lg.naturalHeight / lg.naturalWidth) : 0;
+        var txt = function (x, y, s0) { g.strokeStyle = '#000'; g.strokeText(s0, x, y); g.fillStyle = '#fff'; g.fillText(s0, x, y); };
+        var fr = function () { g.drawImage(v, 0, 0, W, H); txt(m, m, t); txt(W - m - dw, m, ds); if (lh) { g.globalAlpha = 0.92; g.drawImage(lg, W - m - lw, H - m - lh, lw, lh); g.globalAlpha = 1; } raf = requestAnimationFrame(fr); };
         fr();
         return new MediaStream(cv.captureStream(30).getVideoTracks().concat(s.getAudioTracks()));
       };
@@ -15780,9 +15783,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function bloopCard(i) {   // the review page: the B-Loops of this echo
     var rid = S.ef.r.id || S.ef.r.nid, L = rid ? vidAll(rid) : [], tags = [];
-    L.forEach(function (c) { if (tags.indexOf(c.tag) < 0) tags.push(c.tag); });
-    return '<div class="ewsum"><div class="ewst"><b>' + (i + 1) + '. B-Loops</b><button type="button" class="lnk" data-act="ew-go" data-v="' + i + '">Change</button></div>' +
-      '<div class="ewl' + (L.length ? '' : ' muted') + '">' + (L.length ? L.length + ' loop' + (L.length === 1 ? '' : 's') + ': ' + h(tags.join(', ')) : 'No B-Loop recorded') + '</div></div>';
+    L.forEach(function (c) { if (c.tag && tags.indexOf(c.tag) < 0) tags.push(c.tag); });
+    return '<div class="ewsum"><div class="ewst"><b>' + (i + 1) + '. B-Loop</b><button type="button" class="lnk" data-act="ew-go" data-v="' + i + '">Change</button></div>' +
+      '<div class="ewl' + (L.length ? '' : ' muted') + '">' + (L.length ? L.length + ' B-Loop' + (L.length === 1 ? '' : 's') + (tags.length ? ': ' + h(tags.join(', ')) : '') : 'No B-Loop recorded') + '</div></div>';
   }
   function oldPgC(fid) {   // a page opened once stays on this phone: it opens at once the next time
     var key = location.origin + '/__oldpg/' + encodeURIComponent(fid);
@@ -15807,6 +15810,186 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var bad = function (i) { return function (e) { var w = document.getElementById('opg' + i); if (w) w.textContent = 'Page ' + (i + 1) + ': ' + errText(e); }; };
     oldPg(L[0].id).then(put(0), bad(0)).then(function () { L.slice(1).forEach(function (f, j) { oldPg(f.id).then(put(j + 1), bad(j + 1)); }); });
   }
+  var BL_WHITE = 'data:image/png;base64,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';
+  var BL_DARK = 'data:image/png;base64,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';
+  /* ---------- Bruce 1.1.4: B-Loop reels (her words 19:51-19:55: "like youtube reels. swipe up and down ... comment on top and share below it and the logo") ---------- */
+  function blNow(t) { var d = new Date(t || Date.now()), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  var BL_IMG = null; function blLogoImg() { if (!BL_IMG) { BL_IMG = new Image(); BL_IMG.src = BL_WHITE; } return BL_IMG; }
+  function blWho(rid) {   // the patient of a report: the open form, else the echo list
+    var r = S.ef && S.ef.r && (S.ef.r.id === rid || S.ef.r.nid === rid) ? S.ef.r : (((S.echo && S.echo.list) || []).filter(function (x) { return x.id === rid; })[0] || {});
+    return [String(r.name || '').toUpperCase().trim(), r.mr ? 'MR ' + r.mr : ''].filter(Boolean).join(' · ');
+  }
+  function blHead() {   // the B-Loop step: the logo in a white pill in the top bar
+    var hh = document.querySelector('#sheet .sh-head h3'); if (!hh || !S.ef) return;
+    var on = !S.b11old && EW[S.ef.st] && EW[S.ef.st].k === 'vid', had = hh.getAttribute('data-o') != null;
+    if (on && !had) { hh.setAttribute('data-o', hh.innerHTML); hh.innerHTML = '<span style="display:inline-flex;align-items:center;background:#fff;border-radius:999px;padding:5px 16px;vertical-align:middle"><img src="' + BL_DARK + '" alt="B-Loop" style="height:22px;display:block"></span><small class="muted efauto" id="efAuto" style="display:none"></small>'; }
+    else if (!on && had) { hh.innerHTML = hh.getAttribute('data-o'); hh.removeAttribute('data-o'); }
+  }
+  var BL_SVG_C = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  var BL_SVG_S = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l6 6-6 6"/><path d="M20 11H11a7 7 0 0 0-7 7"/></svg>';
+  function blReel(rid, startId, name, again) {
+    var L = vidAll(rid).slice().sort(function (a, b) { return a.at - b.at; });
+    if (!again && (!L.length || (startId && !L.some(function (c) { return c.id === startId; })))) { ptoast('Opening the B-Loops\u2026'); return vidLoad(rid, true).then(function () { blReel(rid, startId, name, 1); }, function (e) { toast(errText(e)); }); }   // the list from Oracle first
+    if (!L.length) return toast('No B-Loop for this report.');
+    var idx = 0; L.forEach(function (c, i) { if (c.id === startId) idx = i; });
+    var who = blWho(rid) || String(name || '').toUpperCase(), C = { c: [], s: {}, w: false, adm: false }, burl = '', url = '', raf = 0, gen = 0, pan = null, shp = null, drag = false;
+    var TS = 'text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000';
+    var d = vidSheet('');
+    d.style.padding = '0'; d.style.background = '#000'; d.style.display = 'block';
+    d.innerHTML = '<div id="blR" style="position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none">' +
+      '<video id="blV" loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transition:transform .22s ease,opacity .22s ease"></video>' +
+      '<div id="blMsg" style="position:absolute;left:0;right:0;top:46%;text-align:center;color:#fff;font-size:15px;' + TS + '"></div>' +
+      '<div style="position:absolute;left:0;right:0;top:0;padding:10px 12px 22px;background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0));display:flex;align-items:center;gap:8px;color:#fff">' +
+        '<button type="button" id="blX" aria-label="Back" style="background:none;border:0;color:#fff;font-size:28px;line-height:1;padding:0 6px 2px 0">&lsaquo;</button>' +
+        '<div style="flex:1;min-width:0"><div id="blLab" style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + TS + '"></div></div>' +
+        '<div style="text-align:right;font-size:12px;white-space:nowrap;' + TS + '"><div id="blDt"></div><div id="blN" style="opacity:.85"></div></div></div>' +
+      '<div id="blRail" style="position:absolute;right:10px;bottom:84px;display:flex;flex-direction:column;align-items:center;gap:16px"></div>' +
+      '<div id="blBar" style="position:absolute;left:14px;right:14px;bottom:26px;height:24px;cursor:pointer">' +
+        '<div style="position:absolute;left:0;right:0;top:10px;height:3px;background:rgba(255,255,255,.35);border-radius:2px"></div>' +
+        '<div id="blFill" style="position:absolute;left:0;top:10px;height:3px;width:0;background:#fff;border-radius:2px"></div>' +
+        '<div id="blDot" style="position:absolute;top:4px;left:0;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:#1f9d5c;border:2px solid #fff;box-sizing:border-box"></div></div>' +
+      '<div id="blPause" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:54px;color:rgba(255,255,255,.85);display:none;pointer-events:none">&#9654;</div></div>';
+    var R = d.querySelector('#blR'), v = d.querySelector('#blV'), msg = d.querySelector('#blMsg'), rail = d.querySelector('#blRail'), bar = d.querySelector('#blBar'), fill = d.querySelector('#blFill'), dot = d.querySelector('#blDot');
+    var closeAll = function () {
+      gen++; if (raf) cancelAnimationFrame(raf); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { }
+      if (burl) URL.revokeObjectURL(burl); burl = ''; if (d.parentNode) d.parentNode.removeChild(d);
+    };
+    d._close = function () { if (shp) return shut(); if (pan) return panShut(); closeAll(); };   // the phone's Back: the open panel first, then the reel
+    d.querySelector('#blX').onclick = closeAll;
+    var cur = function () { return L[idx]; };
+    var badge = function (n) { return n ? '<span style="position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#e53935;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center">' + n + '</span>' : ''; };
+    var railDraw = function () {
+      var c = cur(), nc = C.c.filter(function (x) { return x.vid === c.id; }).length, ns = C.s[c.id] || 0;
+      var btn = function (k, svg, n, lab) { return '<button type="button" data-bl="' + k + '" aria-label="' + lab + '" style="position:relative;width:48px;height:48px;border-radius:50%;border:0;background:rgba(0,0,0,' + (n ? '.45' : '.25') + ');opacity:' + (n ? '1' : '.55') + ';display:flex;align-items:center;justify-content:center">' + svg + badge(n) + '</button>'; };
+      rail.innerHTML = btn('c', BL_SVG_C, nc, 'Comments') + btn('s', BL_SVG_S, ns, 'Share') + '<img src="' + BL_WHITE + '" alt="B-Loop" style="width:76px;opacity:.9;margin-top:4px;pointer-events:none">';
+    };
+    var prog = function () {
+      var du = v.duration, t = v.currentTime, f = isFinite(du) && du > 0 ? Math.min(1, t / du) : 0;
+      fill.style.width = (100 * f) + '%'; dot.style.left = (100 * f) + '%';
+      raf = requestAnimationFrame(prog);
+    };
+    var durFix = function () { if (!isFinite(v.duration)) { var back = function () { v.removeEventListener('timeupdate', back); try { v.currentTime = 0; } catch (e) { } }; v.addEventListener('timeupdate', back); try { v.currentTime = 1e101; } catch (e) { } } };   // a phone recording may not say its length until read once
+    var play = function () { v.muted = false; v.play().then(null, function () { v.muted = true; v.play().then(function () { msg.textContent = 'Tap the video for sound.'; }, function () { }); }); };
+    var load = function (dir) {
+      var g = ++gen, c = cur(), lc = VID.loc.filter(function (x) { return x.id === c.id; })[0];
+      if (burl) { URL.revokeObjectURL(burl); burl = ''; } url = '';
+      d.querySelector('#blLab').textContent = '';   // the name, MR No., part and date are written on the clip itself: not twice
+      d.querySelector('#blDt').textContent = ''; d.querySelector('#blN').textContent = L.length > 1 ? (idx + 1) + ' of ' + L.length : '';
+      msg.textContent = ''; d.querySelector('#blPause').style.display = 'none'; railDraw();
+      if (dir) { v.style.transition = 'none'; v.style.transform = 'translateY(' + (dir > 0 ? 30 : -30) + '%)'; v.style.opacity = '0'; void v.offsetWidth; v.style.transition = ''; v.style.transform = ''; v.style.opacity = '1'; }
+      v.onloadedmetadata = durFix; v.onerror = null;
+      if (lc) { burl = URL.createObjectURL(lc.blob); v.src = burl; return play(); }
+      msg.textContent = 'Opening…';
+      vidTk('vr', rid).then(function (t) {
+        if (g !== gen) return;
+        url = ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id);
+        var fell = false;
+        v.onerror = function () { if (fell || g !== gen) return; fell = true; vidFetchP(url, msg, c.size).then(function (b) { if (g !== gen) return; burl = URL.createObjectURL(b); v.src = burl; msg.textContent = ''; play(); }, function (e) { if (g === gen) msg.textContent = errText(e); }); };   // streaming refused here: the whole clip, then the loop
+        v.oncanplay = function () { if (g === gen && msg.textContent === 'Opening…') msg.textContent = ''; };
+        v.src = url; play();
+      }, function (e) { if (g === gen) msg.textContent = errText(e); });
+    };
+    var go = function (k) {
+      if (pan || shp) return;
+      var n = idx + k;
+      if (n < 0 || n >= L.length) { v.style.transform = 'translateY(' + (k > 0 ? -4 : 4) + '%)'; setTimeout(function () { v.style.transform = ''; }, 180); return; }   // the first / the last: only a small bounce
+      idx = n; load(k);
+    };
+    /* swipe up = next, swipe down = previous; a tap pauses or plays */
+    var y0 = null, x0 = 0, t0 = 0;
+    R.addEventListener('touchstart', function (e) { if (pan || shp || e.target.closest('#blRail,#blBar,button')) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); }, { passive: true });
+    R.addEventListener('touchend', function (e) {
+      if (y0 == null) return; var t = e.changedTouches[0], dy = y0 - t.clientY, dx = x0 - t.clientX; y0 = null;
+      if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) return go(dy > 0 ? 1 : -1);
+      if (Math.abs(dy) < 10 && Math.abs(dx) < 10 && Date.now() - t0 < 400) tapPlay();
+    });
+    var tapPlay = function () { if (v.muted) { v.muted = false; msg.textContent = ''; return; } if (v.paused) { v.play().then(null, function () { }); d.querySelector('#blPause').style.display = 'none'; } else { v.pause(); d.querySelector('#blPause').style.display = 'block'; } };
+    v.addEventListener('click', function (e) { if (!('ontouchstart' in window)) tapPlay(); });
+    var wl = 0; R.addEventListener('wheel', function (e) { if (pan || shp) return; if (Date.now() - wl < 500 || Math.abs(e.deltaY) < 30) return; wl = Date.now(); go(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+    d.tabIndex = -1; d.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') go(1); else if (e.key === 'ArrowUp') go(-1); }); try { d.focus(); } catch (e) { }
+    /* the line under the video: the dot runs with the loop; tap or drag to move */
+    var seek = function (e) { var r = bar.getBoundingClientRect(), x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left, f = Math.max(0, Math.min(1, x / r.width)); if (isFinite(v.duration) && v.duration > 0) v.currentTime = f * v.duration; };
+    bar.addEventListener('touchstart', function (e) { drag = true; seek(e); }, { passive: true });
+    bar.addEventListener('touchmove', function (e) { if (drag) seek(e); }, { passive: true });
+    bar.addEventListener('touchend', function () { drag = false; });
+    bar.addEventListener('mousedown', function (e) { seek(e); });
+    /* share (the video only; counted) and download */
+    var shut = function () { if (shp && shp.parentNode) shp.parentNode.removeChild(shp); shp = null; };
+    var BC = {};   // clips fetched once for sharing: a second tap shares at once
+    var blobOf = function () {
+      var c = cur(), lc = VID.loc.filter(function (x) { return x.id === c.id; })[0];
+      if (lc) return Promise.resolve(lc.blob);
+      if (BC[c.id]) return Promise.resolve(BC[c.id]);
+      return (url ? Promise.resolve(url) : vidTk('vr', rid).then(function (t) { return ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id); })).then(function (u) { return vidFetchP(u, msg, c.size); }).then(function (b) { BC[c.id] = b; return b; });
+    };
+    var fname = function (b) { var c = cur(); return ('B-Loop ' + who + ' ' + (c.tag || '')).replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() + (/mp4/.test(b.type) ? '.mp4' : '.webm'); };
+    var doShare = function () {
+      shut(); var c = cur(); msg.textContent = 'Preparing to share…';
+      blobOf().then(function (b) {
+        msg.textContent = ''; var fn = fname(b), f = null; try { f = new File([b], fn, { type: b.type }); } catch (e) { f = null; }
+        if (!(f && navigator.canShare && navigator.canShare({ files: [f] }))) { msg.textContent = 'This phone cannot share files from here; use Download.'; return; }
+        return navigator.share({ files: [f], title: fn }).then(function () {
+          return api('apiBlcShare', JSON.stringify({ rid: rid, vid: c.id })).then(function (o) { if (o) { C = o; railDraw(); } }, function () { });
+        }, function (e) { if (e && e.name === 'NotAllowedError') msg.textContent = 'Ready: tap Share again.'; });   // the phone wants a fresh tap after a long download
+      }, function (e) { msg.textContent = errText(e); });
+    };
+    var doDl = function () {
+      shut(); msg.textContent = 'Preparing…';
+      blobOf().then(function (b) { var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = fname(b); document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); msg.textContent = 'Saved to the phone’s Downloads.'; setTimeout(function () { if (msg.textContent.indexOf('Saved') === 0) msg.textContent = ''; }, 2500); }, function (e) { msg.textContent = errText(e); });
+    };
+    /* comments: a panel from below; the loop goes on above it */
+    var panShut = function () { if (pan && pan.parentNode) pan.parentNode.removeChild(pan); pan = null; };
+    var panDraw = function () {
+      if (!pan) return; var c = cur(), M = C.c.filter(function (x) { return x.vid === c.id; }), ed = pan.getAttribute('data-ed') || '';
+      pan.querySelector('#blcN').textContent = 'Comments' + (M.length ? ' (' + M.length + ')' : '');
+      pan.querySelector('#blcL').innerHTML = M.length ? M.map(function (x) {
+        return '<div style="padding:8px 0;border-bottom:1px solid #eee"><div style="font-size:13px"><b>' + h(x.name) + '</b> <span style="color:#777">' + h(blNow(x.at)) + (x.ed ? ' &middot; edited' : '') + '</span></div>' +
+          '<div style="white-space:pre-wrap;word-break:break-word;margin:2px 0 4px">' + h(x.text) + '</div>' +
+          ((x.mine && C.w) || C.adm ? '<div style="display:flex;gap:14px;font-size:13px">' + (x.mine && C.w ? '<button type="button" class="lnk" data-ce="' + h(x.id) + '">Edit</button>' : '') + '<button type="button" class="lnk" data-cd="' + h(x.id) + '" style="color:#c62828">Delete</button></div>' : '') + '</div>';
+      }).join('') : '<p class="muted small" style="margin:12px 0">No comment yet.</p>';
+      var ft = pan.querySelector('#blcF');
+      ft.style.display = C.w ? 'flex' : 'none';
+      pan.querySelector('#blcGo').textContent = ed ? 'Save' : 'Send';
+      pan.querySelector('#blcNo').style.display = ed ? '' : 'none';
+    };
+    var panOpen = function () {
+      if (pan) return; shut();
+      pan = document.createElement('div');
+      pan.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:62%;background:#fff;color:#111;border-radius:16px 16px 0 0;display:flex;flex-direction:column;z-index:2;box-shadow:0 -4px 16px rgba(0,0,0,.35)';
+      pan.innerHTML = '<div style="display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #eee"><b id="blcN" style="flex:1">Comments</b><button type="button" id="blcX" aria-label="Close" style="background:none;border:0;font-size:22px;line-height:1">&times;</button></div>' +
+        '<div id="blcL" style="flex:1;overflow:auto;padding:0 14px"></div>' +
+        '<div id="blcF" style="display:flex;gap:8px;align-items:flex-end;padding:10px 14px;border-top:1px solid #eee"><textarea id="blcT" class="in" rows="2" maxlength="1000" placeholder="Write a comment" style="flex:1;margin:0;resize:none"></textarea>' +
+        '<div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn pri sm" id="blcGo">Send</button><button type="button" class="btn sm" id="blcNo" style="display:none">Cancel</button></div></div>';
+      R.appendChild(pan); panDraw();
+      pan.querySelector('#blcX').onclick = panShut;
+      pan.querySelector('#blcNo').onclick = function () { pan.removeAttribute('data-ed'); pan.querySelector('#blcT').value = ''; panDraw(); };
+      pan.querySelector('#blcGo').onclick = function () {
+        var ta = pan.querySelector('#blcT'), t = ta.value.trim(), ed = pan.getAttribute('data-ed') || '', b = this; if (!t) return ta.focus();
+        b.disabled = true;
+        (ed ? api('apiBlcEdit', JSON.stringify({ id: ed, text: t })) : api('apiBlcAdd', JSON.stringify({ rid: rid, vid: cur().id, text: t }))).then(function (o) {
+          b.disabled = false; C = o || C; if (pan) { pan.removeAttribute('data-ed'); ta.value = ''; panDraw(); var l = pan.querySelector('#blcL'); if (!ed) l.scrollTop = l.scrollHeight; } railDraw();
+        }, function (e) { b.disabled = false; toast(errText(e)); });
+      };
+      pan.querySelector('#blcL').onclick = function (e) {
+        var ce = e.target.closest('[data-ce]'), cd = e.target.closest('[data-cd]');
+        if (ce) { var x = C.c.filter(function (y) { return y.id === ce.getAttribute('data-ce'); })[0]; if (!x) return; pan.setAttribute('data-ed', x.id); pan.querySelector('#blcT').value = x.text; panDraw(); pan.querySelector('#blcT').focus(); }
+        if (cd) { if (cd.getAttribute('data-sure') !== '1') { cd.setAttribute('data-sure', '1'); cd.textContent = 'Tap again to delete'; return; }
+          api('apiBlcDel', cd.getAttribute('data-cd')).then(function (o) { C = o || C; panDraw(); railDraw(); }, function (e2) { toast(errText(e2)); }); }
+      };
+    };
+    rail.onclick = function (e) {
+      var b = e.target.closest('[data-bl]'); if (!b) return;
+      if (b.getAttribute('data-bl') === 'c') return pan ? panShut() : panOpen();
+      if (shp) return shut();
+      shp = document.createElement('div');
+      shp.style.cssText = 'position:absolute;right:68px;bottom:' + (parseInt(rail.style.bottom, 10) + 70) + 'px;display:flex;flex-direction:column;gap:8px;z-index:2';
+      shp.innerHTML = '<button type="button" data-sh="s" style="' + vpill(true) + '">Share</button><button type="button" data-sh="d" style="' + vpill(false) + '">Download</button>';
+      shp.onclick = function (e2) { var k = e2.target.closest('[data-sh]'); if (!k) return; if (k.getAttribute('data-sh') === 's') doShare(); else doDl(); };
+      R.appendChild(shp);
+    };
+    api('apiBlcList', rid).then(function (o) { if (o) { C = o; railDraw(); panDraw(); } }, function () { });
+    load(0); prog();
+  }
   function vidLoad(rid, force) {   // the clips Oracle already has for this report
     if (!rid || S.b11old || !oraOn()) return Promise.resolve([]);
     if (!force && VID.srv[rid] && Date.now() - (VID.srvAt[rid] || 0) < 60000) return Promise.resolve(VID.srv[rid]);
@@ -15816,7 +15999,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function vidRowsHtml(rid, edit) {
     var L = vidAll(rid);
     return L.length ? L.map(function (c) {
-      return '<div class="drow"><div style="font-weight:700">' + (c.loc && !c.up ? vidDot(rid) : '') + h(c.tag || 'Video') + '</div><div class="pr-sub">' + h(CEC.dmy(new Date(c.at + 5 * 3600000).toISOString().slice(0, 10)) + ' ' + new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + (c.loc ? (c.up ? ' &middot; on the census server and this phone' : ' &middot; on this phone, uploading') : ' &middot; on the census server') + '</div>' +
+      return '<div class="drow"><div style="font-weight:700">' + (c.loc && !c.up ? vidDot(rid) : '') + h(c.tag || 'B-Loop') + '</div><div class="pr-sub">' + h(CEC.dmy(new Date(c.at + 5 * 3600000).toISOString().slice(0, 10)) + ' ' + new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + (c.loc ? (c.up ? ' &middot; on the census server and this phone' : ' &middot; on this phone, uploading') : ' &middot; on the census server') + '</div>' +
         '<div class="sbtns"><button type="button" class="btn sm pri" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Play</button>' + (edit ? '<button type="button" class="btn sm" data-act="vid-del" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Delete</button>' : '') + '</div></div>';
     }).join('') : '<p class="muted small">No B-Loop for this report yet.</p>';
   }
@@ -15837,7 +16020,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       .then(function (r) { if (!r.ok) throw new Error('The video is no longer on the server.'); return r.blob(); }).then(function (b) { return { blob: b, tag: s ? s.tag : 'Video' }; });
   }
   function vidPlay(rid, id, name) {
-    if (!S.b11old) return vidPlay3(rid, id, name);   // Bruce 1.1.3: the app's own player, in a loop   // 1.1.1: the copy on the server: the phone's own player
+    if (!S.b11old) return blReel(rid, id, name);   // Bruce 1.1.4: the reel   // Bruce 1.1.3: the app's own player, in a loop   // 1.1.1: the copy on the server: the phone's own player
     vidBlob(rid, id).then(function (o) {
       var url = URL.createObjectURL(o.blob), ext = /mp4/.test(o.blob.type) ? 'mp4' : 'webm', fn = ('Echo video ' + (name || '') + ' ' + (o.tag || '')).replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() + '.' + ext;
       var d = vidSheet('<div style="width:100%;max-width:720px"><div style="font-weight:700;margin-bottom:6px;color:#fff">' + h(o.tag || 'Video') + '</div><video controls autoplay playsinline style="width:100%;max-height:68vh;background:#000;border-radius:8px" src="' + url + '"></video>' +
@@ -15897,7 +16080,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     vidLocal().then(function () { return vidLoad(rid, true); }).then(function () {
       var L = vidAll(rid);
       if (!L.length) return toast('No B-Loop for this report.');
-      modal('B-Loops: ' + (name || ''), '<div class="plist">' + L.map(function (c) { return '<button type="button" class="btn block" style="margin:4px 0;text-align:left" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">&#9654; ' + h(c.tag || 'Video') + ' <span class="muted small">' + h(new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + '</span></button>'; }).join('') + '</div>', [{ label: 'Close', cls: 'pri', value: true }]);
+      if (!S.b11old) return blReel(rid, '', name);   // Bruce 1.1.4: straight into the reel
+      modal('B-Loops: ' + (name || ''), '<div class="plist">' + L.map(function (c) { return '<button type="button" class="btn block" style="margin:4px 0;text-align:left" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">&#9654; ' + h(c.tag || 'B-Loop') + ' <span class="muted small">' + h(new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + '</span></button>'; }).join('') + '</div>', [{ label: 'Close', cls: 'pri', value: true }]);
     }, function (e) { toast(errText(e)); });
   }
   function vidKeepAsk(r) {   // sent to the HOD: how long the videos are kept for sure
@@ -16108,7 +16292,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (l.length ? '<div class="plist" style="margin-top:8px">' + l.slice(0, 60).map(function (x) {
         return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + vidDot(x.id) + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
           '<div class="pr-sub">' + h(CEC.weekday(x.date) + ', ' + CEC.dmy(x.date)) + (x.ref ? ' &middot; Ref: ' + h(x.ref) : '') + '</div>' + sgNotes(x) + '</div>' +
-          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loops</button>') + '</div></div>';
+          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loop</button>') + '</div></div>';
       }).join('') + '</div>' : '<p class="muted small" style="margin:6px 0 0"><b>None waiting.</b></p>') + '</section>';
   }
   function echoListHtml(groups) {
@@ -16124,7 +16308,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
           '<div class="pr-sub">' + [CEC.sexWord(x.sex), x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : '', isAdmin() && x.by ? 'made by ' + h(x.by) : ''].filter(Boolean).join(' &middot; ') + '</div>' + sgNotes(x) +
           '<div class="sbtns ico"><button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>' + (ok ? '<button class="btn sm" data-act="ec-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
           (v62r() ? '' : '<button class="btn sm" data-act="ec-dl" data-id="' + h(x.id) + '">' + ICON.dl + ' Download</button>') : '') +
-          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loops</button>') + '</div></div>';
+          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loop</button>') + '</div></div>';
       }).join('') + '</div>' + (fold ? '</details>' : '');
     }).join('');
   }
@@ -16394,7 +16578,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      there comments on main body of the report with option to move the comments. Step 22 the rearrangement we built for final reports comments.
      Then step 23 auto preview of the report which is zoomable as always but printable at this phase. Then last step provisional save final and
      print"; Note stays right after the final comments, his choice 19:5x): three steps of their own after Note */
-  EW[EW.length - 2].t = 'Final reporting comments'; EW.push({ k: 'vid', t: 'B-Loops of this echo', tool: 1 }, { k: 'arr', t: 'Arrange the report body', tool: 1 }, { k: 'farr', t: 'Arrange the final comments', tool: 1 }, { k: 'prev', t: 'Preview the report', tool: 1 });
+  EW[EW.length - 2].t = 'Final reporting comments'; EW.push({ k: 'vid', t: 'B-Loop', tool: 1 }, { k: 'arr', t: 'Arrange the report body', tool: 1 }, { k: 'farr', t: 'Arrange the final comments', tool: 1 }, { k: 'prev', t: 'Preview the report', tool: 1 });
   var EW_DP = [['Mitral regurgitation', 'MR'], ['Aortic regurgitation', 'AR'], ['Tricuspid regurgitation', 'TR'], ['Pulmonary regurgitation', 'PR']];
   var EW_GRADE = { t: 'Trace', m: 'Mild', mm: 'Mild to moderate', mo: 'Moderate', ms: 'Moderate to severe', s: 'Severe' };
   function ewIdx(k) { for (var i = 0; i < EW.length; i++) if (EW[i].k === k) return i; return -1; }
@@ -16690,7 +16874,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function ewRender(top) {
     var b = $('efBody'), f = $('efFoot'); if (!S.ef || !b) return;
     var keep = top ? 0 : b.scrollTop;
-    b.innerHTML = ewHtml(); if (f) f.innerHTML = ewFoot();
+    b.innerHTML = ewHtml(); if (f) f.innerHTML = ewFoot(); if (!S.b11old) blHead();
     b.scrollTop = keep;
     echoDirty();      // V4.3: every tap (not only typing) goes to the census ~3 s later; nothing is sent when nothing changed
   }
@@ -20124,7 +20308,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'pv-step': pvAct(v); break;   // V4.5 (item 22)
       case 'ec-printnow': toast('Save the report first: it prints from Print echo reports once the HOD signs it.'); break;   // V5.2 (item 73): never from the form (what is typed is not what she signed)
       case 'ec-save': echoSave(false); break;
-      case 'ec-vid': { if (S.ef) { var vst = EW[S.ef.st] ? EW[S.ef.st].t : '', vg = el.getAttribute('data-g') || ''; vidRecord(S.ef.r.id || S.ef.r.nid, vg && vg !== vst && vg !== 'Review' ? vst + ' \u00b7 ' + vg : vg === 'Review' ? 'B-Loops of this echo' : vst); } break; }   // Bruce 1.1
+      case 'ec-vid': { if (S.ef) { var vst = EW[S.ef.st] ? EW[S.ef.st].t : '', vg = el.getAttribute('data-g') || ''; vidRecord(S.ef.r.id || S.ef.r.nid, vg && vg !== vst && vg !== 'Review' ? vst + ' \u00b7 ' + vg : vg === 'Review' ? '' : vst); } break; }   // Bruce 1.1
       case 'vid-play': { var vpr = (S.ef && S.ef.r) || ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === v; })[0] || {}; vidPlay(v, id, vpr.name || ''); break; }
       case 'vid-del': vidDel(v, id); break;
       case 'ec-vids': { var vlr = ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === id; })[0] || {}; vidList(id, vlr.name || ''); break; }
