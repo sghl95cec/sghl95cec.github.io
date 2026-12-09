@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.0.4 (08-12-2026 22:15)';
+  var APP_VER = 'CEC Bruce 1.1 (09-12-2026 18:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6869,7 +6869,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* Appointments: anyone with entry rights, students included. */
   function canAppt() { return canEnter() || isAide(); }   // V3.8: + the Echo aide (echo appointments)
   function isAide() { return !!(S.me && S.me.echoAide); }
-  function aideEd() { return isAide() && !S.v701old; }   // V7.0.1 (item 126): the Echo aide makes, edits and sends echo reports (V7.1, item 128: sends no more)
+  function aideEd() { return isAide() && !S.v701old && (S.b11old || aideWinNow()); }   // Bruce 1.1: the Echo aide edits on Wednesday 08:30-14:30   // V7.0.1 (item 126): the Echo aide makes, edits and sends echo reports (V7.1, item 128: sends no more)
   function v71r() { return !S.v71old; }   // V7.1 rules (tests written before V7.1 see V7.0.1 exactly)   // V3.8: the Echo aide (one student); S.aideOff: outside the morning shift
   /* Demonstration ID (or the admin's demonstration view): practice data, kept apart from the real census; every print carries DEMONSTRATION. */
   function isDemo() { return !!(S.me && (S.me.demo || S.me.demoView)); }
@@ -6997,7 +6997,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old || S.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.b11old = !!st.b11old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old || S.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -7511,7 +7511,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var r = S.reg || {};
       return '<section class="card narrow"><div class="ct">Request an account</div><p class="muted small" style="margin:0">After you send the request, the admin approves your account and sets your rights. You can sign in only after approval.</p>' +
         '<label class="lb" for="rName">Full name</label><input class="in" id="rName" autocapitalize="words" placeholder="e.g. Dr. Sana Ahmed" value="' + h(r.name || '') + '">' +
-        '<label class="lb">Profession</label><div class="seg" id="rRole">' + [['doctor', 'Doctor'], ['nurse', 'Nursing staff'], ['student', 'Student'], ['echo', 'Echo technician']].concat(S.printFree === false ? [] : [['print', 'Print desk']]).concat(S.regFree ? [['reg', 'Registration desk']] : []).map(function (x) {
+        '<label class="lb">Profession</label><div class="seg" id="rRole">' + [['doctor', 'Doctor'], ['nurse', 'Nursing staff'], ['student', 'Student'], ['echo', 'Echo technician']].concat(S.b11old ? [] : [['eaide', 'Echo aide']]).concat(S.printFree === false ? [] : [['print', 'Print desk']]).concat(S.regFree ? [['reg', 'Registration desk']] : []).map(function (x) {
           return '<button type="button" data-act="r-role" data-v="' + x[0] + '" class="' + (r.role === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
         }).join('') + '</div>' +
         '<label class="lb" for="rLogin">Choose a login ID</label><input class="in" id="rLogin" autocapitalize="none" autocomplete="username" placeholder="e.g. sana.ahmed" value="' + h(r.login || '') + '">' +
@@ -8626,7 +8626,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     api('apiSetFeat', JSON.stringify({ group: g, key: key, on: !!on, label: f[1] })).then(function (r) { S.feat = r; toast(f[1] + ': ' + (on ? 'on' : 'off') + ' for ' + FEAT_G.filter(function (x) { return x[0] === g; })[0][3].toLowerCase()); render(); },
       function (e) { S.feat = prev; render(); toast('Not saved: ' + errText(e)); });
   }
-  var ADM_I = { rcode: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>', bkmail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  var ADM_I = { rchg: '<path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/>', rcode: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>', bkmail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     feat: '<rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="3"/>',   // V4.5 (item 24): a switch
     tiledef: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',   // V4.6.1
     busy: '<path d="M3 12h4l2-5 3 10 2-5h7"></path>',          // V4.1: a heartbeat line
@@ -8823,6 +8823,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       ['THE CENSUS', 'custom', 'Options added by users', cuN + ' new'],
       ['RECORDS AND SAFETY', 'staff', 'Staff activity', S.alertN ? S.alertN + ' new alert' + (S.alertN === 1 ? '' : 's') : 'Each ID: what it did; Undo', true, S.alertN || 0],   // V4.3 (item 11)
       ['RECORDS AND SAFETY', 'log', 'Activity log', 'Who did what, when'],
+      ['RECORDS AND SAFETY', 'rchg', 'Report change history', 'Reports changed after they were signed (only you see this)', !S.b11old],   // Bruce 1.1
       ['RECORDS AND SAFETY', 'rcode', 'Whose code is this?', 'The code at the foot of an echo / ETT report (CEC-1234)', !S.v62old],   // V6.2 (item 108)
       ['RECORDS AND SAFETY', 'bkmail', 'Back-up e-mails', S.bkN ? S.bkN + ' address' + (S.bkN === 1 ? '' : 'es') + ': every day after 1 pm' : 'Addresses that get the daily back-up', !S.v63old && !!(S.me && !S.me.demo), S.bk && S.bk.warn && !S.v8old ? 1 : 0],   // V6.3 (item 117); Bruce 1.0: a red mark when a back-up is late or failed
       ['RECORDS AND SAFETY', 'sec', 'Data protection', S.v63old ? 'Backups, recycle bin' : 'Recycle bin, send a back-up now'],
@@ -8856,6 +8857,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (k === 'dev') return deviceHtml();
     if (k === 'eslips') return eslipsCardHtml();
     if (k === 'dauto') return dautoCardHtml();
+    if (k === 'rchg') return rchgHtml();   // Bruce 1.1
     if (k === 'rcode') return '<section class="card"><div class="ct">Whose code is this?</div><p class="muted small" style="margin:0 0 8px">Every ID has one code. It is printed at the foot of every echo and ETT report that ID looks at or prints (for example <b>CEC-5626</b>). Type the code from a copy to find whose it is (the search is written in the Activity log).</p>' +
       '<div class="addrow"><input class="in" id="rcQ" autocomplete="off" autocapitalize="characters" placeholder="CEC-1234" inputmode="text"><button class="btn pri" data-act="code-who">Find</button></div><div id="rcRes" style="margin-top:10px"></div></section>';   // V6.2 (item 108)
     if (k === 'busy') return busyCardHtml();
@@ -9468,7 +9470,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return api('apiSetUser', JSON.stringify(data)).then(function () { toast(msg); S.users = null; render(); }, function (e) { toast(errText(e)); });
   }
   function editUser(u) {
-    var roles = [['doctor', 'Doctor'], ['nurse', 'Nursing staff'], ['student', 'Student'], ['echo', 'Echo technician']].concat(u.role === 'print' ? [['print', 'Print desk']] : []).concat(!S.v62old ? [['reg', 'Registration desk']] : []);   // V6.2 (item 109)
+    var roles = [['doctor', 'Doctor'], ['nurse', 'Nursing staff'], ['student', 'Student'], ['echo', 'Echo technician']].concat(S.b11old ? [] : [['eaide', 'Echo aide']]).concat(u.role === 'print' ? [['print', 'Print desk']] : []).concat(!S.v62old ? [['reg', 'Registration desk']] : []);   // V6.2 (item 109)
     var main = u.login.toLowerCase() === 'admin', rok = (S.regok || []).indexOf(u.id) >= 0, desk = u.role === 'print' || u.role === 'reg';
     var body = '<p class="muted small">' + h(u.name) + ' &middot; login ID ' + h(u.login) + '</p>' +
       (main ? '' : '<label class="lb" for="uRole">Profession</label><select class="in" id="uRole">' + roles.map(function (r) { return '<option value="' + r[0] + '"' + (u.role === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
@@ -15459,7 +15461,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function oldOrig(x, print) {     // the original pages, from Drive (through Google)
     var L = x.files || []; if (!L.length) return toast('This old report has no original pages in the census.');
     ptoast('Opening the original…');
-    Promise.all(L.map(function (f) { return api('apiOldFileGet', f.id); })).then(function (a) {
+    Promise.all(L.map(function (f) { return oldPg(f.id); })).then(function (a) {
       var srcs = a.map(function (o) { return 'data:' + (o.mime || 'image/jpeg') + ';base64,' + o.b64; });
       if (print) {
         var what = 'original of the old report ' + x.name, html = srcs.map(function (s) { return '<div class="imgjob"><img src="' + s + '" alt=""></div>'; }).join('');
@@ -15470,13 +15472,193 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function oldLoad() { if (S.oldBusy) return; S.oldBusy = true; api('apiOldList').then(function (l) { S.oldBusy = false; S.old = l || []; if (S.view === 'oldrep') render(); }, function (e) { S.oldBusy = false; toast(errText(e)); }); }
   function oldMine(x) { return (x.acc || []).some(function (a) { return S.me && a.l === S.me.login; }); }
+
+  /* ---------- Bruce 1.1 (her words 09-12-2026 14:32 - 15:05): echo videos, the Echo aide's hours, old originals from Oracle ---------- */
+  function aideWinNow() { var t = new Date(Date.now() + 5 * 3600000), m = t.getUTCHours() * 60 + t.getUTCMinutes(); return t.getUTCDay() === 3 && m >= 510 && m < 870; }
+  function vidOk() { return !S.b11old && oraOn() && !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.indexedDB); }
+  var VID = { db: null, busy: false, tk: {}, n: {}, loc: [], srv: {}, srvAt: {} };
+  function vdb() {
+    if (VID.db) return Promise.resolve(VID.db);
+    return new Promise(function (ok, no) { var q = indexedDB.open('cec-vid', 1); q.onupgradeneeded = function () { q.result.createObjectStore('clips', { keyPath: 'id' }); }; q.onsuccess = function () { VID.db = q.result; ok(q.result); }; q.onerror = function () { no(q.error); }; });
+  }
+  function vdbDo(mode, fn) { return vdb().then(function (db) { return new Promise(function (ok, no) { var tx = db.transaction('clips', mode), r = fn(tx.objectStore('clips')); tx.oncomplete = function () { ok(r && r.result); }; tx.onerror = function () { no(tx.error); }; }); }); }
+  function vidLocal() {
+    if (!window.indexedDB || S.b11old) return Promise.resolve([]);
+    return vdbDo('readonly', function (st) { return st.getAll(); }).then(function (a) {
+      a = a || []; var n = {}; a.forEach(function (c) { n[c.rid] = (n[c.rid] || 0) + 1; }); VID.n = n; VID.loc = a; vidBar(a.length); return a;
+    }, function () { return []; });
+  }
+  function vidBar(k) {
+    var b = document.getElementById('vidbar');
+    if (!k) { if (b) b.parentNode.removeChild(b); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'vidbar'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9998;background:#0b4d2c;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3);max-width:92vw'; document.body.appendChild(b); }
+    b.innerHTML = '<span class="spin" style="width:14px;height:14px;border-width:2px;vertical-align:-2px;margin-right:6px"></span>Video uploading (' + k + '): keep the internet on';
+  }
+  function vidDot(id) { return !S.b11old && id && VID.n[id] ? '<span class="spin" title="Video uploading: keep the internet on" style="width:12px;height:12px;border-width:2px;vertical-align:-1px;margin-right:5px"></span>' : ''; }
+  function vidTk(kind, rid) {
+    var k = kind + ':' + rid, c = VID.tk[k];
+    if (c && Date.now() - c.at < (kind === 'vr' ? 20 : 90) * 60000) return Promise.resolve(c.t);
+    return api('apiMediaOpen', kind, rid).then(function (o) { VID.tk[k] = { t: o.t, at: Date.now() }; return o.t; });
+  }
+  function vidPost(p, t, q, body) {
+    return fetch(ORA_URL + p + '?t=' + encodeURIComponent(t) + (q || ''), { method: 'POST', body: body || '', cache: 'no-store' }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok || !j.ok) { var e = new Error(j.error || ('Oracle answered ' + r.status)); e.code = r.status; throw e; } return j; });
+    });
+  }
+  function vidPump() {   // the clips saved on this phone go to Oracle one by one; the phone copy goes only when Oracle has the whole clip
+    if (VID.busy) { VID.more = true; return; }
+    if (S.b11old || !S.me || navigator.onLine === false || !oraOn()) return;
+    VID.busy = true;
+    var again = 30000;
+    vidLocal().then(function (a) {
+      var c = a.sort(function (x, y) { return x.at - y.at; })[0]; if (!c) return null;
+      return vidTk('vw', c.rid).then(function (t) {
+        var PIECE = 4 * 1048576, n = Math.max(1, Math.ceil(c.blob.size / PIECE));
+        var put = function (k) { return vidPost('/media/vid/put', t, '&v=' + c.id + '&i=' + k + '&n=' + n + '&tag=' + encodeURIComponent(c.tag || '') + '&at=' + c.at + '&mime=' + encodeURIComponent(c.mime || 'video/webm'), c.blob.slice(k * PIECE, Math.min(c.blob.size, (k + 1) * PIECE))); };
+        return vidPost('/media/vid/stat', t, '&v=' + c.id).then(function (st) {
+          if (st.done) return true;
+          var have = st.have || [], todo = []; for (var i = 0; i < n; i++) if (have.indexOf(i) < 0) todo.push(i);
+          if (!todo.length) todo.push(n - 1);
+          var step = function () { var k = todo.shift(); if (k == null) return false; return put(k).then(function (j) { return j.done ? true : step(); }); };
+          return step();
+        }).then(function (done) {
+          if (!done) return null;
+          return vdbDo('readwrite', function (st) { return st.delete(c.id); }).then(function () { delete VID.srv[c.rid]; again = 1500; });
+        });
+      });
+    }).then(null, function (e) { if (e && e.code === 403) VID.tk = {}; }).then(function () {
+      VID.busy = false; vidLocal().then(function (a) { if (S.view === 'echo' || (S.ef && EW[S.ef.st] && EW[S.ef.st].k === 'vid')) vidRedraw(); if (a.length || VID.more) { setTimeout(vidPump, VID.more ? 300 : again); VID.more = false; } });
+    });
+  }
+  function vidRedraw() { if (S.ef && EW[S.ef.st] && EW[S.ef.st].k === 'vid') ewRender(); else render(); }
+  function vidSheet(html) {
+    var d = document.createElement('div'); d.className = 'vidsheet';
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;color:#fff';
+    d.innerHTML = html; document.body.appendChild(d); return d;
+  }
+  function vidRecord(rid, tag) {   // the built-in camera: 1080p when the phone can, at most 1 minute
+    if (!vidOk()) return toast('Videos need the Oracle server and a phone camera that records here.');
+    if (!rid) return toast('Save the report first.');
+    var mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || '';
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 30, max: 30 } } }).then(function (s) {
+      var tr = s.getVideoTracks()[0], set = tr && tr.getSettings ? tr.getSettings() : {}, hq = Math.min(set.width || 0, set.height || 0) || 0;
+      var d = vidSheet('<div style="width:100%;max-width:640px"><div style="font-weight:700;margin-bottom:6px">Video: ' + h(tag) + '</div>' +
+        '<video id="vidLive" autoplay playsinline muted style="width:100%;max-height:62vh;background:#000;border-radius:8px"></video>' +
+        '<div id="vidInfo" style="margin:8px 0">' + (hq ? hq + 'p' : '') + ' &middot; at most 1 minute; it stops by itself.</div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="btn" id="vidX">Cancel</button><button type="button" class="btn pri" id="vidGo">Start</button></div></div>');
+      var v = d.querySelector('#vidLive'), go = d.querySelector('#vidGo'), info = d.querySelector('#vidInfo'), rec = null, parts = [], t0 = 0, tm = null;
+      v.srcObject = s;
+      var end = function () { try { s.getTracks().forEach(function (x) { x.stop(); }); } catch (e) { } if (tm) clearInterval(tm); if (d.parentNode) d.parentNode.removeChild(d); };
+      d.querySelector('#vidX').onclick = function () { if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } end(); };
+      go.onclick = function () {
+        if (rec) { if (rec.state !== 'inactive') rec.stop(); return; }
+        try { rec = new MediaRecorder(s, mime ? { mimeType: mime, videoBitsPerSecond: 5000000 } : { videoBitsPerSecond: 5000000 }); } catch (e) { toast('This phone cannot record video here.'); return end(); }
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () {
+          var b = new Blob(parts, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] }); end();
+          if (!b.size) return toast('Nothing was recorded.');
+          var c = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), rid: rid, tag: String(tag || '').slice(0, 80), at: Date.now(), mime: b.type, blob: b, by: S.me ? S.me.name : '' };
+          vdbDo('readwrite', function (st) { return st.put(c); }).then(function () { toast('Video saved on this phone; uploading now.'); vidLocal().then(function () { vidRedraw(); vidPump(); }); },
+            function () { toast('The video could not be saved on this phone (storage full?).'); });
+        };
+        rec.start(1000); t0 = Date.now(); go.textContent = 'Stop';
+        tm = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); info.textContent = 'Recording ' + sec + ' s of 60'; if (sec >= 60 && rec.state !== 'inactive') rec.stop(); }, 500);
+      };
+    }, function (e) { toast('The camera could not be opened (' + (e && e.name || 'no permission') + ').'); });
+  }
+  function vidLoad(rid, force) {   // the clips Oracle already has for this report
+    if (!rid || S.b11old || !oraOn()) return Promise.resolve([]);
+    if (!force && VID.srv[rid] && Date.now() - (VID.srvAt[rid] || 0) < 60000) return Promise.resolve(VID.srv[rid]);
+    return vidTk('vr', rid).then(function (t) { return vidPost('/media/vid/list', t, ''); }).then(function (j) { VID.srv[rid] = j.clips || []; VID.srvAt[rid] = Date.now(); VID.srv[rid].keep = j.keep || 0; return VID.srv[rid]; });
+  }
+  function vidAll(rid) { return VID.loc.filter(function (c) { return c.rid === rid; }).map(function (c) { return { id: c.id, tag: c.tag, at: c.at, loc: true }; }).concat((VID.srv[rid] || []).filter(function (c) { return !VID.loc.some(function (x) { return x.id === c.id; }); })); }
+  function vidRowsHtml(rid, edit) {
+    var L = vidAll(rid);
+    return L.length ? L.map(function (c) {
+      return '<div class="drow"><div class="pr-name">' + (c.loc ? vidDot(rid) : '') + h(c.tag || 'Video') + '</div><div class="pr-sub">' + h(CEC.dmy(new Date(c.at + 5 * 3600000).toISOString().slice(0, 10)) + ' ' + new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + (c.loc ? ' &middot; on this phone, uploading' : ' &middot; on the census server') + '</div>' +
+        '<div class="sbtns"><button type="button" class="btn sm pri" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Play</button>' + (edit ? '<button type="button" class="btn sm" data-act="vid-del" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Delete</button>' : '') + '</div></div>';
+    }).join('') : '<p class="muted small">No video for this report yet.</p>';
+  }
+  function vidStepHtml(r) {
+    if (S.b11old) return ewHint('Videos are not part of this version.');
+    var rid = r.id || r.nid;
+    if (!VID.srv[rid] && oraOn()) vidLoad(rid).then(function () { vidRedraw(); }, function () { });
+    return ewHint('The videos of this echo, each with the step where it was made. Play, keep or delete; add more if needed. They upload by themselves; keep the internet on.') +
+      vidRowsHtml(rid, true) + (vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="Review">+ Add video</button>' : '<p class="muted small">Videos need the Oracle server and a camera that records here.</p>');
+  }
+  function vidBtn(g) { return vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="' + h(g) + '">+ Add video</button>' : ''; }
+  function vidBlob(rid, id) {
+    var c = VID.loc.filter(function (x) { return x.id === id; })[0];
+    if (c) return Promise.resolve({ blob: c.blob, tag: c.tag });
+    var s = (VID.srv[rid] || []).filter(function (x) { return x.id === id; })[0];
+    ptoast('Opening the video…');
+    return vidTk('vr', rid).then(function (t) { return fetch(ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(id), { cache: 'no-store' }); })
+      .then(function (r) { if (!r.ok) throw new Error('The video is no longer on the server.'); return r.blob(); }).then(function (b) { return { blob: b, tag: s ? s.tag : 'Video' }; });
+  }
+  function vidPlay(rid, id, name) {
+    vidBlob(rid, id).then(function (o) {
+      var url = URL.createObjectURL(o.blob), ext = /mp4/.test(o.blob.type) ? 'mp4' : 'webm', fn = ('Echo video ' + (name || '') + ' ' + (o.tag || '')).replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() + '.' + ext;
+      var d = vidSheet('<div style="width:100%;max-width:720px"><div style="font-weight:700;margin-bottom:6px">' + h(o.tag || 'Video') + '</div><video controls autoplay playsinline style="width:100%;max-height:68vh;background:#000;border-radius:8px" src="' + url + '"></video>' +
+        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="vpBack">Back</button><button type="button" class="btn" id="vpDl">Download</button><button type="button" class="btn pri" id="vpSh">Share</button></div></div>');
+      var dl = function () { var a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); };
+      d.querySelector('#vpBack').onclick = function () { URL.revokeObjectURL(url); d.parentNode.removeChild(d); };
+      d.querySelector('#vpDl').onclick = dl;
+      d.querySelector('#vpSh').onclick = function () {
+        var f = null; try { f = new File([o.blob], fn, { type: o.blob.type }); } catch (e) { f = null; }
+        if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: fn }).then(null, function () { });
+        else { toast('This phone cannot share files from here: it is downloaded instead.'); dl(); }
+      };
+    }, function (e) { toast(errText(e)); });
+  }
+  function vidDel(rid, id) {
+    return modal('Delete this video?', '<p>It is deleted from this phone and from the census server.</p>', [{ label: 'Back', value: null }, { label: 'Delete', cls: 'pri', value: true }]).then(function (ok) {
+      if (!ok) return;
+      var loc = VID.loc.some(function (x) { return x.id === id; });
+      (loc ? vdbDo('readwrite', function (st) { return st.delete(id); }) : Promise.resolve()).then(function () {
+        if (loc) return null; return vidTk('vw', rid).then(function (t) { return vidPost('/media/vid/del', t, '&v=' + encodeURIComponent(id)); });
+      }).then(function () { VID.srv[rid] = (VID.srv[rid] || []).filter(function (x) { return x.id !== id; }); return vidLocal(); }).then(function () { toast('Video deleted.'); vidRedraw(); }, function (e) { toast(errText(e)); });
+    });
+  }
+  function vidList(rid, name) {   // "Videos" on an echo report: the tags; tap one to play it
+    if (!oraOn()) return toast('Videos are on the Oracle server.');
+    ptoast('Opening the videos…');
+    vidLocal().then(function () { return vidLoad(rid, true); }).then(function () {
+      var L = vidAll(rid);
+      if (!L.length) return toast('No video for this report.');
+      modal('Videos: ' + (name || ''), '<div class="plist">' + L.map(function (c) { return '<button type="button" class="btn block" style="margin:4px 0;text-align:left" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">&#9654; ' + h(c.tag || 'Video') + ' <span class="muted small">' + h(new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + '</span></button>'; }).join('') + '</div>', [{ label: 'Close', cls: 'pri', value: true }]);
+    }, function (e) { toast(errText(e)); });
+  }
+  function vidKeepAsk(r) {   // sent to the HOD: how long the videos are kept for sure
+    var rid = r.id || r.nid;
+    if (S.b11old || !rid || !oraOn()) return Promise.resolve(r);
+    return vidLocal().then(function () { return vidLoad(rid, true).then(null, function () { return []; }); }).then(function () {
+      if (!vidAll(rid).length) return r;
+      return modal('Keep the videos of this patient', '<label class="lb" for="vkD">For how many days</label><select class="in" id="vkD">' + [7, 14, 30, 60, 90].map(function (n) { return '<option value="' + n + '"' + (n === 30 ? ' selected' : '') + '>' + n + ' days</option>'; }).join('') + '</select>' +
+        '<p class="muted small" style="margin:8px 0 0">Kept at least this long (90 days at most). If the video space gets full, older videos may be overwritten.</p>',
+        [{ label: 'Back', value: null }, { label: 'OK', cls: 'pri', value: 'form:ok' }]).then(function (v) {
+          if (!v) return null;
+          vidTk('vw', rid).then(function (t) { return vidPost('/media/vid/keep', t, '&days=' + encodeURIComponent(v.vkD || 30)); }).then(null, function () { });
+          return r;
+        });
+    });
+  }
+  function oldPg(fid) {   // an original page: Oracle's copy first (fast), else Google
+    if (S.b11old || !oraOn()) return api('apiOldFileGet', fid);
+    return vidTk('old', '').then(function (t) { return vidPost('/media/old', t, '&f=' + encodeURIComponent(fid)); }).then(function (j) { return { mime: j.mime, b64: j.b64 }; }, function () { return api('apiOldFileGet', fid); });
+  }
+  function echoRecChoose() {
+    return modal('Echo records', '<div class="stiles"><button class="stile" data-act="echo-tab" data-v="list"><b>New echo records</b><span>Reports made in the census: preview and print</span></button>' +
+      (oldSee() ? '<button class="stile" data-act="go" data-v="oldrep"><b>Old echo records</b><span>Original reports from before the census</span></button>' : '') + '</div>', [{ label: 'Close', value: null }]);
+  }
+  setTimeout(function () { vidLocal().then(function (a) { if (a.length) vidPump(); }); }, 6000);
+  setInterval(function () { if (S.me) vidPump(); }, 30000);
   function oldHtml() {
     if (!S.old) { oldLoad(); return '<div class="narrow"><h3>Old reports</h3><p class="muted">Opening\u2026</p></div>'; }
     var q = (S.oldQ || '').toLowerCase(), l = S.old.filter(function (x) { return !q || (x.name + ' ' + x.mr + ' ' + x.ref + ' ' + x.kind).toLowerCase().indexOf(q) >= 0; }), g = [], last = null;
     l.forEach(function (x) { if (!last || last.date !== x.date) { last = { date: x.date, items: [] }; g.push(last); } last.items.push(x); });
     S.dOpen = S.dOpen || {};
-    return '<div class="narrow"><div class="listhead"><h3>Old reports (' + S.old.length + ')</h3></div>' +
-      '<p class="muted small">Echo and ETT reports made before the census. Each is marked in red. To print one, you first confirm that you have gone through the original report; your name and the time are kept.</p>' +
+    return '<div class="narrow"><div class="listhead"><h3>' + (S.b11old ? 'Old reports' : 'Old echo records') + ' (' + S.old.length + ')</h3></div>' +
+      '<p class="muted small">' + (S.b11old ? 'Echo and ETT reports made before the census. Each is marked in red. To print one, you first confirm that you have gone through the original report; your name and the time are kept.' : 'Echo and ETT reports made before the census: the original pages only, as they were stored. View and print them; nothing is changed or rebuilt.') + '</p>' +
       (oldUpOk() ? '<div class="sbtns" style="margin:4px 0 6px"><button type="button" class="btn" data-act="old-prompt">Copy prompt for Claude</button><button type="button" class="btn pri" data-act="old-pkg">Upload Claude\u2019s packages</button></div>' +
         '<p class="muted small" style="margin:0 0 8px">Send the photos and Word files to Claude with the prompt; it gives numbered .zip packages (15 MB each at most). Upload them here, all at once or one by one. ' + (oldParts() ? oldParts() : '') + '</p>' :
         isAdmin() ? '<button type="button" class="btn pri" data-act="old-add" style="margin:4px 0 10px">Add old reports (the file from Claude)</button>' : '') +
@@ -15486,10 +15668,16 @@ if (typeof module !== 'undefined') module.exports = CEC;
           gg.items.map(function (x) {
             return '<div class="drow"><div class="oldban">' + OLD_BANNER + '</div><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' <span class="tag">' + h(x.kind === 'ETT' ? 'ETT' : 'Echo') + '</span></div>' +
               '<div class="pr-sub">' + [x.sex, x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : ''].filter(Boolean).map(h).join(' &middot; ') + '</div>' +
-              '<div class="sbtns ico"><button class="btn sm" data-act="old-view" data-id="' + h(x.id) + '">' + ICON.eye + ' View</button><button class="btn sm" data-act="old-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
+              (S.b11old ? '' : '<div class="pr-sub">Original stored ' + h(String(x.at || '').slice(0, 16).replace('T', ' ')) + '</div>') + '<div class="sbtns ico">' + (S.b11old ? '<button class="btn sm" data-act="old-view" data-id="' + h(x.id) + '">' + ICON.eye + ' View</button><button class="btn sm" data-act="old-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' : '') +
               (!S.v8old && (x.files || []).length ? '<button class="btn sm" data-act="old-orig" data-id="' + h(x.id) + '">' + ICON.eye + ' Original</button><button class="btn sm" data-act="old-origp" data-id="' + h(x.id) + '">' + ICON.print + ' Print original</button>' : '') + '</div></div>';
           }).join('') + '</div></details>';
       }).join('') : '<p class="muted small" style="margin-top:8px">' + (q ? 'No report matches.' : 'No old reports yet.') + '</p>') + '</div>';
+  }
+
+  function rchgHtml() {
+    if (!S.rchg) { if (!S.rchgBusy) { S.rchgBusy = true; api('apiRepChanges').then(function (l) { S.rchgBusy = false; S.rchg = l || []; render(); }, function (e) { S.rchgBusy = false; toast(errText(e)); }); } return '<section class="card center muted"><span class="spin"></span>Opening&hellip;</section>'; }
+    return '<section class="card"><div class="ct">Report change history</div><p class="muted small" style="margin:0 0 8px">Echo and ETT reports changed after they were signed. Only you see this; nothing is printed.</p>' +
+      (S.rchg.length ? '<div class="plist">' + S.rchg.map(function (x, i) { return '<div class="drow"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' <span class="tag">' + h(x.kind) + '</span></div><div class="pr-sub">' + h(String(x.at).slice(0, 16).replace('T', ' ')) + ' &middot; ' + h(x.by) + '</div><div class="sbtns"><button type="button" class="btn sm" data-act="rchg-see" data-v="' + i + '">Before and after</button></div></div>'; }).join('') + '</div>' : '<p class="muted small">No report was changed after signing.</p>') + '</section>';
   }
   function oldGet(id) { return (S.old || []).filter(function (x) { return x.id === id; })[0]; }
   function oldPage(x) {
@@ -15504,7 +15692,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function oldDesk(j) {           // Bruce 1.0: an old report at the Print desk, drawn from the census's own record
     var x = j.rec || {}, w = 'Print desk: ' + j.what;
-    if (j.orig) return Promise.all((x.files || []).map(function (f) { return api('apiOldFileGet', f.id); })).then(function (a) {
+    if (j.orig || !S.b11old) return Promise.all((x.files || []).map(function (f) { return oldPg(f.id); })).then(function (a) {
       printImages(a.map(function (o) { return 'data:' + (/^image\/(jpeg|png|webp)$/.test(o.mime) ? o.mime : 'image/jpeg') + ';base64,' + String(o.b64 || '').replace(/[^A-Za-z0-9+\/=]/g, ''); }), w);
     }, function (e) { toast('Print desk: the original pages could not be read (' + errText(e) + ').'); });
     if (x.v && x.kind !== 'ETT') return printPages(CEC.svgOf('echoPdf', [oldEchoR(x), S.settings, logoBytes()]), w);
@@ -15613,9 +15801,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var l = ((S.echo && S.echo.list) || []).filter(function (x) { return sgSt(x) === 'P'; });
     return '<section class="card' + (l.length ? ' provc' : '') + '"><div class="ct">Provisional reports waiting to be finalised (' + l.length + ')</div>' +
       (l.length ? '<div class="plist" style="margin-top:8px">' + l.slice(0, 60).map(function (x) {
-        return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
+        return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + vidDot(x.id) + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
           '<div class="pr-sub">' + h(CEC.weekday(x.date) + ', ' + CEC.dmy(x.date)) + (x.ref ? ' &middot; Ref: ' + h(x.ref) : '') + '</div>' + sgNotes(x) + '</div>' +
-          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + '</div></div>';
+          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; Videos</button>') + '</div></div>';
       }).join('') + '</div>' : '<p class="muted small" style="margin:6px 0 0"><b>None waiting.</b></p>') + '</section>';
   }
   function echoListHtml(groups) {
@@ -15627,11 +15815,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       return (fold ? '<details class="dgrp" data-d="' + h(g.date || '') + '"' + (open || S.dOpen[g.date || ''] ? ' open' : '') + '><summary class="dsum"><span class="dsd">' + dl + '</span><span class="dsn">' + g.items.length + ' report' + (g.items.length === 1 ? '' : 's') + '</span><span class="dch" aria-hidden="true"></span></summary><div class="plist dbody">'
         : '<div class="gh2">' + dl + ' (' + g.items.length + ')</div><div class="plist">') + g.items.map(function (x) {
         var ok = sgOk(x);                       // V5.2 (item 73): only a signed report prints, downloads and shares
-        return '<div class="drow"><div class="pr-name">' + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
+        return '<div class="drow"><div class="pr-name">' + vidDot(x.id) + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
           '<div class="pr-sub">' + [CEC.sexWord(x.sex), x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : '', isAdmin() && x.by ? 'made by ' + h(x.by) : ''].filter(Boolean).join(' &middot; ') + '</div>' + sgNotes(x) +
           '<div class="sbtns ico"><button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>' + (ok ? '<button class="btn sm" data-act="ec-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
           (v62r() ? '' : '<button class="btn sm" data-act="ec-dl" data-id="' + h(x.id) + '">' + ICON.dl + ' Download</button>') : '') +
-          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + '</div></div>';
+          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; Videos</button>') + '</div></div>';
       }).join('') + '</div>' + (fold ? '</details>' : '');
     }).join('');
   }
@@ -15841,7 +16029,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="epick"><select class="in esel" data-s="' + s + '" data-g="' + h(g) + '" aria-label="Choose a line for ' + h(g) + '">' + opts + '</select></div>' +
       (box ? '<div class="eadd2"><input class="in" id="efAddIn" data-s="' + s + '" data-g="' + h(g) + '" data-mode="' + box.mode + '" placeholder="' + (box.mode === 'save' ? 'Type the new line (kept for next time)' : 'Type the comment (this patient only)') + '" maxlength="300">' +
         '<button type="button" class="btn sm pri" data-act="ec-addok">Add</button><button type="button" class="btn sm" data-act="ec-addx">Cancel</button></div>'
-        : '<button type="button" class="eaddl" data-act="ec-addg" data-v="' + s + '" data-g="' + h(g) + '">+ Add additional comment</button>');
+        : '<button type="button" class="eaddl" data-act="ec-addg" data-v="' + s + '" data-g="' + h(g) + '">+ Add additional comment</button>') + vidBtn(g);
   }
   function echoClashTxt(k) { var t = (CEC.ECHO_BY[k] || {}).t || ''; t = t.replace(/__/g, '…'); return t.length > 70 ? t.slice(0, 68) + '…' : t; }
   function echoSecHtml(s) {
@@ -15901,7 +16089,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      there comments on main body of the report with option to move the comments. Step 22 the rearrangement we built for final reports comments.
      Then step 23 auto preview of the report which is zoomable as always but printable at this phase. Then last step provisional save final and
      print"; Note stays right after the final comments, his choice 19:5x): three steps of their own after Note */
-  EW[EW.length - 2].t = 'Final reporting comments'; EW.push({ k: 'arr', t: 'Arrange the report body', tool: 1 }, { k: 'farr', t: 'Arrange the final comments', tool: 1 }, { k: 'prev', t: 'Preview the report', tool: 1 });
+  EW[EW.length - 2].t = 'Final reporting comments'; EW.push({ k: 'vid', t: 'Videos of this echo', tool: 1 }, { k: 'arr', t: 'Arrange the report body', tool: 1 }, { k: 'farr', t: 'Arrange the final comments', tool: 1 }, { k: 'prev', t: 'Preview the report', tool: 1 });
   var EW_DP = [['Mitral regurgitation', 'MR'], ['Aortic regurgitation', 'AR'], ['Tricuspid regurgitation', 'TR'], ['Pulmonary regurgitation', 'PR']];
   var EW_GRADE = { t: 'Trace', m: 'Mild', mm: 'Mild to moderate', mo: 'Moderate', ms: 'Moderate to severe', s: 'Severe' };
   function ewIdx(k) { for (var i = 0; i < EW.length; i++) if (EW[i].k === k) return i; return -1; }
@@ -16067,6 +16255,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         '<div class="eg">Add</div>' + CEC.ECHO_LIB.filter(function (l) { return l.s === 'fin'; }).map(function (l) { return ewOpt(l.k); }).join('') + ewOwn('fin', 'Final report') +
         (CEC.echoProv(r) ? '<p class="eprov">A provisional report also prints here: <b>This is the provisional report as per (date of print). Kindly collect final report from Cardiac Emergency Centre, SGHL.</b></p>' : '');
     }
+    if (x.k === 'vid') return vidStepHtml(r);   // Bruce 1.1
     if (x.k === 'arr') { var ap = ewAllParts(); return ewHint('The comments of the report body, heading by heading, in the order they print. &uarr; and &darr; move a line within its heading; tap a line to change its words for this report.') + (ap || '<p class="muted small">No lines chosen yet.</p>'); }   // V4.3 (item 15)
     if (x.k === 'farr') { var fo = ewOrderHtml('fin', ['Final report'], 1); return ewHint('The final report comments in the order they print. &uarr; and &darr; move a line; tap a line to change its words for this report.') + (fo || '<p class="muted small">No final comments yet (step ' + (ewIdx('fin') + 1) + ').</p>'); }
     if (x.k === 'prev') return ewHint('The report opens by itself as it will print: zoom in as always. Then Next: check and save it, Provisional or Final. Print, Download and Share come after it is saved.') +   // V4.5 (item 22)
@@ -16438,6 +16627,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!S.ef || S.ef.busy) return;                   // a second tap while the first is asking or saving: nothing more
     var r = echoRead(); S.ef.busy = true;
     echoOk(r).then(function (ok) { return ok ? echoEmpty(r) : false; }).then(function (ok) { return ok ? echoWarnClash(r) : false; }).then(function (ok) { return ok ? echoSame(r) : null; }).then(function (r) { return r ? echoAskStatus(r) : null; }, function () { return null; }).then(function (r) {
+      if (r && S.ef && !S.b11old && r.rs === 'F') return vidKeepAsk(r);   // Bruce 1.1: sent to the HOD: how long the videos stay
       if (r && S.ef && !S.v8old && r.rs === 'P') return draftAsk(S.ef.r).then(function (L) { if (!L) return null; S.ef.r.dr = L; r.dr = L; return r; });   // Bruce 1.0: finished, or why it waits
       return r;
     }).then(function (r) {
@@ -17320,14 +17510,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'rosters', act: 'go', v: 'rosters', i: NAV_ICON.rosters, l: 'Shifts & rosters', s: 'Who is on duty', ok: canRosters() },
       { k: 'ap-echo', act: 'ap-give', v: 'ECHO', i: TSV.apg, l: 'Give appointment for echo', s: 'A date for the echo', ok: canAppt() || isEchoId() },
       { k: 'echo-reg', act: 'echo-reg', i: TSV.ereg, l: 'Register echo patient', s: 'The MR No. from the counter (or the next one)', ok: canEchoReg() },   // V4.5 (item 23): canEchoReg (was the same test before V4.5)   // V3.8: + the Echo aide in the morning
-      { k: 'oldrep', act: 'go', v: 'oldrep', i: TSV.ewait, l: 'Old reports', s: 'Echo / ETT reports made before the census (red mark)', ok: oldSee() },   // V7.2 (item 7)
+      { k: 'oldrep', act: 'go', v: 'oldrep', i: TSV.ewait, l: 'Old reports', s: 'Echo / ETT reports made before the census (red mark)', ok: oldSee() && (S.b11old || !canEchoPr()) },   // V7.2 (item 7)
       { k: 'arch', act: 'arch-open', i: NAV_ICON.echo, l: 'Report PDFs (Drive)', s: 'Every echo / ETT report as PDF: Provisional, Final, Trash', ok: isAdmin() && !S.v72old },   // V7.2 (item 10)
       { k: 'archall', act: 'arch-all', i: NAV_ICON.echo, l: 'PDFs of older reports', s: 'Reports saved before V7.2: made into PDFs in Drive', ok: isAdmin() && !S.v72old },   // V7.2.1
       { k: 'ett-reg', act: 'ett-reg', i: TSV.ereg, l: 'Register ETT patient', s: 'MR No. from the manual register', ok: ettRegOk() },   // V7.2 (item 6)
       { k: 'echo-wait', act: 'echo-tab', v: 'wait', i: TSV.ewait, l: 'Patients registered for echo', s: nw == null ? 'Waiting for their report' : nw + ' waiting for a report', ok: canEchoSee() },
       { k: 'echo-new', act: 'ec-new', i: TSV.enew, l: 'Make echo report', s: 'For a patient registered for echo', ok: canEchoMake() },
       { k: 'echo-ns', act: 'go', v: 'nshow', i: TSV.ewait, l: 'No show patients', s: 'Registered for echo, no echo: restore if the report was kept by hand', ok: canEchoMake() },   // V5.2 (item 71)
-      { k: 'echo-list', act: 'echo-tab', v: 'list', i: NAV_ICON.echo, l: 'Print echo reports', s: S.echo && S.echo.list && echoProvN() ? echoProvN() + ' provisional waiting' : 'Find, preview and print', ok: canEchoPr(), count: S.echo && S.echo.list ? echoProvN() : 0, blink: !!(S.echo && S.echo.list && echoProvN()) },   // V4.6 (item 34)
+      { k: 'echo-list', act: S.b11old ? 'echo-tab' : 'echo-rec', v: 'list', i: NAV_ICON.echo, l: S.b11old ? 'Print echo reports' : 'Echo records', s: S.echo && S.echo.list && echoProvN() ? echoProvN() + ' provisional waiting' : S.b11old ? 'Find, preview and print' : 'New echo records and old echo records', ok: canEchoPr(), count: S.echo && S.echo.list ? echoProvN() : 0, blink: !!(S.echo && S.echo.list && echoProvN()) },   // V4.6 (item 34)
       { k: 'ett-rep', act: 'go', v: 'ettrep', i: TSV.ecg, l: 'ETT reports', s: ettProvN() ? ettProvN() + ' provisional waiting' : ettEdOk() ? 'Make, find and print ETT reports' : 'Signed ETT reports: preview and print', ok: ettEdOk() || !!(S.me && !S.v62old && S.me.seeRepT), count: ettProvN(), blink: !!ettProvN() },   // V5.2 (item 70): the admin, the HOD, the Admin RMO
       { k: 'sign', act: 'go', v: 'sign', i: TSV.enew, l: 'Waiting for my signature', s: S.signN ? S.signN + ' echo / ETT report' + (S.signN === 1 ? '' : 's') + ' or edit request' + (S.signN === 1 ? '' : 's') : 'Echo and ETT reports to sign', ok: isSigner(), count: S.signN || 0, blink: !!S.signN },   // V5.2 (item 73)   // 23-11-2026 (V3.2); V4.7.4 (item 50): blinks while provisional reports wait
       { k: 'ett-wait', act: 'ap-type', v: 'ETT', i: TSV.ecg, l: 'Patients registered for ETT', s: 'Until ETT done; ETT bookings', ok: canEttList() && canAppt() },
@@ -19626,6 +19816,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'pv-step': pvAct(v); break;   // V4.5 (item 22)
       case 'ec-printnow': toast('Save the report first: it prints from Print echo reports once the HOD signs it.'); break;   // V5.2 (item 73): never from the form (what is typed is not what she signed)
       case 'ec-save': echoSave(false); break;
+      case 'ec-vid': { if (S.ef) { var vst = EW[S.ef.st] ? EW[S.ef.st].t : '', vg = el.getAttribute('data-g') || ''; vidRecord(S.ef.r.id || S.ef.r.nid, vg && vg !== vst && vg !== 'Review' ? vst + ' \u00b7 ' + vg : vg === 'Review' ? 'Videos of this echo' : vst); } break; }   // Bruce 1.1
+      case 'vid-play': { var vpr = (S.ef && S.ef.r) || ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === v; })[0] || {}; vidPlay(v, id, vpr.name || ''); break; }
+      case 'vid-del': vidDel(v, id); break;
+      case 'ec-vids': { var vlr = ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === id; })[0] || {}; vidList(id, vlr.name || ''); break; }
+      case 'echo-rec': echoRecChoose(); break;
+      case 'rchg-see': { var rc = (S.rchg || [])[+v]; if (rc) modal('Changed after signing: ' + rc.name, '<p class="muted small">' + h(rc.at.replace('T', ' ').slice(0, 16)) + ' &middot; ' + h(rc.by) + '</p><div class="lb">Before</div><pre style="white-space:pre-wrap;max-height:30vh;overflow:auto;font-size:12px">' + h(rc.b) + '</pre><div class="lb">After</div><pre style="white-space:pre-wrap;max-height:30vh;overflow:auto;font-size:12px">' + h(rc.a) + '</pre>', [{ label: 'Close', cls: 'pri', value: true }]); break; }
       case 'ec-saveprint': echoSave(true); break;
       case 'ec-del': {
         var did = S.ef.r.id, dnm = S.ef.r.name;
@@ -19652,7 +19848,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'old-pkg': if (oldUpOk()) oldPkgs(); break;
       case 'old-orig': { var oo = oldGet(id); if (oo) oldOrig(oo, false); break; }
       case 'old-origp': { var oq = oldGet(id); if (oq) oldOrig(oq, true); break; }
-      case 'old-print': { var op = oldGet(id); if (op) { if (oldMine(op)) oldPrint(op); else oldAccept(op); } break; }
+      case 'old-print': { var op = oldGet(id); if (op) { if (!S.b11old) oldOrig(op, true); else if (oldMine(op)) oldPrint(op); else oldAccept(op); } break; }
       case 'arch-all': archAll(); break;   // V7.2.1
       case 'arch-open': api('apiArchUrl').then(function (r) { if (r && r.url) { var w = window.open(r.url, '_blank'); if (!w) modal('Report PDFs', '<p><a href="' + h(r.url) + '" target="_blank" rel="noopener">Open the folder in Google Drive</a></p>', [{ label: 'OK', cls: 'pri', value: true }]); } }, function (e) { toast(errText(e)); }); break;   // V7.2 (item 10)
       case 'ett-reg': if (!ettRegOk()) { toast('ETT patients are registered at the registration desk.'); break; } echoRegister('ETT'); break;   // V7.2 (item 6)   // V4.5 (item 23)
