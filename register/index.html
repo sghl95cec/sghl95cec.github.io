@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.8 (09-12-2026 23:30)';
+  var APP_VER = 'CEC Bruce 1.1.6 (10-12-2026 01:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -18246,7 +18246,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         ok: canCert(), count: (S.pendCerts || 0) + (S.cnicMiss || 0), blink: !!S.cnicMiss },   // 24-11-2026 (V3.3): + paper certificates without a CNIC photo
       { k: 'forms', act: 'go', v: 'forms', i: NAV_ICON.forms, l: 'Print forms', s: 'Paper forms to print', ok: canClin() || isPrintId() },
       { k: 'tmpdoc', act: 'go', v: 'tmpdoc', i: NAV_ICON.tmpdoc, l: 'Print a document', s: 'A PDF or photo, kept 1 hour', ok: canTmp() },
-      { k: 'apecho', act: 'ap-type', v: 'ECHO', i: NAV_ICON.apecho, l: 'Echo', s: 'Appointments, registration and reports', ok: isEchoId() ? !S.b11old : canAppt() },   // V5.1 (item 62): was Procedures; 1.1.7: + the Echo technician
+      { k: 'apecho', act: 'ap-type', v: 'ECHO', i: NAV_ICON.apecho, l: 'Echo', s: 'Appointments, registration and reports', ok: canAppt() && !isEchoId() },   // V5.1 (item 62): was Procedures
       { k: 'apett', act: 'ap-type', v: 'ETT', i: NAV_ICON.apett, l: 'ETT', s: 'Bookings, patients registered and reports', ok: canAppt() && canEnter() && !isEchoId() },
       { k: 'rosters', act: 'go', v: 'rosters', i: NAV_ICON.rosters, l: 'Shifts & rosters', s: 'Who is on duty', ok: canRosters() },
       { k: 'ap-echo', act: 'ap-give', v: 'ECHO', i: TSV.apg, l: S.b11old ? 'Give appointment for echo' : 'Echo booking diary', s: S.b11old ? 'A date for the echo' : 'Who is booked for echo, by date', ok: canAppt() || isEchoId() },
@@ -18275,7 +18275,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var TILE_STD_DOC = ['slipgen', 'reg', 'mrreg', 'opdp', 'dc', 'erp', 'certs'];
   var TILE_STD = ['slipgen', 'reg', 'mrreg', 'vit', 'ecg', 'bd', 'petty', 'slip', 'rbs', 'acct', 'opdp', 'dc', 'erp'];
   function tileStd() { if (!S.b11old && isAide() && (S.aideOff || !canEnter() || S.me.role === 'eaide')) return ['echo-wait', 'ap-echo', 'echo-new', 'echo-rpt', 'echo-list', 'echo-bl'];   // Bruce 1.1.1: her six tiles on every day
-    return S.aideOff ? (aideEd() ? ['ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['ap-echo', 'echo-wait', 'echo-list']) : isAide() && !canEnter() ? (aideEd() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list']) : isEchoId() ? (S.b11old ? TILE_STD_ECHO : ['apecho']) : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
+    return S.aideOff ? (aideEd() ? ['ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['ap-echo', 'echo-wait', 'echo-list']) : isAide() && !canEnter() ? (aideEd() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list']) : isEchoId() ? TILE_STD_ECHO : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
   var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns', 'oldrep'];   // V5.2 (item 71): + No show patients
   function myTiles() {          // a change made here wins for a minute over a state that was already on its way from the server
     if (S.tLoc && Date.now() - S.tLoc.at < 60000) return S.tLoc.k;
@@ -18312,7 +18312,6 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function tilesHtml() {
     if (!S.me) return '';
     if (S.tEdit) return tileEditHtml();
-    if (isEchoId() && !S.b11old) return echoTilesHtml();   // 1.1.8: the Echo technician's Home = the six Echo tiles
     var cat = tileCat(), by = {}; cat.forEach(function (t) { by[t.k] = t; });
     var keys = myTileKeys();
     if (regPerson()) {                                // V6.2 (item 109): the Registration desk: five tiles, always the same
