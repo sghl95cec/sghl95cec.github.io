@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.5 (10-12-2026 00:00)';
+  var APP_VER = 'CEC Bruce 1.1.6 (10-12-2026 01:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -16019,10 +16019,17 @@ if (typeof module !== 'undefined') module.exports = CEC;
           '<div class="sbtns"><button class="btn sm pri" data-act="ec-nsback" data-id="' + h(x.id) + '">Restore</button></div></div></div>';
       }).join('') + '</div>' : '<p class="muted small" style="margin:8px 0 0"><b>None.</b></p>') + '</section></div>';
   }
+
+  function blLoading(t) {   // Bruce 1.1.6: the B-Loop loading animation
+    if (!document.getElementById('blAnimCss')) { var st = document.createElement('style'); st.id = 'blAnimCss'; st.textContent = '@keyframes blPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.75}}@keyframes blSweep{0%{left:-40%}100%{left:100%}}'; document.head.appendChild(st); }
+    return '<div style="text-align:center;padding:26px 0 20px"><img src="' + BL_DARK + '" alt="B-Loop" style="height:44px;animation:blPulse 1.4s ease-in-out infinite">' +
+      '<div style="margin:14px auto 0;width:150px;height:3px;background:#e3ebe6;border-radius:2px;overflow:hidden;position:relative"><span style="position:absolute;top:0;left:-40%;width:40%;height:3px;border-radius:2px;background:linear-gradient(90deg,#22d3ee,#a855f7,#ec4899);animation:blSweep 1.2s ease-in-out infinite"></span></div>' +
+      '<div class="muted small" style="margin-top:10px">' + h(t || 'Loading the B-Loops…') + '</div></div>';
+  }
   function bloopHtml() {   // date-wise: only dates with B-Loops; inside only the patients with B-Loops
     if (S.b11old || !vidOk() || !(canEchoPr() || isAide())) return '<section class="card">B-Loop is for those with echo rights, on the census server.</section>';
     if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0);
-    if (!S.blAll && !S.blBusy) {
+    if (!S.blAll && !S.blBusy && !S.blErr) {   // 1.1.6: after a refusal it waits for Try again (no endless asking)
       S.blBusy = true; S.blErr = '';
       vidTk('va', '').then(function (t) { return vidPost('/media/vid/all', t, ''); }).then(function (j) {
         S.blAll = j.reps || {};
@@ -16030,8 +16037,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }).then(function () { S.blBusy = false; if (S.view === 'bloop') render(); }, function (e) { S.blBusy = false; S.blErr = errText(e); if (S.view === 'bloop') render(); });
     }
     var head = '<div class="narrow"><div class="listhead"><h3>B-Loop <span class="muted" style="font-weight:400">&middot; PACS</span></h3><button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button></div>';
-    if (S.blErr && !S.blAll) return head + '<section class="card">' + h(S.blErr) + ' <button class="btn sm" data-act="bl-go">Try again</button></section></div>';
-    if (!S.blAll) return head + '<section class="card center muted"><span class="spin"></span>Loading&hellip;</section></div>';
+    if (S.blErr && !S.blAll) return head + '<section class="card"><b>The B-Loop list could not be opened.</b><p class="muted small" style="margin:6px 0 10px">' + h(S.blErr) + (/not allowed|403/i.test(S.blErr) ? ' (the census server may not have the new B-Loop part yet)' : '') + '</p><button class="btn sm pri" data-act="bl-go">Try again</button></section></div>';
+    if (!S.blAll) return head + '<section class="card">' + blLoading() + '</section></div>';
     var rep = {}; ((S.echo && S.echo.list) || []).forEach(function (x) { rep[x.id] = x; });
     var day = function (t) { return new Date(t + 5 * 3600000).toISOString().slice(0, 10); }, D = {}, F = {};
     Object.keys(S.blAll).forEach(function (rid) {
@@ -16537,7 +16544,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (l.length ? '<div class="plist" style="margin-top:8px">' + l.slice(0, 60).map(function (x) {
         return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + vidDot(x.id) + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
           '<div class="pr-sub">' + h(CEC.weekday(x.date) + ', ' + CEC.dmy(x.date)) + (x.ref ? ' &middot; Ref: ' + h(x.ref) : '') + '</div>' + sgNotes(x) + '</div>' +
-          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loop</button>') + '</div></div>';
+          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '" aria-label="B-Loop" style="padding:4px 12px"><img src="' + BL_DARK + '" alt="B-Loop" style="height:20px;display:block"></button>') + '</div></div>';
       }).join('') + '</div>' : '<p class="muted small" style="margin:6px 0 0"><b>None waiting.</b></p>') + '</section>';
   }
   function echoListHtml(groups) {
@@ -16553,7 +16560,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
           '<div class="pr-sub">' + [CEC.sexWord(x.sex), x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : '', isAdmin() && x.by ? 'made by ' + h(x.by) : ''].filter(Boolean).join(' &middot; ') + '</div>' + sgNotes(x) +
           '<div class="sbtns ico"><button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>' + (ok ? '<button class="btn sm" data-act="ec-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
           (v62r() ? '' : '<button class="btn sm" data-act="ec-dl" data-id="' + h(x.id) + '">' + ICON.dl + ' Download</button>') : '') +
-          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loop</button>') + '</div></div>';
+          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '" aria-label="B-Loop" style="padding:4px 12px"><img src="' + BL_DARK + '" alt="B-Loop" style="height:20px;display:block"></button>') + '</div></div>';
       }).join('') + '</div>' + (fold ? '</details>' : '');
     }).join('');
   }
