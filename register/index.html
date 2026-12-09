@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.7 (10-12-2026 02:00)';
+  var APP_VER = 'CEC Bruce 1.1.8 (09-12-2026 23:30)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -18312,6 +18312,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function tilesHtml() {
     if (!S.me) return '';
     if (S.tEdit) return tileEditHtml();
+    if (isEchoId() && !S.b11old) return echoTilesHtml();   // 1.1.8: the Echo technician's Home = the six Echo tiles
     var cat = tileCat(), by = {}; cat.forEach(function (t) { by[t.k] = t; });
     var keys = myTileKeys();
     if (regPerson()) {                                // V6.2 (item 109): the Registration desk: five tiles, always the same
