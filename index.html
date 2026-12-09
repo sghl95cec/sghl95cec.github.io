@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.1 (09-12-2026 20:00)';
+  var APP_VER = 'CEC Bruce 1.1.2 (09-12-2026 21:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -15500,7 +15500,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function vidLocal() {
     if (!window.indexedDB || S.b11old) return Promise.resolve([]);
     return vdbDo('readonly', function (st) { return st.getAll(); }).then(function (a) {
-      a = a || []; var n = {}; a.forEach(function (c) { n[c.rid] = (n[c.rid] || 0) + 1; }); VID.n = n; VID.loc = a; vidBar(a.length); return a;
+      a = a || []; return S.b11old ? a : vidTidy(a);
+    }).then(function (a) {
+      var n = {}, k = 0; a.forEach(function (c) { if (c.up) return; k++; n[c.rid] = (n[c.rid] || 0) + 1; }); VID.n = n; VID.loc = a; vidBar(S.b11old ? a.length : 0); return a;   // Bruce 1.1.2: no floating bar
     }, function () { return []; });
   }
   function vidBar(k) {
@@ -15526,7 +15528,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     VID.busy = true;
     var again = 30000;
     vidLocal().then(function (a) {
-      var c = a.sort(function (x, y) { return x.at - y.at; })[0]; if (!c) return null;
+      var c = a.filter(function (x) { return S.b11old || !x.up; }).sort(function (x, y) { return x.at - y.at; })[0]; if (!c) return null;
       return vidTk('vw', c.rid).then(function (t) {
         var PIECE = 4 * 1048576, n = Math.max(1, Math.ceil(c.blob.size / PIECE));
         var put = function (k) { return vidPost('/media/vid/put', t, '&v=' + c.id + '&i=' + k + '&n=' + n + '&tag=' + encodeURIComponent(c.tag || '') + '&at=' + c.at + '&mime=' + encodeURIComponent(c.mime || 'video/webm'), c.blob.slice(k * PIECE, Math.min(c.blob.size, (k + 1) * PIECE))); };
@@ -15534,24 +15536,26 @@ if (typeof module !== 'undefined') module.exports = CEC;
           if (st.done) return true;
           var have = st.have || [], todo = []; for (var i = 0; i < n; i++) if (have.indexOf(i) < 0) todo.push(i);
           if (!todo.length) todo.push(n - 1);
-          var step = function () { var k = todo.shift(); if (k == null) return false; return put(k).then(function (j) { return j.done ? true : step(); }); };
+          var tot = todo.length, step = function () { var k = todo.shift(); if (k == null) return false; VID.pg = tot > 1 ? 'part ' + (tot - todo.length) + ' of ' + tot : ''; var e = document.getElementById('vidUpSt'); if (e && VID.pg) e.lastChild.textContent = e.lastChild.textContent.replace(/ \(part [^)]*\)/, '').replace(' in the background', ' in the background (' + VID.pg + ')'); return put(k).then(function (j) { return j.done ? true : step(); }); };
           return step();
         }).then(function (done) {
           if (!done) return null;
-          return vdbDo('readwrite', function (st) { return st.delete(c.id); }).then(function () { delete VID.srv[c.rid]; again = 1500; });
+          VID.pg = '';
+          return vdbDo('readwrite', function (st) { if (S.b11old) return st.delete(c.id); c.up = 1; c.upAt = Date.now(); return st.put(c); }).then(function () { delete VID.srv[c.rid]; again = 1500; });   // Bruce 1.1.2: the phone copy stays, marked uploaded
         });
       });
     }).then(null, function (e) { if (e && e.code === 403) VID.tk = {}; }).then(function () {
-      VID.busy = false; vidLocal().then(function (a) { if (S.view === 'echo' || (S.ef && EW[S.ef.st] && EW[S.ef.st].k === 'vid')) vidRedraw(); if (a.length || VID.more) { setTimeout(vidPump, VID.more ? 300 : again); VID.more = false; } });
+      VID.busy = false; vidLocal().then(function (a) { a = a.filter(function (x) { return S.b11old || !x.up; }); if (S.view === 'echo' || (S.ef && EW[S.ef.st] && EW[S.ef.st].k === 'vid')) vidRedraw(); if (a.length || VID.more) { setTimeout(vidPump, VID.more ? 300 : again); VID.more = false; } });
     });
   }
   function vidRedraw() { if (S.ef && EW[S.ef.st] && EW[S.ef.st].k === 'vid') ewRender(); else render(); }
   function vidSheet(html) {
     var d = document.createElement('div'); d.className = 'vidsheet';
-    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';   // 1.1.1: buttons keep their own colours
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,' + (S.b11old ? '.88' : '.96') + ');display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';   // 1.1.1; 1.1.2: darker, the words stay clear: buttons keep their own colours
     d.innerHTML = html; document.body.appendChild(d); return d;
   }
   function vidRecord(rid, tag) {   // the built-in camera: 1080p when the phone can, at most 1 minute
+    if (!S.b11old) return vidRecord2(rid, tag);   // Bruce 1.1.2
     if (!vidOk()) return toast('Videos need the Oracle server and a phone camera that records here.');
     if (!rid) return toast('Save the report first.');
     var mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || '';
@@ -15581,16 +15585,81 @@ if (typeof module !== 'undefined') module.exports = CEC;
       };
     }, function (e) { toast('The camera could not be opened (' + (e && e.name || 'no permission') + ').'); });
   }
+
+  function vidRecord2(rid, tag) {   // Bruce 1.1.2: 720p / 1080p and 30 s / 1 min, chosen on this screen (720p, 30 s each time)
+    if (!vidOk()) return toast('Videos need the Oracle server and a phone camera that records here.');
+    if (!rid) return toast('Save the report first.');
+    var mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || '';
+    var Q = { '720': { w: 1280, h: 720, bps: 1200000 }, '1080': { w: 1920, h: 1080, bps: 2000000 } }, q = '720', len = 30;
+    var cons = function () { return { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: Q[q].w, max: Q[q].w }, height: { ideal: Q[q].h, max: Q[q].h }, frameRate: { ideal: 30, max: 30 } } }; };
+    navigator.mediaDevices.getUserMedia(cons()).then(function (s) {
+      var seg = function (id, a, b, on) { return '<div style="display:flex;gap:6px;flex:1"><button type="button" class="btn sm' + (on === a[0] ? ' pri' : '') + '" style="flex:1" data-vq="' + id + '" data-x="' + a[0] + '">' + a[1] + '</button><button type="button" class="btn sm' + (on === b[0] ? ' pri' : '') + '" style="flex:1" data-vq="' + id + '" data-x="' + b[0] + '">' + b[1] + '</button></div>'; };
+      var d = vidSheet('<div style="width:100%;max-width:640px"><div style="font-weight:700;margin-bottom:6px;color:#fff">Video: ' + h(tag) + '</div>' +
+        '<video id="vidLive" autoplay playsinline muted style="width:100%;max-height:56vh;background:#000;border-radius:8px"></video>' +
+        '<div id="vidSw" style="display:flex;gap:10px;margin:8px 0"></div>' +
+        '<div id="vidInfo" style="margin:0 0 8px;color:#fff"></div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="btn" id="vidX">Cancel</button><button type="button" class="btn pri" id="vidGo">Start</button></div></div>');
+      var v = d.querySelector('#vidLive'), go = d.querySelector('#vidGo'), info = d.querySelector('#vidInfo'), sw = d.querySelector('#vidSw'), rec = null, parts = [], t0 = 0, tm = null;
+      var mb = function () { return Math.round(Q[q].bps * len / 8 / 1048576); };
+      var draw = function () { sw.innerHTML = seg('q', ['720', '720p'], ['1080', '1080p'], q) + seg('l', ['30', '30 s'], ['60', '1 min'], String(len)); info.textContent = 'About ' + mb() + ' MB at most; it stops by itself after ' + (len === 60 ? '1 minute' : '30 seconds') + '.'; };
+      v.srcObject = s; draw();
+      sw.onclick = function (e) {
+        var b = e.target.closest ? e.target.closest('[data-vq]') : null; if (!b || rec) return;
+        var k = b.getAttribute('data-vq'), x = b.getAttribute('data-x');
+        if (k === 'l') { len = +x; return draw(); }
+        if (x === q) return;
+        q = x; draw();
+        var tr = s.getVideoTracks()[0];
+        (tr && tr.applyConstraints ? tr.applyConstraints(cons().video) : Promise.reject()).then(null, function () {   // some phones: open the camera again
+          try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) { }
+          return navigator.mediaDevices.getUserMedia(cons()).then(function (s2) { s = s2; v.srcObject = s2; });
+        }).then(null, function () { toast('This phone could not change the quality.'); });
+      };
+      var end = function () { try { s.getTracks().forEach(function (x) { x.stop(); }); } catch (e) { } if (tm) clearInterval(tm); if (d.parentNode) d.parentNode.removeChild(d); };
+      d.querySelector('#vidX').onclick = function () { if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } end(); };
+      go.onclick = function () {
+        if (rec) { if (rec.state !== 'inactive') rec.stop(); return; }
+        try { rec = new MediaRecorder(s, mime ? { mimeType: mime, videoBitsPerSecond: Q[q].bps } : { videoBitsPerSecond: Q[q].bps }); } catch (e) { toast('This phone cannot record video here.'); return end(); }
+        sw.style.opacity = '.4';
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () {
+          var b = new Blob(parts, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] }); end();
+          if (!b.size) return toast('Nothing was recorded.');
+          var c = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), rid: rid, tag: String(tag || '').slice(0, 80), at: Date.now(), mime: b.type, blob: b, by: S.me ? S.me.name : '', q: q };
+          vdbDo('readwrite', function (st) { return st.put(c); }).then(function () { toast('Video saved; it uploads in the background.'); vidLocal().then(function () { vidRedraw(); vidPump(); }); },
+            function () { toast('The video could not be saved on this phone (storage full?).'); });
+        };
+        rec.start(1000); t0 = Date.now(); go.textContent = 'Stop';
+        tm = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); info.textContent = 'Recording ' + sec + ' s of ' + len + ' (' + q + 'p)'; if (sec >= len && rec.state !== 'inactive') rec.stop(); }, 500);
+      };
+    }, function (e) { toast('The camera could not be opened (' + (e && e.name || 'no permission') + ').'); });
+  }
+  function vidUpHtml(rid) {   // Bruce 1.1.2: the upload status lives on the Videos step only
+    var n = VID.loc.filter(function (c) { return c.rid === rid && !c.up; }).length;
+    if (!n) return '';
+    return '<div class="card" id="vidUpSt" style="padding:10px 12px;margin:0 0 10px"><span class="spin" style="width:14px;height:14px;border-width:2px;vertical-align:-2px;margin-right:6px"></span>' +
+      n + ' video' + (n === 1 ? '' : 's') + ' uploading in the background' + (VID.pg ? ' (' + VID.pg + ')' : '') + '. Keep the internet on; you can go on working.</div>';
+  }
+  function vidTidy(a) {   // the phone's copy of an uploaded video: kept until the report goes to the HOD, at most 3 days
+    var old = a.filter(function (c) { return c.up && Date.now() - (c.upAt || c.at) > 3 * 86400000; });
+    if (!old.length) return Promise.resolve(a);
+    return vdbDo('readwrite', function (st) { old.forEach(function (c) { st.delete(c.id); }); return null; }).then(function () { return a.filter(function (c) { return old.indexOf(c) < 0; }); }, function () { return a; });
+  }
+  function vidDropLocal(rid) {   // sent to the HOD: the phone's copies of this report's uploaded videos go
+    var ids = VID.loc.filter(function (c) { return c.rid === rid && c.up; }).map(function (c) { return c.id; });
+    if (!ids.length) return Promise.resolve();
+    return vdbDo('readwrite', function (st) { ids.forEach(function (id) { st.delete(id); }); return null; }).then(function () { return vidLocal(); }, function () { });
+  }
   function vidLoad(rid, force) {   // the clips Oracle already has for this report
     if (!rid || S.b11old || !oraOn()) return Promise.resolve([]);
     if (!force && VID.srv[rid] && Date.now() - (VID.srvAt[rid] || 0) < 60000) return Promise.resolve(VID.srv[rid]);
     return vidTk('vr', rid).then(function (t) { return vidPost('/media/vid/list', t, ''); }).then(function (j) { VID.srv[rid] = j.clips || []; VID.srvAt[rid] = Date.now(); VID.srv[rid].keep = j.keep || 0; return VID.srv[rid]; });
   }
-  function vidAll(rid) { return VID.loc.filter(function (c) { return c.rid === rid; }).map(function (c) { return { id: c.id, tag: c.tag, at: c.at, loc: true }; }).concat((VID.srv[rid] || []).filter(function (c) { return !VID.loc.some(function (x) { return x.id === c.id; }); })); }
+  function vidAll(rid) { return VID.loc.filter(function (c) { return c.rid === rid; }).map(function (c) { return { id: c.id, tag: c.tag, at: c.at, loc: true, up: !!c.up }; }).concat((VID.srv[rid] || []).filter(function (c) { return !VID.loc.some(function (x) { return x.id === c.id; }); })); }
   function vidRowsHtml(rid, edit) {
     var L = vidAll(rid);
     return L.length ? L.map(function (c) {
-      return '<div class="drow"><div style="font-weight:700">' + (c.loc ? vidDot(rid) : '') + h(c.tag || 'Video') + '</div><div class="pr-sub">' + h(CEC.dmy(new Date(c.at + 5 * 3600000).toISOString().slice(0, 10)) + ' ' + new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + (c.loc ? ' &middot; on this phone, uploading' : ' &middot; on the census server') + '</div>' +
+      return '<div class="drow"><div style="font-weight:700">' + (c.loc && !c.up ? vidDot(rid) : '') + h(c.tag || 'Video') + '</div><div class="pr-sub">' + h(CEC.dmy(new Date(c.at + 5 * 3600000).toISOString().slice(0, 10)) + ' ' + new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + (c.loc ? (c.up ? ' &middot; on the census server and this phone' : ' &middot; on this phone, uploading') : ' &middot; on the census server') + '</div>' +
         '<div class="sbtns"><button type="button" class="btn sm pri" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Play</button>' + (edit ? '<button type="button" class="btn sm" data-act="vid-del" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Delete</button>' : '') + '</div></div>';
     }).join('') : '<p class="muted small">No video for this report yet.</p>';
   }
@@ -15599,7 +15668,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var rid = r.id || r.nid;
     if (!VID.srv[rid] && oraOn()) vidLoad(rid).then(function () { vidRedraw(); }, function () { });
     return ewHint('The videos of this echo, each with the step where it was made. Play, keep or delete; add more if needed. They upload by themselves; keep the internet on.') +
-      vidRowsHtml(rid, true) + (vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="Review">+ Add video</button>' : '<p class="muted small">Videos need the Oracle server and a camera that records here.</p>');
+      (S.b11old ? '' : vidUpHtml(rid)) + vidRowsHtml(rid, true) + (vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="Review">+ Add video</button>' : '<p class="muted small">Videos need the Oracle server and a camera that records here.</p>');
   }
   function vidBtn(g) { return false && vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="' + h(g) + '">+ Add video</button>' : ''; }
   function vidBlob(rid, id) {
@@ -15659,9 +15728,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function vidDel(rid, id) {
     return modal('Delete this video?', '<p>It is deleted from this phone and from the census server.</p>', [{ label: 'Back', value: null }, { label: 'Delete', cls: 'pri', value: true }]).then(function (ok) {
       if (!ok) return;
-      var loc = VID.loc.some(function (x) { return x.id === id; });
+      var lc = VID.loc.filter(function (x) { return x.id === id; })[0], loc = !!lc, sv = !lc || (!S.b11old && lc.up);
       (loc ? vdbDo('readwrite', function (st) { return st.delete(id); }) : Promise.resolve()).then(function () {
-        if (loc) return null; return vidTk('vw', rid).then(function (t) { return vidPost('/media/vid/del', t, '&v=' + encodeURIComponent(id)); });
+        if (!sv) return null; return vidTk('vw', rid).then(function (t) { return vidPost('/media/vid/del', t, '&v=' + encodeURIComponent(id)); });
       }).then(function () { VID.srv[rid] = (VID.srv[rid] || []).filter(function (x) { return x.id !== id; }); return vidLocal(); }).then(function () { toast('Video deleted.'); vidRedraw(); }, function (e) { toast(errText(e)); });
     });
   }
@@ -15684,6 +15753,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         [{ label: 'Back', value: null }, { label: 'OK', cls: 'pri', value: 'form:ok' }]).then(function (v) {
           if (!v) return null;
           vidTk('vw', rid).then(function (t) { return vidPost('/media/vid/keep', t, '&days=' + encodeURIComponent(v.vkD || 30)); }).then(null, function () { });
+          if (!S.b11old) vidDropLocal(rid);   // Bruce 1.1.2
           return r;
         });
     });
