@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cec-arm-vnic.tail2925e1.ts.net https://sghl95cec.github.io https://cdnjs.cloudflare.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob: https://cec-arm-vnic.tail2925e1.ts.net; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://cec-arm-vnic.tail2925e1.ts.net https://sghl95cec.github.io https://cdnjs.cloudflare.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
 <style>
 :root{--g9:#0a4a2b;--g7:#0e6238;--g6:#127a46;--g1:#e4f1e9;--g0:#f1f7f3;--ink:#18201b;--mute:#5a655e;--line:#d6ddd8;--bg:#eef1ef;--red:#9e1c1c;--red0:#fbecec;--amb:#7a4b00;--amb0:#fff3d9;--r:10px;color-scheme:light}
 *{box-sizing:border-box}
@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.2 (09-12-2026 21:00)';
+  var APP_VER = 'CEC Bruce 1.1.3 (09-12-2026 22:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -15474,6 +15474,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       rvsp: v.rvsp || '', rvspNa: !v.rvsp, tech: v.tech || '', phys: v.phys || '', rs: 'F', oldBan: OLD_BANNER };
   }
   function oldOrig(x, print) {     // the original pages, from Drive (through Google)
+    if (!S.b11old && !print) return oldOrig2(x);   // Bruce 1.1.3
     var L = x.files || []; if (!L.length) return toast('This old report has no original pages in the census.');
     ptoast('Opening the original…');
     Promise.all(L.map(function (f) { return oldPg(f.id); })).then(function (a) {
@@ -15515,7 +15516,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function vidTk(kind, rid) {
     var k = kind + ':' + rid, c = VID.tk[k];
     if (c && Date.now() - c.at < (kind === 'vr' ? 20 : 90) * 60000) return Promise.resolve(c.t);
-    return api('apiMediaOpen', kind, rid).then(function (o) { VID.tk[k] = { t: o.t, at: Date.now() }; return o.t; });
+    if (!S.b11old && VID.tkp && VID.tkp[k]) return VID.tkp[k];   // Bruce 1.1.3: one ticket for all pages
+    var pr = api('apiMediaOpen', kind, rid).then(function (o) { VID.tk[k] = { t: o.t, at: Date.now() }; if (VID.tkp) delete VID.tkp[k]; return o.t; }, function (e) { if (VID.tkp) delete VID.tkp[k]; throw e; });
+    VID.tkp = VID.tkp || {}; VID.tkp[k] = pr; return pr;
   }
   function vidPost(p, t, q, body) {
     return fetch(ORA_URL + p + '?t=' + encodeURIComponent(t) + (q || ''), { method: 'POST', body: body || '', cache: 'no-store' }).then(function (r) {
@@ -15555,7 +15558,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     d.innerHTML = html; document.body.appendChild(d); return d;
   }
   function vidRecord(rid, tag) {   // the built-in camera: 1080p when the phone can, at most 1 minute
-    if (!S.b11old) return vidRecord2(rid, tag);   // Bruce 1.1.2
+    if (!S.b11old) return vidRecord3(rid, tag);   // Bruce 1.1.2
     if (!vidOk()) return toast('Videos need the Oracle server and a phone camera that records here.');
     if (!rid) return toast('Save the report first.');
     var mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || '';
@@ -15638,7 +15641,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var n = VID.loc.filter(function (c) { return c.rid === rid && !c.up; }).length;
     if (!n) return '';
     return '<div class="card" id="vidUpSt" style="padding:10px 12px;margin:0 0 10px"><span class="spin" style="width:14px;height:14px;border-width:2px;vertical-align:-2px;margin-right:6px"></span>' +
-      n + ' video' + (n === 1 ? '' : 's') + ' uploading in the background' + (VID.pg ? ' (' + VID.pg + ')' : '') + '. Keep the internet on; you can go on working.</div>';
+      n + ' B-Loop' + (n === 1 ? '' : 's') + ' uploading in the background' + (VID.pg ? ' (' + VID.pg + ')' : '') + '. Keep the internet on; you can go on working.</div>';
   }
   function vidTidy(a) {   // the phone's copy of an uploaded video: kept until the report goes to the HOD, at most 3 days
     var old = a.filter(function (c) { return c.up && Date.now() - (c.upAt || c.at) > 3 * 86400000; });
@@ -15649,6 +15652,160 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var ids = VID.loc.filter(function (c) { return c.rid === rid && c.up; }).map(function (c) { return c.id; });
     if (!ids.length) return Promise.resolve();
     return vdbDo('readwrite', function (st) { ids.forEach(function (id) { st.delete(id); }); return null; }).then(function () { return vidLocal(); }, function () { });
+  }
+
+  /* ---------- Bruce 1.1.3: B-Loops ---------- */
+  var VCAP = 'background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:16px;padding:5px 12px;font-size:14px;font-weight:600;line-height:1.2';
+  function vpill(on) { return (on ? 'background:#0b5d36;color:#fff;border:1px solid #0b5d36;' : 'background:#fff;color:#0b5d36;border:1px solid #fff;') + 'border-radius:14px;padding:5px 14px;font-size:14px;font-weight:600'; }
+  function vidRecord3(rid, tag) {   // the camera: capsules 720p / 30 s and a cogwheel on the picture (720p and 30 s each time)
+    if (!vidOk()) return toast('B-Loops need the Oracle server and a phone camera that records here.');
+    if (!rid) return toast('Save the report first.');
+    var Q = { '720': { w: 1280, h: 720, bps: 1200000 }, '1080': { w: 1920, h: 1080, bps: 2000000 } }, q = '720', len = 30, open = '', snd = true, mime = '';
+    var AUD = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };   // her words 18:56 "videos are not recording the audio": the machine's Doppler sound too
+    var pick = function () { return (snd ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']).filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; };
+    var gum = function () { return navigator.mediaDevices.getUserMedia(cons()).then(null, function (e) { if (!snd) throw e; snd = false; return navigator.mediaDevices.getUserMedia(cons()); }); };   // no microphone allowed: picture only
+    var cons = function () { return { audio: snd ? AUD : false, video: { facingMode: { ideal: 'environment' }, width: { ideal: Q[q].w, max: Q[q].w }, height: { ideal: Q[q].h, max: Q[q].h }, frameRate: { ideal: 30, max: 30 } } }; };
+    gum().then(function (s) {
+      snd = !!(s.getAudioTracks && s.getAudioTracks().length); mime = pick();
+      var d = vidSheet('<div style="width:100%;max-width:640px"><div style="font-weight:700;margin-bottom:6px;color:#fff">B-Loop: ' + h(tag) + '</div>' +
+        '<div style="position:relative"><video id="vidLive" autoplay playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:8px;display:block"></video><div id="vidOv" style="position:absolute;left:8px;right:8px;top:8px"></div></div>' +
+        '<div id="vidInfo" style="margin:8px 0;color:#fff"></div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="btn" id="vidX">Cancel</button><button type="button" class="btn pri" id="vidGo">Start</button></div></div>');
+      var v = d.querySelector('#vidLive'), go = d.querySelector('#vidGo'), info = d.querySelector('#vidInfo'), ov = d.querySelector('#vidOv'), rec = null, parts = [], t0 = 0, tm = null, raf = 0;
+      var er = (S.ef && S.ef.r) || {}, lab = [String(er.name || '').toUpperCase().trim(), er.mr ? 'MR ' + er.mr : '', String(tag || '')].filter(Boolean).join(' \u00b7 ');   // her words 18:59: name, MR No. and the part, on the picture
+      var LBL = 'color:#fff;font-weight:700;font-size:13px;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px';
+      var mb = function () { return Math.max(1, Math.round((Q[q].bps + (snd ? 64000 : 0)) * len / 8 / 1048576)); };
+      var pills = function (k, opts, cur) { return '<div style="display:flex;gap:6px;margin-top:6px">' + opts.map(function (o) { return '<button type="button" data-vq="' + k + '" data-x="' + o[0] + '" style="' + vpill(o[0] === cur) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+      var draw = function () {
+        if (rec) { ov.innerHTML = '<div style="' + LBL + '">' + h(lab) + '</div><span style="' + VCAP + ';border-color:#e53935"><span style="color:#ff5252">&#9679;</span> ' + q + 'p &middot; ' + (len === 60 ? '1 min' : '30 s') + '</span>'; return; }
+        var qp = pills('q', [['720', '720p'], ['1080', '1080p']], q), lp = pills('l', [['30', '30 s'], ['60', '1 min']], String(len));
+        ov.innerHTML = '<div style="' + LBL + '">' + h(lab) + '</div><div style="display:flex;gap:6px;align-items:center"><button type="button" data-vc="q" style="' + VCAP + '">' + q + 'p &#9662;</button><button type="button" data-vc="l" style="' + VCAP + '">' + (len === 60 ? '1 min' : '30 s') + ' &#9662;</button><span style="flex:1"></span><button type="button" data-vc="all" aria-label="B-Loop settings" style="' + VCAP + ';font-size:17px;padding:3px 10px">&#9881;</button></div>' +
+          (open === 'q' ? qp : open === 'l' ? lp : open === 'all' ? '<div style="display:inline-block;background:rgba(0,0,0,.72);border-radius:14px;padding:8px 10px;margin-top:6px;color:#fff;font-size:13px">Quality' + qp + '<div style="margin-top:8px">Length</div>' + lp + '</div>' : '');
+        info.textContent = 'About ' + mb() + ' MB at most; it stops by itself after ' + (len === 60 ? '1 minute' : '30 seconds') + '.' + (snd ? ' With sound.' : ' No sound: the microphone is not allowed.');
+      };
+      v.srcObject = s; draw();
+      ov.onclick = function (e) {
+        if (rec || !e.target.closest) return;
+        var c = e.target.closest('[data-vc]'), b = e.target.closest('[data-vq]');
+        if (c) { var k0 = c.getAttribute('data-vc'); open = open === k0 ? '' : k0; return draw(); }
+        if (!b) return;
+        var k = b.getAttribute('data-vq'), x = b.getAttribute('data-x'); open = open === 'all' ? 'all' : '';
+        if (k === 'l') { len = +x; return draw(); }
+        if (x === q) return draw();
+        q = x; draw();
+        var tr = s.getVideoTracks()[0];
+        (tr && tr.applyConstraints ? tr.applyConstraints(cons().video) : Promise.reject()).then(null, function () {   // some phones: open the camera again
+          try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) { }
+          return gum().then(function (s2) { s = s2; v.srcObject = s2; });
+        }).then(null, function () { toast('This phone could not change the quality.'); });
+      };
+      var engrave = function () {   // the label is drawn into every frame, so it stays on the clip when shared
+        var W = v.videoWidth, H = v.videoHeight, cv = document.createElement('canvas'); if (!W || !H || !cv.captureStream) return s;
+        cv.width = W; cv.height = H; var g = cv.getContext('2d'), fs = Math.max(18, Math.round(H * 0.05));
+        g.font = '700 ' + fs + 'px Arial, sans-serif'; g.textBaseline = 'top'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, Math.round(fs / 5));
+        var t = lab; while (t.length > 8 && g.measureText(t).width > W - 2 * fs) t = t.slice(0, -2); if (t !== lab) t = t.slice(0, -1) + '\u2026';
+        var fr = function () { g.drawImage(v, 0, 0, W, H); g.strokeStyle = '#000'; g.strokeText(t, fs, Math.round(fs * 0.6)); g.fillStyle = '#fff'; g.fillText(t, fs, Math.round(fs * 0.6)); raf = requestAnimationFrame(fr); };
+        fr();
+        return new MediaStream(cv.captureStream(30).getVideoTracks().concat(s.getAudioTracks()));
+      };
+      var end = function () { if (raf) cancelAnimationFrame(raf); try { s.getTracks().forEach(function (x) { x.stop(); }); } catch (e) { } if (tm) clearInterval(tm); if (d.parentNode) d.parentNode.removeChild(d); };
+      d._close = function () { if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } end(); };   // the phone's Back = Cancel
+      d.querySelector('#vidX').onclick = d._close;
+      go.onclick = function () {
+        if (rec) { if (rec.state !== 'inactive') rec.stop(); return; }
+        try { var ro = { videoBitsPerSecond: Q[q].bps }; if (snd) ro.audioBitsPerSecond = 64000; if (mime) ro.mimeType = mime; var rs = s; try { rs = lab ? engrave() : s; } catch (e0) { rs = s; } rec = new MediaRecorder(rs, ro); } catch (e) { rec = null; toast('This phone cannot record video here.'); return end(); }
+        open = ''; draw();
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        rec.onstop = function () {
+          var b = new Blob(parts, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] }); end();
+          if (!b.size) return toast('Nothing was recorded.');
+          var c = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), rid: rid, tag: String(tag || '').slice(0, 80), at: Date.now(), mime: b.type, blob: b, by: S.me ? S.me.name : '', q: q };
+          vdbDo('readwrite', function (st) { return st.put(c); }).then(function () { toast('B-Loop saved; it uploads in the background.'); vidLocal().then(function () { vidRedraw(); vidPump(); }); },
+            function () { toast('The B-Loop could not be saved on this phone (storage full?).'); });
+        };
+        rec.start(1000); t0 = Date.now(); go.textContent = 'Stop';
+        tm = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); info.textContent = 'Recording ' + sec + ' s of ' + len; if (sec >= len && rec.state !== 'inactive') rec.stop(); }, 500);
+      };
+    }, function (e) { toast('The camera could not be opened (' + (e && e.name || 'no permission') + ').'); });
+  }
+  function vidFetchP(url, info, size) {   // the whole clip, with its percentage (share; and play when streaming is refused)
+    return fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok || !r.body) throw new Error('The B-Loop is no longer on the server.');
+      var tot = +r.headers.get('Content-Length') || size || 0, got = 0, parts = [], rd = r.body.getReader(), ty = r.headers.get('Content-Type') || 'video/webm';
+      var step = function () { return rd.read().then(function (x) { if (x.done) return new Blob(parts, { type: ty }); parts.push(x.value); got += x.value.length; if (tot && info) info.textContent = 'Loading ' + Math.min(99, Math.round(100 * got / tot)) + '%'; return step(); }); };
+      return step();
+    });
+  }
+  function vidShareB(b, fn, info) {
+    var f = null; try { f = new File([b], fn, { type: b.type }); } catch (e) { f = null; }
+    info.textContent = '';
+    if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: fn }).then(null, function () { });
+    info.textContent = 'This phone cannot share files from here; use Download.';
+  }
+  function vidPlay3(rid, id, name) {   // the app's own player: the loop repeats until Back
+    var lc = VID.loc.filter(function (x) { return x.id === id; })[0], s = (VID.srv[rid] || []).filter(function (x) { return x.id === id; })[0] || {}, tag = (lc || s).tag || 'B-Loop', url = '', burl = '';
+    var d = vidSheet('<div style="width:100%;max-width:720px"><div style="font-weight:700;margin-bottom:6px;color:#fff">' + h(tag) + '</div>' +
+      '<video id="vpV" loop playsinline controls style="width:100%;max-height:62vh;background:#000;border-radius:8px;display:block"></video>' +
+      '<div id="vpInfo" style="color:#fff;margin:6px 0;min-height:18px;font-size:14px"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="vpBack">Back</button><button type="button" class="btn" id="vpDl">Download</button><button type="button" class="btn" id="vpSh">Share</button>' + (lc ? '' : '<button type="button" class="btn" id="vpOpen">Phone player</button>') + '</div></div>');
+    var v = d.querySelector('#vpV'), info = d.querySelector('#vpInfo');
+    var fn = ('B-Loop ' + (name || '') + ' ' + tag).replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() + (/mp4/.test((lc && lc.mime) || s.mime || '') ? '.mp4' : '.webm');
+    d._close = function () { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } if (burl) URL.revokeObjectURL(burl); if (d.parentNode) d.parentNode.removeChild(d); };
+    d.querySelector('#vpBack').onclick = d._close;
+    var go = function () { v.muted = false; v.play().then(null, function () { v.muted = true; v.play().then(function () { info.textContent = 'Tap the speaker for sound.'; }, function () { }); }); };   // with its sound when the phone allows
+    var asBlob = function (b) { burl = URL.createObjectURL(b); v.src = burl; info.textContent = ''; go(); };
+    if (lc) { asBlob(lc.blob); fn = fn.replace(/\.webm$/, /mp4/.test(lc.blob.type) ? '.mp4' : '.webm'); }
+    else {
+      info.textContent = 'Opening…';
+      vidTk('vr', rid).then(function (t) {
+        url = ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(id);
+        var fell = false;
+        v.onerror = function () { if (fell || burl) return; fell = true; vidFetchP(url, info, s.size).then(asBlob, function (e) { info.textContent = errText(e); }); };   // streaming refused here: the whole clip, then the loop
+        v.oncanplay = function () { if (!burl) info.textContent = ''; };
+        v.src = url; go();
+      }, function (e) { info.textContent = errText(e); });
+    }
+    d.querySelector('#vpDl').onclick = function () {
+      var a = document.createElement('a'); a.rel = 'noopener';
+      if (lc || burl) { a.href = burl; a.download = fn; } else if (url) { a.href = url + '&dl=1'; a.target = '_blank'; } else return;
+      document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); info.textContent = 'Saved to the phone’s Downloads.';
+    };
+    d.querySelector('#vpSh').onclick = function () {
+      if (lc) return vidShareB(lc.blob, fn, info);
+      if (!url) return;
+      info.textContent = 'Preparing to share…';
+      vidFetchP(url, info, s.size).then(function (b) { vidShareB(b, fn, info); }, function (e) { info.textContent = errText(e); });
+    };
+    var op = d.querySelector('#vpOpen'); if (op) op.onclick = function () { if (!url) return; var w = window.open(url, '_blank'); if (!w) location.href = url; };
+  }
+  function bloopCard(i) {   // the review page: the B-Loops of this echo
+    var rid = S.ef.r.id || S.ef.r.nid, L = rid ? vidAll(rid) : [], tags = [];
+    L.forEach(function (c) { if (tags.indexOf(c.tag) < 0) tags.push(c.tag); });
+    return '<div class="ewsum"><div class="ewst"><b>' + (i + 1) + '. B-Loops</b><button type="button" class="lnk" data-act="ew-go" data-v="' + i + '">Change</button></div>' +
+      '<div class="ewl' + (L.length ? '' : ' muted') + '">' + (L.length ? L.length + ' loop' + (L.length === 1 ? '' : 's') + ': ' + h(tags.join(', ')) : 'No B-Loop recorded') + '</div></div>';
+  }
+  function oldPgC(fid) {   // a page opened once stays on this phone: it opens at once the next time
+    var key = location.origin + '/__oldpg/' + encodeURIComponent(fid);
+    return caches.open('cec-oldpg').then(function (c) {
+      return c.match(key).then(function (r) {
+        if (r) return r.json();
+        return oldPg0(fid).then(function (o) { if (o && o.b64) c.put(key, new Response(JSON.stringify({ mime: o.mime, b64: o.b64 }), { headers: { 'Content-Type': 'application/json' } })).then(null, function () { }); return o; });
+      });
+    }, function () { return oldPg0(fid); });
+  }
+  function oldOrig2(x) {   // the first page shows at once; the others fill in behind it
+    var L = x.files || []; if (!L.length) return toast('This old report has no original pages in the census.');
+    modal('Original: ' + x.name + ' · ' + CEC.dmy(x.date), '<div class="oldban">' + OLD_BANNER + '</div>' + L.map(function (f, i) {
+      return '<div id="opg' + i + '" style="min-height:200px;margin:6px 0;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;color:#777;font-size:14px"><span class="spin" style="width:14px;height:14px;border-width:2px;margin-right:6px"></span>Page ' + (i + 1) + ' of ' + L.length + '</div>'; }).join(''),
+      [{ label: 'Close', cls: 'pri', value: true }]);
+    var put = function (i) { return function (o) {
+      var w = document.getElementById('opg' + i); if (!w) return;
+      var mi = /^image\/(jpeg|png|webp|gif)$/.test(o && o.mime || '') ? o.mime : 'image/jpeg', b = String(o && o.b64 || '');
+      if (!b || !/^[A-Za-z0-9+/=\s]+$/.test(b)) { w.textContent = 'Page ' + (i + 1) + ' could not be shown.'; return; }
+      var im = document.createElement('img'); im.alt = 'Original page ' + (i + 1); im.style.cssText = 'width:100%;margin:6px 0;border:1px solid #ddd'; im.src = 'data:' + mi + ';base64,' + b; w.parentNode.replaceChild(im, w);
+    }; };
+    var bad = function (i) { return function (e) { var w = document.getElementById('opg' + i); if (w) w.textContent = 'Page ' + (i + 1) + ': ' + errText(e); }; };
+    oldPg(L[0].id).then(put(0), bad(0)).then(function () { L.slice(1).forEach(function (f, j) { oldPg(f.id).then(put(j + 1), bad(j + 1)); }); });
   }
   function vidLoad(rid, force) {   // the clips Oracle already has for this report
     if (!rid || S.b11old || !oraOn()) return Promise.resolve([]);
@@ -15661,14 +15818,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return L.length ? L.map(function (c) {
       return '<div class="drow"><div style="font-weight:700">' + (c.loc && !c.up ? vidDot(rid) : '') + h(c.tag || 'Video') + '</div><div class="pr-sub">' + h(CEC.dmy(new Date(c.at + 5 * 3600000).toISOString().slice(0, 10)) + ' ' + new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + (c.loc ? (c.up ? ' &middot; on the census server and this phone' : ' &middot; on this phone, uploading') : ' &middot; on the census server') + '</div>' +
         '<div class="sbtns"><button type="button" class="btn sm pri" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Play</button>' + (edit ? '<button type="button" class="btn sm" data-act="vid-del" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">Delete</button>' : '') + '</div></div>';
-    }).join('') : '<p class="muted small">No video for this report yet.</p>';
+    }).join('') : '<p class="muted small">No B-Loop for this report yet.</p>';
   }
   function vidStepHtml(r) {
     if (S.b11old) return ewHint('Videos are not part of this version.');
     var rid = r.id || r.nid;
     if (!VID.srv[rid] && oraOn()) vidLoad(rid).then(function () { vidRedraw(); }, function () { });
-    return ewHint('The videos of this echo, each with the step where it was made. Play, keep or delete; add more if needed. They upload by themselves; keep the internet on.') +
-      (S.b11old ? '' : vidUpHtml(rid)) + vidRowsHtml(rid, true) + (vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="Review">+ Add video</button>' : '<p class="muted small">Videos need the Oracle server and a camera that records here.</p>');
+    return ewHint('The B-Loops of this echo, each with the step where it was made. Play, keep or delete; add more if needed. They upload in the background.') +
+      (S.b11old ? '' : vidUpHtml(rid)) + vidRowsHtml(rid, true) + (vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="Review">+ Add B-Loop</button>' : '<p class="muted small">Videos need the Oracle server and a camera that records here.</p>');
   }
   function vidBtn(g) { return false && vidOk() ? '<button type="button" class="eaddl" data-act="ec-vid" data-g="' + h(g) + '">+ Add video</button>' : ''; }
   function vidBlob(rid, id) {
@@ -15680,7 +15837,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       .then(function (r) { if (!r.ok) throw new Error('The video is no longer on the server.'); return r.blob(); }).then(function (b) { return { blob: b, tag: s ? s.tag : 'Video' }; });
   }
   function vidPlay(rid, id, name) {
-    if (!S.b11old && !VID.loc.some(function (x) { return x.id === id; })) return vidPlayOra(rid, id, name);   // 1.1.1: the copy on the server: the phone's own player
+    if (!S.b11old) return vidPlay3(rid, id, name);   // Bruce 1.1.3: the app's own player, in a loop   // 1.1.1: the copy on the server: the phone's own player
     vidBlob(rid, id).then(function (o) {
       var url = URL.createObjectURL(o.blob), ext = /mp4/.test(o.blob.type) ? 'mp4' : 'webm', fn = ('Echo video ' + (name || '') + ' ' + (o.tag || '')).replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() + '.' + ext;
       var d = vidSheet('<div style="width:100%;max-width:720px"><div style="font-weight:700;margin-bottom:6px;color:#fff">' + h(o.tag || 'Video') + '</div><video controls autoplay playsinline style="width:100%;max-height:68vh;background:#000;border-radius:8px" src="' + url + '"></video>' +
@@ -15736,11 +15893,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function vidList(rid, name) {   // "Videos" on an echo report: the tags; tap one to play it
     if (!oraOn()) return toast('Videos are on the Oracle server.');
-    ptoast('Opening the videos…');
+    ptoast('Opening the B-Loops…');
     vidLocal().then(function () { return vidLoad(rid, true); }).then(function () {
       var L = vidAll(rid);
-      if (!L.length) return toast('No video for this report.');
-      modal('Videos: ' + (name || ''), '<div class="plist">' + L.map(function (c) { return '<button type="button" class="btn block" style="margin:4px 0;text-align:left" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">&#9654; ' + h(c.tag || 'Video') + ' <span class="muted small">' + h(new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + '</span></button>'; }).join('') + '</div>', [{ label: 'Close', cls: 'pri', value: true }]);
+      if (!L.length) return toast('No B-Loop for this report.');
+      modal('B-Loops: ' + (name || ''), '<div class="plist">' + L.map(function (c) { return '<button type="button" class="btn block" style="margin:4px 0;text-align:left" data-act="vid-play" data-id="' + h(c.id) + '" data-v="' + h(rid) + '">&#9654; ' + h(c.tag || 'Video') + ' <span class="muted small">' + h(new Date(c.at + 5 * 3600000).toISOString().slice(11, 16)) + '</span></button>'; }).join('') + '</div>', [{ label: 'Close', cls: 'pri', value: true }]);
     }, function (e) { toast(errText(e)); });
   }
   function vidKeepAsk(r) {   // sent to the HOD: how long the videos are kept for sure
@@ -15748,7 +15905,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (S.b11old || !rid || !oraOn()) return Promise.resolve(r);
     return vidLocal().then(function () { return vidLoad(rid, true).then(null, function () { return []; }); }).then(function () {
       if (!vidAll(rid).length) return r;
-      return modal('Keep the videos of this patient', '<label class="lb" for="vkD">For how many days</label><select class="in" id="vkD">' + [7, 14, 30, 60, 90].map(function (n) { return '<option value="' + n + '"' + (n === 30 ? ' selected' : '') + '>' + n + ' days</option>'; }).join('') + '</select>' +
+      return modal('Keep the B-Loops of this patient', '<label class="lb" for="vkD">For how many days</label><select class="in" id="vkD">' + [7, 14, 30, 60, 90].map(function (n) { return '<option value="' + n + '"' + (n === 30 ? ' selected' : '') + '>' + n + ' days</option>'; }).join('') + '</select>' +
         '<p class="muted small" style="margin:8px 0 0">Kept at least this long (90 days at most). If the video space gets full, older videos may be overwritten.</p>',
         [{ label: 'Back', value: null }, { label: 'OK', cls: 'pri', value: 'form:ok' }]).then(function (v) {
           if (!v) return null;
@@ -15758,7 +15915,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
         });
     });
   }
-  function oldPg(fid) {   // an original page: Oracle's copy first (fast), else Google
+  function oldPg(fid) { return !S.b11old && window.caches ? oldPgC(fid) : oldPg0(fid); }   // Bruce 1.1.3
+  function oldPg0(fid) {   // an original page: Oracle's copy first (fast), else Google
     if (S.b11old || !oraOn()) return api('apiOldFileGet', fid);
     return vidTk('old', '').then(function (t) { return vidPost('/media/old', t, '&f=' + encodeURIComponent(fid)); }).then(function (j) { return { mime: j.mime, b64: j.b64 }; }, function () { return api('apiOldFileGet', fid); });
   }
@@ -15787,7 +15945,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function vidStepBtn(i) {   // "+ Add video" on every step (not on the steps that only arrange or show)
     var k = EW[i] && EW[i].k;
     if (S.b11old || !vidOk() || k === 'vid' || k === 'arr' || k === 'farr' || k === 'prev') return '';
-    var rid = S.ef.r.id || S.ef.r.nid, lab = function () { var n = vidAll(rid).filter(function (c) { return c.tag === EW[i].t; }).length; return '+ Add video' + (n ? ' (' + n + ' made at this step)' : ''); };
+    var rid = S.ef.r.id || S.ef.r.nid, lab = function () { var n = vidAll(rid).filter(function (c) { return c.tag === EW[i].t; }).length; return '+ Add B-Loop' + (n ? ' (' + n + ' made at this step)' : ''); };
     if (rid && !VID.srv[rid] && !VID.ldg) { VID.ldg = 1; vidLoad(rid).then(function () { VID.ldg = 0; var b = document.getElementById('vidStepB'); if (b) b.textContent = lab(); }, function () { VID.ldg = 0; }); }   // only the label changes: typing is never disturbed
     return '<button type="button" class="ewaddb" id="vidStepB" data-act="ec-vid" data-g="" style="margin-top:10px">' + lab() + '</button>';
   }
@@ -15950,7 +16108,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       (l.length ? '<div class="plist" style="margin-top:8px">' + l.slice(0, 60).map(function (x) {
         return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + vidDot(x.id) + h(x.name) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + ' ' + sgBadge(x) + '</div>' +
           '<div class="pr-sub">' + h(CEC.weekday(x.date) + ', ' + CEC.dmy(x.date)) + (x.ref ? ' &middot; Ref: ' + h(x.ref) : '') + '</div>' + sgNotes(x) + '</div>' +
-          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; Videos</button>') + '</div></div>';
+          (canEchoMake() ? '<button class="btn sm pri" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Open</button>' : '<button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>') + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loops</button>') + '</div></div>';
       }).join('') + '</div>' : '<p class="muted small" style="margin:6px 0 0"><b>None waiting.</b></p>') + '</section>';
   }
   function echoListHtml(groups) {
@@ -15966,7 +16124,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
           '<div class="pr-sub">' + [CEC.sexWord(x.sex), x.age ? h(x.age) + ' y' : '', x.ref ? 'Ref: ' + h(x.ref) : '', isAdmin() && x.by ? 'made by ' + h(x.by) : ''].filter(Boolean).join(' &middot; ') + '</div>' + sgNotes(x) +
           '<div class="sbtns ico"><button class="btn sm" data-act="ec-pv" data-id="' + h(x.id) + '">' + ICON.eye + ' Preview</button>' + (ok ? '<button class="btn sm" data-act="ec-print" data-id="' + h(x.id) + '">' + ICON.print + ' Print</button>' +
           (v62r() ? '' : '<button class="btn sm" data-act="ec-dl" data-id="' + h(x.id) + '">' + ICON.dl + ' Download</button>') : '') +
-          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; Videos</button>') + '</div></div>';
+          (canEchoMake() && sgMayEdit(x) ? '<button class="btn sm" data-act="ec-open" data-id="' + h(x.id) + '">' + ICON.pen + ' Edit</button>' : '') + sgBtns('echo', x) + (S.b11old || !oraOn() ? '' : '<button class="btn sm" data-act="ec-vids" data-id="' + h(x.id) + '">&#9654; B-Loops</button>') + '</div></div>';
       }).join('') + '</div>' + (fold ? '</details>' : '');
     }).join('');
   }
@@ -16236,7 +16394,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      there comments on main body of the report with option to move the comments. Step 22 the rearrangement we built for final reports comments.
      Then step 23 auto preview of the report which is zoomable as always but printable at this phase. Then last step provisional save final and
      print"; Note stays right after the final comments, his choice 19:5x): three steps of their own after Note */
-  EW[EW.length - 2].t = 'Final reporting comments'; EW.push({ k: 'vid', t: 'Videos of this echo', tool: 1 }, { k: 'arr', t: 'Arrange the report body', tool: 1 }, { k: 'farr', t: 'Arrange the final comments', tool: 1 }, { k: 'prev', t: 'Preview the report', tool: 1 });
+  EW[EW.length - 2].t = 'Final reporting comments'; EW.push({ k: 'vid', t: 'B-Loops of this echo', tool: 1 }, { k: 'arr', t: 'Arrange the report body', tool: 1 }, { k: 'farr', t: 'Arrange the final comments', tool: 1 }, { k: 'prev', t: 'Preview the report', tool: 1 });
   var EW_DP = [['Mitral regurgitation', 'MR'], ['Aortic regurgitation', 'AR'], ['Tricuspid regurgitation', 'TR'], ['Pulmonary regurgitation', 'PR']];
   var EW_GRADE = { t: 'Trace', m: 'Mild', mm: 'Mild to moderate', mo: 'Moderate', ms: 'Moderate to severe', s: 'Severe' };
   function ewIdx(k) { for (var i = 0; i < EW.length; i++) if (EW[i].k === k) return i; return -1; }
@@ -16502,7 +16660,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         '<p class="small muted" style="margin:6px 0 0">What is not filled is left out of the report. You can still save.</p></div>'
       : '<div class="ewok">&#10003; Every step is filled.</div>') +
       '<div class="ewsums">' + EW.map(function (x, i) {
-        if (x.tool) return '';                            // V4.3: arrange / preview steps
+        if (x.tool) return x.k === 'vid' && !S.b11old && vidOk() ? bloopCard(i) : '';                            // V4.3: arrange / preview steps
         var says = ewSays(i);
         return '<div class="ewsum"><div class="ewst"><b>' + (i + 1) + '. ' + h(x.t) + '</b><button type="button" class="lnk" data-act="ew-go" data-v="' + i + '">Change</button></div>' +
           (says.length ? says.map(function (t) { return '<div class="ewl">' + h(t).replace(/__/g, '<span class="ewblank">…</span>') + '</div>'; }).join('') : '<div class="ewl muted">' + (S.ef.skip[x.k] ? 'Skipped' : 'Nothing chosen') + '</div>') + '</div>';
@@ -19966,7 +20124,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'pv-step': pvAct(v); break;   // V4.5 (item 22)
       case 'ec-printnow': toast('Save the report first: it prints from Print echo reports once the HOD signs it.'); break;   // V5.2 (item 73): never from the form (what is typed is not what she signed)
       case 'ec-save': echoSave(false); break;
-      case 'ec-vid': { if (S.ef) { var vst = EW[S.ef.st] ? EW[S.ef.st].t : '', vg = el.getAttribute('data-g') || ''; vidRecord(S.ef.r.id || S.ef.r.nid, vg && vg !== vst && vg !== 'Review' ? vst + ' \u00b7 ' + vg : vg === 'Review' ? 'Videos of this echo' : vst); } break; }   // Bruce 1.1
+      case 'ec-vid': { if (S.ef) { var vst = EW[S.ef.st] ? EW[S.ef.st].t : '', vg = el.getAttribute('data-g') || ''; vidRecord(S.ef.r.id || S.ef.r.nid, vg && vg !== vst && vg !== 'Review' ? vst + ' \u00b7 ' + vg : vg === 'Review' ? 'B-Loops of this echo' : vst); } break; }   // Bruce 1.1
       case 'vid-play': { var vpr = (S.ef && S.ef.r) || ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === v; })[0] || {}; vidPlay(v, id, vpr.name || ''); break; }
       case 'vid-del': vidDel(v, id); break;
       case 'ec-vids': { var vlr = ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === id; })[0] || {}; vidList(id, vlr.name || ''); break; }
@@ -20963,6 +21121,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var m = $('modal'), modOn = m && !m.classList.contains('hidden'), hadMod = S.modEntry, hadSheet = S.ovEntry;
     S.inBack = true;
     try {
+      var vsh = !S.b11old && document.querySelector('.vidsheet');   // Bruce 1.1.3: the B-Loop player or camera closes; the report stays
+      if (vsh) { if (vsh._close) vsh._close(); else vsh.parentNode.removeChild(vsh); histMove(1); return; }
       if (S.busy && !S.busy.ended && !S.busy.off && !S.busy.carry && busyCarry()) { histMove(1); return; }   // V4.1: Back on the busy screen = Carry on working
       if (S.menuOpen) { menu(false); if (!hadMod && !hadSheet) histMove(1); return; }
       if (modOn) {                                          // 1. a popup closes; nothing else
