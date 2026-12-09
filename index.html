@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.4 (09-12-2026 23:00)';
+  var APP_VER = 'CEC Bruce 1.1.5 (10-12-2026 00:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -7760,7 +7760,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* ---------------- rendering ---------------- */
   function setView(v) {
     S.scrollOf = S.scrollOf || {}; if (S.view) S.scrollOf[S.view] = window.scrollY;   // 23-11-2026 (V3.2): Back returns to the same place
-    if (isEchoId() && ['home', 'appt', 'echo', 'settings', 'about', 'dt', 'wifi', 'mine', 'rgout', 'nshow', 'run', 'oldrep'].indexOf(v) < 0) v = 'home';   // V5.2: + No show patients; V6.2: + the send run
+    if (isEchoId() && ['home', 'appt', 'echo', 'settings', 'about', 'dt', 'wifi', 'mine', 'rgout', 'nshow', 'run', 'oldrep', 'bloop'].indexOf(v) < 0) v = 'home';   // V5.2: + No show patients; V6.2: + the send run
     if ((v === 'shift' || v === 'opdp' || v === 'erx') && !isEchoId()) { if (v !== 'shift') S.ptsCatNext = v === 'opdp' ? 'OPD' : 'EMR'; v = 'pts'; }   // V4.6 (item 32): the three old pages are Patients now
     if (v === 'certs' && CERT_OFF) v = canBd() ? 'bdq' : 'home';   // V5.3 (item 78): the Death certificate page is off (a notification or an old link opens the Deceased patients page)
     if (!viewOn(v)) { toast('This page is switched off by the admin for now.'); v = 'home'; }   // V4.5 (item 24)   // 15-11-2026: the Echo technician: her 5 jobs only (no patient dashboard)
@@ -7774,7 +7774,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (v === 'settings' && isAdmin()) api('apiState').then(function (st) { applyCustom(st.custom); if (S.view === 'settings' && !typing()) render(); }, function () { });   // latest options added by users
   }
   /* 19-11-2026 (V2.7): a refresh (reload) opens the page you were on (within 30 minutes), not Home */
-  var VIEW_BACK = ['oldrep', 'sign', 'nshow', 'rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl',
+  var VIEW_BACK = ['bloop', 'oldrep', 'sign', 'nshow', 'rgout', 'opdp', 'dcadm', 'ettrep', 'shift', 'lists', 'census', 'certs', 'acct', 'forms', 'tmpdoc', 'appt', 'rosters', 'petty', 'mrreg', 'bulk', 'about', 'settings', 'myacc', 'pack', 'pts', 'echo', 'dt', 'bdq', 'vit', 'slipq', 'ecgq', 'rbsq', 'erx', 'wifi', 'wifiadm', 'mine', 'appdl',
     'att', 'roster', 'detail'];   // V6.0 (item 86): + attendance, a roster, a shift's details
   function viewKeep() { try { store_('cec_view', { v: S.view, ap: S.ap && S.ap.type || '', apStep: S.ap && S.ap.step || '', et: S.echoTab || '', rs: S.rosterShift || '', did: S.view === 'detail' && S.detail && S.detail.id || '', uid: S.me && S.me.id, at: Date.now() }); } catch (e) { } }
   /* V6.0 (item 86, his words 03-12-2026 21:46 "refreshing also gets glitchy some time home some time same page"; his answer: Home after 30 minutes
@@ -8084,7 +8084,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (S.view === 'roster') v.innerHTML = canRosters() ? rosterHtml() : '<section class="card">Shifts and rosters are for doctors.</section>';
     else if (S.view === 'wedit') v.innerHTML = weditHtml();
     else if (S.view === 'appt') v.innerHTML = canAppt() ? apptHtml() : '<section class="card">You do not have the right to book procedures.</section>';
-    else if (S.view === 'echo') v.innerHTML = echoPageHtml();
+    else if (S.view === 'bloop') v.innerHTML = bloopHtml();   // Bruce 1.1.5
+    else if (S.view === 'echo') v.innerHTML = echoPageHtml() + (!S.b11old && S.echoTab === 'wait' ? nsCardHtml() : '');
     else if (S.view === 'tmpdoc') v.innerHTML = canTmp() ? tmpHtml() : '<section class="card">Printing a document is for doctors and the admin.</section>';
     else if (S.view === 'bulk') v.innerHTML = '<section class="card">Bulk sign-off is switched off.</section>';   // V5.0.0: removed (a page kept from before shows this)
     else if (S.view === 'petty') v.innerHTML = '<section class="card">The petty OPD register is switched off.</section>';   // V4.8.0; V5.0.0: removed (a page kept from before shows this)
@@ -15665,7 +15666,16 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var pick = function () { return (snd ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']).filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; };
     var gum = function () { return navigator.mediaDevices.getUserMedia(cons()).then(null, function (e) { if (!snd) throw e; snd = false; return navigator.mediaDevices.getUserMedia(cons()); }); };   // no microphone allowed: picture only
     var cons = function () { return { audio: snd ? AUD : false, video: { facingMode: { ideal: 'environment' }, width: { ideal: Q[q].w, max: Q[q].w }, height: { ideal: Q[q].h, max: Q[q].h }, frameRate: { ideal: 30, max: 30 } } }; };
-    gum().then(function (s) {
+    var gumT = function () {   // 1.1.5: a camera that does not answer in 7 s is asked again, plainly (no size, no sound settings)
+      return new Promise(function (ok, no) {
+        var done = false, tmo = setTimeout(function () {
+          if (done) return; done = true;
+          navigator.mediaDevices.getUserMedia({ audio: snd ? true : false, video: { facingMode: { ideal: 'environment' } } }).then(ok, function () { navigator.mediaDevices.getUserMedia({ video: true }).then(function (s3) { snd = false; ok(s3); }, no); });
+        }, 7000);
+        gum().then(function (s1) { if (done) { try { s1.getTracks().forEach(function (x) { x.stop(); }); } catch (e) { } return; } done = true; clearTimeout(tmo); ok(s1); }, function (e) { if (done) return; done = true; clearTimeout(tmo); no(e); });
+      });
+    };
+    gumT().then(function (s) {
       snd = !!(s.getAudioTracks && s.getAudioTracks().length); mime = pick();
       var d = vidSheet('<div style="width:100%;max-width:640px">' + (blLogoImg() ? '' : '') +
         '<div style="position:relative"><video id="vidLive" autoplay playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:8px;display:block"></video><div id="vidOv" style="position:absolute;left:8px;right:8px;top:8px"></div></div>' +
@@ -15683,7 +15693,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
           (open === 'q' ? qp : open === 'l' ? lp : open === 'all' ? '<div style="display:inline-block;background:rgba(0,0,0,.72);border-radius:14px;padding:8px 10px;margin-top:6px;color:#fff;font-size:13px">Quality' + qp + '<div style="margin-top:8px">Length</div>' + lp + '</div>' : '');
         info.textContent = 'About ' + mb() + ' MB at most; it stops by itself after ' + (len === 60 ? '1 minute' : '30 seconds') + '.' + (snd ? ' With sound.' : ' No sound: the microphone is not allowed.');
       };
-      v.srcObject = s; draw();
+      v.srcObject = s; draw(); v.play().then(null, function () { });
+      setTimeout(function () { if (!v.videoWidth && !rec && d.parentNode) { try { s.getTracks().forEach(function (x) { x.stop(); }); } catch (e) { } gumT().then(function (s2) { s = s2; v.srcObject = s2; v.play().then(null, function () { }); }, function () { toast('The camera did not start: tap Cancel and try again.'); }); } }, 4500);   // 1.1.5: no picture after 4.5 s: opened again
       ov.onclick = function (e) {
         if (rec || !e.target.closest) return;
         var c = e.target.closest('[data-vc]'), b = e.target.closest('[data-vq]');
@@ -15827,7 +15838,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   var BL_SVG_C = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
   var BL_SVG_S = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l6 6-6 6"/><path d="M20 11H11a7 7 0 0 0-7 7"/></svg>';
-  function blReel(rid, startId, name, again) {
+  function blReel(rid, startId, name, again) { if (!S.b11old) return blReel2(rid, startId, name, again); return blReel0(rid, startId, name, again); }   // Bruce 1.1.5
+  function blReel0(rid, startId, name, again) {
     var L = vidAll(rid).slice().sort(function (a, b) { return a.at - b.at; });
     if (!again && (!L.length || (startId && !L.some(function (c) { return c.id === startId; })))) { ptoast('Opening the B-Loops\u2026'); return vidLoad(rid, true).then(function () { blReel(rid, startId, name, 1); }, function (e) { toast(errText(e)); }); }   // the list from Oracle first
     if (!L.length) return toast('No B-Loop for this report.');
@@ -15990,6 +16002,239 @@ if (typeof module !== 'undefined') module.exports = CEC;
     api('apiBlcList', rid).then(function (o) { if (o) { C = o; railDraw(); panDraw(); } }, function () { });
     load(0); prog();
   }
+
+  /* ---------- Bruce 1.1.5: the B-Loop page (PACS) and the card-swipe reel ---------- */
+  function bloopTile() {
+    return '<button type="button" class="stile" data-act="bl-go"><img src="' + BL_DARK + '" alt="B-Loop" style="width:78%;max-width:160px;display:block;margin:8px auto 6px"><b>PACS</b><span>Echo loops by date</span></button>';
+  }
+  function nsCardHtml() {   // No show patients: the last part of Patients counter
+    if (!(canEchoMake() || isAide())) return '';
+    var E = S.echo; if (!E || !E.list) return '';
+    var l = E.ns || [];
+    return '<div class="narrow"><section class="card"><div class="ct">No show patients (' + l.length + ')</div>' +
+      '<p class="muted small" style="margin:4px 0 0">Registered for echo but marked No show. If the report was kept by hand, Restore the patient: back to Make echo report.</p>' +
+      (l.length ? '<div class="plist" style="margin-top:8px">' + l.map(function (x) {
+        return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(x.name || '') + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
+          '<div class="pr-sub">' + ['Registered ' + (x.day ? CEC.weekday(x.day).slice(0, 3) + ' ' + CEC.dmy(x.day) : ''), x.mob ? 'Mobile ' + x.mob : '', 'No show ' + fmtTime(x.at) + (x.by ? ' by ' + x.by : '')].filter(Boolean).map(h).join(' &middot; ') + '</div></div>' +
+          '<div class="sbtns"><button class="btn sm pri" data-act="ec-nsback" data-id="' + h(x.id) + '">Restore</button></div></div></div>';
+      }).join('') + '</div>' : '<p class="muted small" style="margin:8px 0 0"><b>None.</b></p>') + '</section></div>';
+  }
+  function bloopHtml() {   // date-wise: only dates with B-Loops; inside only the patients with B-Loops
+    if (S.b11old || !vidOk() || !(canEchoPr() || isAide())) return '<section class="card">B-Loop is for those with echo rights, on the census server.</section>';
+    if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0);
+    if (!S.blAll && !S.blBusy) {
+      S.blBusy = true; S.blErr = '';
+      vidTk('va', '').then(function (t) { return vidPost('/media/vid/all', t, ''); }).then(function (j) {
+        S.blAll = j.reps || {};
+        return api('apiBlcCounts').then(function (c) { S.blCnt = c || {}; }, function () { S.blCnt = {}; });
+      }).then(function () { S.blBusy = false; if (S.view === 'bloop') render(); }, function (e) { S.blBusy = false; S.blErr = errText(e); if (S.view === 'bloop') render(); });
+    }
+    var head = '<div class="narrow"><div class="listhead"><h3>B-Loop <span class="muted" style="font-weight:400">&middot; PACS</span></h3><button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button></div>';
+    if (S.blErr && !S.blAll) return head + '<section class="card">' + h(S.blErr) + ' <button class="btn sm" data-act="bl-go">Try again</button></section></div>';
+    if (!S.blAll) return head + '<section class="card center muted"><span class="spin"></span>Loading&hellip;</section></div>';
+    var rep = {}; ((S.echo && S.echo.list) || []).forEach(function (x) { rep[x.id] = x; });
+    var day = function (t) { return new Date(t + 5 * 3600000).toISOString().slice(0, 10); }, D = {}, F = {};
+    Object.keys(S.blAll).forEach(function (rid) {
+      (S.blAll[rid] || []).slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (c) { var k = day(c.at); D[k] = D[k] || {}; D[k][rid] = (D[k][rid] || 0) + 1; F[k + rid] = F[k + rid] || c.id; });
+    });
+    var days = Object.keys(D).sort().reverse();
+    if (!days.length) return head + '<section class="card muted">No B-Loop yet. Record one from any step of an echo report (+ Add B-Loop).</section></div>';
+    return head + '<input class="in" id="blQ" type="search" placeholder="Search name or MR No. in B-Loop" autocomplete="off" style="margin:0 0 10px"><p id="blNone" class="muted small" style="display:none;margin:0 0 10px">No B-Loop matches this search.</p>' +
+      days.map(function (k, di) {
+        var rids = Object.keys(D[k]), nl = rids.reduce(function (a, r0) { return a + D[k][r0]; }, 0);
+        return '<details class="card bld"' + (di === 0 ? ' open' : '') + ' style="padding:0;margin:0 0 10px"><summary style="padding:12px 14px;cursor:pointer;font-weight:700;color:var(--pri,#0b5d36)">' +
+          h(CEC.weekday(k) + ', ' + CEC.dmy(k)) + ' <span class="muted" style="font-weight:400">&middot; ' + rids.length + ' patient' + (rids.length === 1 ? '' : 's') + ' &middot; ' + nl + ' B-Loop' + (nl === 1 ? '' : 's') + '</span></summary>' +
+          '<div style="padding:0 14px 8px">' + rids.map(function (rid) {
+            var x = rep[rid] || {}, nm = x.name || 'Report not saved yet', nc = (S.blCnt || {})[rid] || 0;
+            return '<div class="drow blrow" data-q="' + h(String(nm + ' ' + (x.mr || '')).toLowerCase()) + '" style="display:flex;align-items:center;gap:10px">' +
+              '<div style="flex:1;min-width:0"><div class="pr-name">' + h(nm) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
+              '<div class="pr-sub">' + D[k][rid] + ' B-Loop' + (D[k][rid] === 1 ? '' : 's') + (nc ? ' &middot; &#128172; ' + nc : '') + '</div></div>' +
+              '<button type="button" class="btn sm pri" data-act="bl-open" data-v="' + h(rid) + '" data-s="' + h(F[k + rid] || '') + '" data-n="' + h(nm) + '">&#9654; Play</button></div>';
+          }).join('') + '</div></details>';
+      }).join('') + '</div>';
+  }
+  function blReel2(rid, startId, name, again) {   // the reel: two layers that follow the finger
+    var L = vidAll(rid).slice().sort(function (a, b) { return a.at - b.at; });
+    if (!again && oraOn()) { var miss = !L.length || (startId && !L.some(function (c) { return c.id === startId; })); if (miss || !VID.srv[rid]) ptoast('Opening the B-Loops…'); return vidLoad(rid, !!miss).then(function () { blReel2(rid, startId, name, 1); }, function (e) { if (L.length) blReel2(rid, startId, name, 1); else toast(errText(e)); }); }   // every B-Loop of the report: the phone's and the server's
+    if (!L.length) return toast('No B-Loop for this report.');
+    var idx = 0; L.forEach(function (c, i) { if (c.id === startId) idx = i; });
+    var who = blWho(rid) || String(name || '').toUpperCase(), C = { c: [], s: {}, w: false, adm: false }, raf = 0, pan = null, shp = null, busy = false, BC = {}, seekOn = false;
+    var TS = 'text-shadow:0 1px 3px rgba(0,0,0,.8)';
+    var GL = 'background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(255,255,255,.38);box-shadow:0 4px 14px rgba(0,0,0,.25)';
+    var d = vidSheet('');
+    d.style.padding = '0'; d.style.background = '#000'; d.style.display = 'block';
+    d.innerHTML = '<div id="blR" style="position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none">' +
+      '<div id="blT" style="position:absolute;inset:0"></div>' +
+      '<div id="blMsg" style="position:absolute;left:0;right:0;top:46%;text-align:center;color:#fff;font-size:15px;pointer-events:none;' + TS + '"></div>' +
+      '<div style="position:absolute;left:0;right:0;top:0;padding:10px 12px 18px;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,0));display:flex;align-items:center;color:#fff">' +
+        '<button type="button" id="blX" aria-label="Back" style="background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 8px 2px 0">&lsaquo;</button><span style="flex:1"></span>' +
+        '<span id="blN" style="font-size:13px;' + TS + '"></span></div>' +
+      '<div id="blRail" style="position:absolute;right:12px;bottom:90px;display:flex;flex-direction:column;align-items:center;gap:18px"></div>' +
+      '<div id="blBar" style="position:absolute;left:14px;right:14px;bottom:26px;height:24px;cursor:pointer">' +
+        '<div style="position:absolute;left:0;right:0;top:10px;height:3px;background:rgba(255,255,255,.35);border-radius:2px"></div>' +
+        '<div id="blFill" style="position:absolute;left:0;top:10px;height:3px;width:0;background:#fff;border-radius:2px"></div>' +
+        '<div id="blDot" style="position:absolute;top:4px;left:0;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:#1f9d5c;border:2px solid #fff;box-sizing:border-box"></div></div>' +
+      '<div id="blPause" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:54px;color:rgba(255,255,255,.85);display:none;pointer-events:none">&#9654;</div></div>';
+    var R = d.querySelector('#blR'), T = d.querySelector('#blT'), msg = d.querySelector('#blMsg'), rail = d.querySelector('#blRail'), bar = d.querySelector('#blBar'), fill = d.querySelector('#blFill'), dot = d.querySelector('#blDot');
+    var mk = function () {
+      var w = document.createElement('div'); w.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform;background:#000';
+      var v = document.createElement('video'); v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block';
+      w.appendChild(v); T.appendChild(w); return { w: w, v: v, i: -1, burl: '', url: '', gen: 0 };
+    };
+    var A = mk(), Bv = mk();
+    var Hh = function () { return R.clientHeight || window.innerHeight || 800; };
+    var place = function (p, y, anim) { p.w.style.transition = anim ? 'transform .34s cubic-bezier(.2,.8,.2,1)' : 'none'; p.w.style.transform = 'translate3d(0,' + Math.round(y) + 'px,0)'; };
+    var unload = function (p) { p.gen++; p.v.onerror = null; try { p.v.pause(); p.v.removeAttribute('src'); p.v.load(); } catch (e) { } if (p.burl) URL.revokeObjectURL(p.burl); p.burl = ''; p.url = ''; p.i = -1; };
+    var playP = function (p) { p.v.play().then(null, function (e) { if (e && e.name === 'NotAllowedError' && !p.v.muted) { p.v.muted = true; p.v.play().then(function () { if (p === A) msg.textContent = 'Tap the video for sound.'; }, function () { }); } }); };
+    var durFix = function (v) { if (!isFinite(v.duration)) { var back = function () { v.removeEventListener('timeupdate', back); try { v.currentTime = 0; } catch (e) { } }; v.addEventListener('timeupdate', back); try { v.currentTime = 1e101; } catch (e) { } } };
+    var loadP = function (p, i, muted) {
+      if (p.i === i) { p.v.muted = !!muted; playP(p); return; }
+      unload(p); p.i = i; var g = ++p.gen, c = L[i], lc = VID.loc.filter(function (x) { return x.id === c.id; })[0];
+      p.v.muted = !!muted; p.v.onloadedmetadata = function () { durFix(p.v); };
+      if (lc) { p.burl = URL.createObjectURL(lc.blob); p.v.src = p.burl; return playP(p); }
+      if (p === A) msg.textContent = 'Opening…';
+      vidTk('vr', rid).then(function (t) {
+        if (g !== p.gen) return;
+        p.url = ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id);
+        var fell = false;
+        p.v.onerror = function () { if (fell || g !== p.gen) return; fell = true; vidFetchP(p.url, p === A ? msg : null, c.size).then(function (b) { if (g !== p.gen) return; p.burl = URL.createObjectURL(b); BC[c.id] = b; p.v.src = p.burl; if (p === A) msg.textContent = ''; playP(p); }, function (e) { if (g === p.gen && p === A) msg.textContent = errText(e); }); };   // streaming refused here: the whole clip, then the loop
+        p.v.oncanplay = function () { if (p === A && msg.textContent === 'Opening…') msg.textContent = ''; };
+        p.v.src = p.url; playP(p);
+      }, function (e) { if (p === A) msg.textContent = errText(e); });
+    };
+    var closeAll = function () { if (raf) cancelAnimationFrame(raf); unload(A); unload(Bv); if (d.parentNode) d.parentNode.removeChild(d); };
+    d._close = function () { if (shp) return shut(); if (pan) return panShut(); closeAll(); };   // the phone's Back: the open panel first, then the reel
+    d.querySelector('#blX').onclick = closeAll;
+    var cur = function () { return L[idx]; };
+    var badge = function (n) { return n ? '<span style="position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#e53935;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center">' + n + '</span>' : ''; };
+    var railDraw = function () {
+      var c = cur(), nc = C.c.filter(function (x) { return x.vid === c.id; }).length, ns = C.s[c.id] || 0;
+      var btn = function (k, svg, n, lab) { return '<button type="button" data-bl="' + k + '" aria-label="' + lab + '" style="position:relative;width:50px;height:50px;border-radius:50%;' + GL + ';opacity:' + (n ? '1' : '.72') + ';display:flex;align-items:center;justify-content:center">' + svg + badge(n) + '</button>'; };
+      rail.innerHTML = btn('c', BL_SVG_C, nc, 'Comments') + btn('s', BL_SVG_S, ns, 'Share');   // no second logo: it is on the clip
+      d.querySelector('#blN').textContent = L.length > 1 ? (idx + 1) + ' of ' + L.length : '';
+    };
+    var prog = function () {
+      var v = A.v, du = v.duration, f = isFinite(du) && du > 0 ? Math.min(1, v.currentTime / du) : 0;
+      fill.style.width = (100 * f) + '%'; dot.style.left = (100 * f) + '%'; raf = requestAnimationFrame(prog);
+    };
+    var settle = function (k) {   // the new loop is in place: it plays with its sound; the old one stops
+      var old = A; A = Bv; Bv = old; idx += k; unload(Bv); place(Bv, Hh(), false); A.w.setAttribute('data-cur', '1'); Bv.w.removeAttribute('data-cur');
+      msg.textContent = ''; d.querySelector('#blPause').style.display = 'none';
+      A.v.muted = false; playP(A); railDraw(); if (pan) panDraw(); busy = false;
+    };
+    var commit = function (k) { busy = true; place(A, -k * Hh(), true); place(Bv, 0, true); setTimeout(function () { settle(k); }, 350); };
+    var back0 = function (k) { place(A, 0, true); if (k) { place(Bv, k * Hh(), true); setTimeout(function () { if (!busy) Bv.v.pause(); }, 360); } };
+    var bounce = function (k) { place(A, -k * Hh() * 0.07, true); setTimeout(function () { place(A, 0, true); }, 200); };
+    var go = function (k) {
+      if (busy || pan || shp) return; var n = idx + k;
+      if (n < 0 || n >= L.length) return bounce(k);
+      loadP(Bv, n, true); place(Bv, k * Hh(), false); void Bv.w.offsetWidth; commit(k);
+    };
+    /* the finger: the reel follows it; past the first / last loop it stretches and springs back */
+    var y0 = null, x0 = 0, t0 = 0, dy = 0, dir = 0, drag = false;
+    R.addEventListener('touchstart', function (e) {
+      if (busy || pan || shp || e.target.closest('#blRail,#blBar,button')) { y0 = null; return; }
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; dir = 0; drag = false;
+    }, { passive: true });
+    R.addEventListener('touchmove', function (e) {
+      if (y0 == null) return; dy = e.touches[0].clientY - y0;
+      if (!drag && Math.abs(dy) < 8) return; drag = true;
+      var k = dy < 0 ? 1 : -1, n = idx + k;
+      if (n < 0 || n >= L.length) { if (dir) { place(Bv, dir * Hh(), false); Bv.v.pause(); dir = 0; } place(A, dy * 0.28, false); return; }   // rubber band
+      if (k !== dir) { dir = k; loadP(Bv, n, true); }
+      place(A, dy, false); place(Bv, dy + dir * Hh(), false);
+    }, { passive: true });
+    R.addEventListener('touchend', function (e) {
+      if (y0 == null) return; var t = e.changedTouches[0], dx = x0 - t.clientX, dt = Math.max(1, Date.now() - t0); y0 = null;
+      if (!drag) { if (Math.abs(dx) < 10 && dt < 400) tapPlay(); return; }
+      if (!dir) return back0(0);
+      if (Math.abs(dy) > Hh() * 0.2 || Math.abs(dy) / dt > 0.5) commit(dir); else back0(dir);
+    });
+    var tapPlay = function () { var v = A.v; if (v.muted) { v.muted = false; msg.textContent = ''; return; } if (v.paused) { v.play().then(null, function () { }); d.querySelector('#blPause').style.display = 'none'; } else { v.pause(); d.querySelector('#blPause').style.display = 'block'; } };
+    T.addEventListener('click', function () { if (!('ontouchstart' in window)) tapPlay(); });
+    var wl = 0; R.addEventListener('wheel', function (e) { if (Date.now() - wl < 600 || Math.abs(e.deltaY) < 30) return; wl = Date.now(); go(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+    d.tabIndex = -1; d.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') go(1); else if (e.key === 'ArrowUp') go(-1); }); try { d.focus(); } catch (e) { }
+    var seek = function (e) { var r = bar.getBoundingClientRect(), x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left, f = Math.max(0, Math.min(1, x / r.width)), v = A.v; if (isFinite(v.duration) && v.duration > 0) v.currentTime = f * v.duration; };
+    bar.addEventListener('touchstart', function (e) { seekOn = true; seek(e); }, { passive: true });
+    bar.addEventListener('touchmove', function (e) { if (seekOn) seek(e); }, { passive: true });
+    bar.addEventListener('touchend', function () { seekOn = false; });
+    bar.addEventListener('mousedown', function (e) { seek(e); });
+    /* share (the video only; counted) and download */
+    var shut = function () { if (shp && shp.parentNode) shp.parentNode.removeChild(shp); shp = null; };
+    var blobOf = function () {
+      var c = cur(), lc = VID.loc.filter(function (x) { return x.id === c.id; })[0];
+      if (lc) return Promise.resolve(lc.blob);
+      if (BC[c.id]) return Promise.resolve(BC[c.id]);
+      return (A.url ? Promise.resolve(A.url) : vidTk('vr', rid).then(function (t) { return ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id); })).then(function (u) { return vidFetchP(u, msg, c.size); }).then(function (b) { BC[c.id] = b; return b; });
+    };
+    var fname = function (b) { var c = cur(); return ('B-Loop ' + who + ' ' + (c.tag || '')).replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() + (/mp4/.test(b.type) ? '.mp4' : '.webm'); };
+    var doShare = function () {
+      shut(); var c = cur(); msg.textContent = 'Preparing to share…';
+      blobOf().then(function (b) {
+        msg.textContent = ''; var fn = fname(b), f = null; try { f = new File([b], fn, { type: b.type }); } catch (e) { f = null; }
+        if (!(f && navigator.canShare && navigator.canShare({ files: [f] }))) { msg.textContent = 'This phone cannot share files from here; use Download.'; return; }
+        return navigator.share({ files: [f], title: fn }).then(function () {
+          return api('apiBlcShare', JSON.stringify({ rid: rid, vid: c.id })).then(function (o) { if (o) { C = o; railDraw(); } }, function () { });
+        }, function (e) { if (e && e.name === 'NotAllowedError') msg.textContent = 'Ready: tap Share again.'; });
+      }, function (e) { msg.textContent = errText(e); });
+    };
+    var doDl = function () {
+      shut(); msg.textContent = 'Preparing…';
+      blobOf().then(function (b) { var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = fname(b); document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); msg.textContent = 'Saved to the phone’s Downloads.'; setTimeout(function () { if (msg.textContent.indexOf('Saved') === 0) msg.textContent = ''; }, 2500); }, function (e) { msg.textContent = errText(e); });
+    };
+    /* comments: a panel from below; the loop goes on above it */
+    var panShut = function () { if (pan && pan.parentNode) pan.parentNode.removeChild(pan); pan = null; };
+    var panDraw = function () {
+      if (!pan) return; var c = cur(), Mm = C.c.filter(function (x) { return x.vid === c.id; }), ed = pan.getAttribute('data-ed') || '';
+      pan.querySelector('#blcN').textContent = 'Comments' + (Mm.length ? ' (' + Mm.length + ')' : '');
+      pan.querySelector('#blcL').innerHTML = Mm.length ? Mm.map(function (x) {
+        return '<div style="padding:8px 0;border-bottom:1px solid #eee"><div style="font-size:13px"><b>' + h(x.name) + '</b> <span style="color:#777">' + h(blNow(x.at)) + (x.ed ? ' &middot; edited' : '') + '</span></div>' +
+          '<div style="white-space:pre-wrap;word-break:break-word;margin:2px 0 4px">' + h(x.text) + '</div>' +
+          ((x.mine && C.w) || C.adm ? '<div style="display:flex;gap:14px;font-size:13px">' + (x.mine && C.w ? '<button type="button" class="lnk" data-ce="' + h(x.id) + '">Edit</button>' : '') + '<button type="button" class="lnk" data-cd="' + h(x.id) + '" style="color:#c62828">Delete</button></div>' : '') + '</div>';
+      }).join('') : '<p class="muted small" style="margin:12px 0">No comment yet.</p>';
+      pan.querySelector('#blcF').style.display = C.w ? 'flex' : 'none';
+      pan.querySelector('#blcGo').textContent = ed ? 'Save' : 'Send';
+      pan.querySelector('#blcNo').style.display = ed ? '' : 'none';
+    };
+    var panOpen = function () {
+      if (pan) return; shut();
+      pan = document.createElement('div');
+      pan.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:62%;background:#fff;color:#111;border-radius:16px 16px 0 0;display:flex;flex-direction:column;z-index:2;box-shadow:0 -4px 16px rgba(0,0,0,.35)';
+      pan.innerHTML = '<div style="display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #eee"><b id="blcN" style="flex:1">Comments</b><button type="button" id="blcX" aria-label="Close" style="background:none;border:0;font-size:22px;line-height:1">&times;</button></div>' +
+        '<div id="blcL" style="flex:1;overflow:auto;padding:0 14px"></div>' +
+        '<div id="blcF" style="display:flex;gap:8px;align-items:flex-end;padding:10px 14px;border-top:1px solid #eee"><textarea id="blcT" class="in" rows="2" maxlength="1000" placeholder="Write a comment" style="flex:1;margin:0;resize:none"></textarea>' +
+        '<div style="display:flex;flex-direction:column;gap:4px"><button type="button" class="btn pri sm" id="blcGo">Send</button><button type="button" class="btn sm" id="blcNo" style="display:none">Cancel</button></div></div>';
+      R.appendChild(pan); panDraw();
+      pan.querySelector('#blcX').onclick = panShut;
+      pan.querySelector('#blcNo').onclick = function () { pan.removeAttribute('data-ed'); pan.querySelector('#blcT').value = ''; panDraw(); };
+      pan.querySelector('#blcGo').onclick = function () {
+        var ta = pan.querySelector('#blcT'), t = ta.value.trim(), ed = pan.getAttribute('data-ed') || '', b = this; if (!t) return ta.focus();
+        b.disabled = true;
+        (ed ? api('apiBlcEdit', JSON.stringify({ id: ed, text: t })) : api('apiBlcAdd', JSON.stringify({ rid: rid, vid: cur().id, text: t }))).then(function (o) {
+          b.disabled = false; C = o || C; if (pan) { pan.removeAttribute('data-ed'); ta.value = ''; panDraw(); var l = pan.querySelector('#blcL'); if (!ed) l.scrollTop = l.scrollHeight; } railDraw(); S.blAll = null;
+        }, function (e) { b.disabled = false; toast(errText(e)); });
+      };
+      pan.querySelector('#blcL').onclick = function (e) {
+        var ce = e.target.closest('[data-ce]'), cd = e.target.closest('[data-cd]');
+        if (ce) { var x = C.c.filter(function (y) { return y.id === ce.getAttribute('data-ce'); })[0]; if (!x) return; pan.setAttribute('data-ed', x.id); pan.querySelector('#blcT').value = x.text; panDraw(); pan.querySelector('#blcT').focus(); }
+        if (cd) { if (cd.getAttribute('data-sure') !== '1') { cd.setAttribute('data-sure', '1'); cd.textContent = 'Tap again to delete'; return; }
+          api('apiBlcDel', cd.getAttribute('data-cd')).then(function (o) { C = o || C; panDraw(); railDraw(); S.blAll = null; }, function (e2) { toast(errText(e2)); }); }
+      };
+    };
+    rail.onclick = function (e) {
+      var b = e.target.closest('[data-bl]'); if (!b) return;
+      if (b.getAttribute('data-bl') === 'c') return pan ? panShut() : panOpen();
+      if (shp) return shut();
+      shp = document.createElement('div');
+      shp.style.cssText = 'position:absolute;right:72px;bottom:160px;display:flex;flex-direction:column;gap:8px;z-index:2';
+      shp.innerHTML = '<button type="button" data-sh="s" style="' + vpill(true) + '">Share</button><button type="button" data-sh="d" style="' + vpill(false) + '">Download</button>';
+      shp.onclick = function (e2) { var k = e2.target.closest('[data-sh]'); if (!k) return; if (k.getAttribute('data-sh') === 's') doShare(); else doDl(); };
+      R.appendChild(shp);
+    };
+    api('apiBlcList', rid).then(function (o) { if (o) { C = o; railDraw(); panDraw(); } }, function () { });
+    A.w.setAttribute('data-cur', '1');
+    place(A, 0, false); place(Bv, Hh(), false); railDraw(); loadP(A, idx, false); prog();
+  }
   function vidLoad(rid, force) {   // the clips Oracle already has for this report
     if (!rid || S.b11old || !oraOn()) return Promise.resolve([]);
     if (!force && VID.srv[rid] && Date.now() - (VID.srvAt[rid] || 0) < 60000) return Promise.resolve(VID.srv[rid]);
@@ -16120,11 +16365,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'echo-pc', act: 'echo-tab', v: 'wait', i: TSV.ereg, l: 'Patients counter', s: nw == null ? 'Add new patients; the patients added' : nw + ' waiting for a report', ok: canEchoSee() || canEchoReg() },
       { k: 'ap-echo', act: 'ap-give', v: 'ECHO', i: TSV.apg, l: 'Echo booking diary', s: 'Who is booked for echo, by date', ok: canAppt() || isEchoId() || aide },
       { k: 'echo-new', act: 'ec-new', i: TSV.enew, l: 'Make echo report', s: aide && !aideEd() ? 'Wednesday 08:30 to 14:30' : 'For a patient registered for echo', ok: make },
-      { k: 'echo-ns', act: 'go', v: 'nshow', i: TSV.ewait, l: 'No show patients', s: 'Registered, no echo: restore if the report was kept by hand', ok: make },
+      
       { k: 'echo-rep', act: 'echo-grp', v: 'rep', i: TSV.enew, l: 'Echo reporting', s: pN + wN + hN ? [pN ? pN + ' provisional' : '', wN ? wN + ' waiting for the HOD' : '', hN ? hN + ' on hold' : ''].filter(Boolean).join(', ') : 'Provisional, waiting for the HOD, on hold', ok: canEchoPr() || aide, count: pN + wN + hN, blink: !!pN },
       { k: 'echo-prn', act: 'echo-grp', v: 'prn', i: NAV_ICON.echo, l: 'Print final reports', s: (S.echo ? sN + ' signed by the HOD; ' : '') + 'new and old echo records', ok: canEchoPr() || oldSee() || aide }
     ];
-    return '<div class="stiles">' + T.filter(function (t) { return t.ok; }).map(tileHtml).join('') + '</div>';
+    return '<div class="stiles">' + T.filter(function (t) { return t.ok; }).map(tileHtml).join('') + (vidOk() && (canEchoPr() || isAide()) ? bloopTile() : '') + '</div>';
   }
   function vidStepBtn(i) {   // "+ Add video" on every step (not on the steps that only arrange or show)
     var k = EW[i] && EW[i].k;
@@ -18004,6 +18249,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       { k: 'archall', act: 'arch-all', i: NAV_ICON.echo, l: 'PDFs of older reports', s: 'Reports saved before V7.2: made into PDFs in Drive', ok: isAdmin() && !S.v72old },   // V7.2.1
       { k: 'ett-reg', act: 'ett-reg', i: TSV.ereg, l: 'Register ETT patient', s: 'MR No. from the manual register', ok: ettRegOk() },   // V7.2 (item 6)
       { k: 'echo-wait', act: 'echo-tab', v: 'wait', i: S.b11old ? TSV.ewait : TSV.ereg, l: S.b11old ? 'Patients registered for echo' : 'Patients counter', s: nw == null ? 'Waiting for their report' : nw + ' waiting for a report', ok: canEchoSee() },
+      { k: 'echo-bl', act: 'bl-go', i: TSV.ewait, l: 'B-Loop', s: 'PACS: echo loops by date', ok: !S.b11old && vidOk() && (canEchoPr() || isAide()) },   // Bruce 1.1.5
       { k: 'echo-rpt', act: 'echo-grp', v: 'rep', i: TSV.enew, l: 'Echo reporting', s: 'Provisional, waiting for the HOD, on hold', ok: !S.b11old && (canEchoPr() || isAide()) },   // Bruce 1.1.1
       { k: 'echo-new', act: 'ec-new', i: TSV.enew, l: 'Make echo report', s: isAide() && !S.b11old && !aideEd() ? 'Wednesday 08:30 to 14:30' : 'For a patient registered for echo', ok: canEchoMake() || (!S.b11old && isAide()) },
       { k: 'echo-ns', act: 'go', v: 'nshow', i: TSV.ewait, l: 'No show patients', s: 'Registered for echo, no echo: restore if the report was kept by hand', ok: canEchoMake() || (!S.b11old && isAide()) },   // V5.2 (item 71)
@@ -18021,7 +18267,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* 24-11-2026 (V3.4): doctors: the six; nursing staff and others: registration and the Record Room first, OPD / Day Care / ER last */
   var TILE_STD_DOC = ['slipgen', 'reg', 'mrreg', 'opdp', 'dc', 'erp', 'certs'];
   var TILE_STD = ['slipgen', 'reg', 'mrreg', 'vit', 'ecg', 'bd', 'petty', 'slip', 'rbs', 'acct', 'opdp', 'dc', 'erp'];
-  function tileStd() { if (!S.b11old && isAide() && (S.aideOff || !canEnter() || S.me.role === 'eaide')) return ['echo-wait', 'ap-echo', 'echo-new', 'echo-ns', 'echo-rpt', 'echo-list'];   // Bruce 1.1.1: her six tiles on every day
+  function tileStd() { if (!S.b11old && isAide() && (S.aideOff || !canEnter() || S.me.role === 'eaide')) return ['echo-wait', 'ap-echo', 'echo-new', 'echo-rpt', 'echo-list', 'echo-bl'];   // Bruce 1.1.1: her six tiles on every day
     return S.aideOff ? (aideEd() ? ['ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['ap-echo', 'echo-wait', 'echo-list']) : isAide() && !canEnter() ? (aideEd() ? ['echo-reg', 'ap-echo', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns'] : ['echo-reg', 'ap-echo', 'echo-wait', 'echo-list']) : isEchoId() ? TILE_STD_ECHO : !canEnter() ? [] : (S.me && S.me.role === 'doctor' ? TILE_STD_DOC : TILE_STD); }
   var TILE_STD_ECHO = ['ap-echo', 'echo-reg', 'echo-wait', 'echo-new', 'echo-list', 'echo-ns', 'oldrep'];   // V5.2 (item 71): + No show patients
   function myTiles() {          // a change made here wins for a minute over a state that was already on its way from the server
@@ -20313,6 +20559,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'vid-del': vidDel(v, id); break;
       case 'ec-vids': { var vlr = ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === id; })[0] || {}; vidList(id, vlr.name || ''); break; }
       case 'echo-rec': S.echoGrp = 'prn'; S.echoTab = 'list'; S.echoSub = null; setView('echo'); loadEcho(); break;   // Bruce 1.1.1: a page, never a pop-up
+      case 'bl-go': S.blAll = null; S.blErr = ''; setView('bloop'); break;   // Bruce 1.1.5
+      case 'bl-open': blReel(el.getAttribute('data-v'), el.getAttribute('data-s') || '', el.getAttribute('data-n') || ''); break;   // starts at that date's first B-Loop
       case 'echo-grp': S.echoGrp = v; S.echoTab = 'list'; S.echoSub = null; setView('echo'); loadEcho(); break;
       case 'rchg-see': { var rc = (S.rchg || [])[+v]; if (rc) modal('Changed after signing: ' + rc.name, '<p class="muted small">' + h(rc.at.replace('T', ' ').slice(0, 16)) + ' &middot; ' + h(rc.by) + '</p><div class="lb">Before</div><pre style="white-space:pre-wrap;max-height:30vh;overflow:auto;font-size:12px">' + h(rc.b) + '</pre><div class="lb">After</div><pre style="white-space:pre-wrap;max-height:30vh;overflow:auto;font-size:12px">' + h(rc.a) + '</pre>', [{ label: 'Close', cls: 'pri', value: true }]); break; }
       case 'ec-saveprint': echoSave(true); break;
@@ -20569,6 +20817,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (t.id === 'tpvPg') tpvBox(t.value);
     else if (t.id === 'ecQm') { S.echo.mq = t.value; var mq2 = t.value.trim().toLowerCase(), box2 = $('ecMk');   // V3.8: Make echo report: search
       if (box2) box2.innerHTML = echoMakeRows(echoPending().filter(function (p) { return !mq2 || (p.name + ' ' + (p.mr || '')).toLowerCase().indexOf(mq2) >= 0; }), canEchoMake(), canEchoReg()); }
+    else if (t.id === 'blQ') { var bq = String(t.value || '').toLowerCase().trim(); Array.prototype.forEach.call(document.querySelectorAll('details.bld'), function (dd) { var any = false; Array.prototype.forEach.call(dd.querySelectorAll('.blrow'), function (r0) { var on = !bq || r0.getAttribute('data-q').indexOf(bq) >= 0; r0.style.display = on ? 'flex' : 'none'; if (on) any = true; }); dd.style.display = any ? '' : 'none'; if (bq && any) dd.open = true; }); var bn = document.getElementById('blNone'); if (bn) bn.style.display = bq && !Array.prototype.some.call(document.querySelectorAll('details.bld'), function (dd) { return dd.style.display !== 'none'; }) ? '' : 'none'; }   // Bruce 1.1.5: search only inside B-Loop
     else if (t.id === 'usrQ') { var uq = String(t.value || '').toLowerCase().trim(); Array.prototype.forEach.call(document.querySelectorAll('.urow[data-q]'), function (r) { r.style.display = !uq || r.getAttribute('data-q').indexOf(uq) >= 0 ? '' : 'none'; }); }   // Bruce 1.1.1
     else if (t.id === 'oldQ') { S.oldQ = t.value; var vv = $('view'), pos = t.selectionStart; render(); var t2 = $('oldQ'); if (t2) { t2.focus(); try { t2.setSelectionRange(pos, pos); } catch (x) { } } }   // V7.2
     else if (t.id === 'ecQ') { S.echo.q = t.value; var eq = (S.echo.q || '').trim().toLowerCase(), eg = [], el2 = null;
