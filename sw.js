@@ -6,10 +6,10 @@
    the person taps Update now (or after 3 times Later). A copy saved by an older version (without the page's own updater) is refreshed here
    in the background, from this site or from Oracle. OLD switch: SW_V8_OLD = true works as before (newest from the network, saved copy when offline). */
 var SW_V8_OLD = false;
-var PFX = 'cec-census-', CACHE = PFX + 'b1-13';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
-var SHELL_C = 'cec-shell';                       // Bruce 1.0: the app page in use (written by the page on Update now)
-var ORA_APP = 'https://cec-arm-vnic.tail2925e1.ts.net/app/index.html';
-var REG_SW = false;
+var PFX = 'cec-register-', CACHE = PFX + 'b1-13';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
+var SHELL_C = 'cecr-shell';                       // Bruce 1.0: the app page in use (written by the page on Update now)
+var ORA_APP = 'https://cec-arm-vnic.tail2925e1.ts.net/app/register/index.html';
+var REG_SW = true;
 var STATIC = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 var SHELL = ['./', './index.html'].concat(STATIC);
 self.addEventListener('install', function (e) {
@@ -78,7 +78,7 @@ self.addEventListener('fetch', function (e) {
 });
 
 /* 24-11-2026 (V3.3): notifications. The push carries nothing: the app asks the census (with this phone's sign-in) what to show. */
-function cecCfg() { return caches.open('cec-push').then(function (c) { return c.match('./push-cfg'); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }); }
+function cecCfg() { return caches.open('cecr-push').then(function (c) { return c.match('./push-cfg'); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }); }
 self.addEventListener('push', function (e) {
   e.waitUntil(cecCfg().then(function (cfg) {
     if (!cfg || !cfg.url || !cfg.token) throw new Error('no sign-in');
@@ -107,7 +107,7 @@ function cecWifi(cfg) {
   return fetch(cfg.url, { method: 'POST', body: JSON.stringify({ fn: 'apiWifi', args: [cfg.token] }), cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (o) {
     var w = o && o.ok ? (typeof o.result === 'string' ? JSON.parse(o.result) : o.result) : null;
     if (!w || w.demo || !w.cur) return;
-    return caches.open('cec-push').then(function (c) { return c.put('./wifi-kept', new Response(JSON.stringify({ uid: cfg.uid || '', v: w.v, ssid: w.ssid || '', cur: w.cur, at: new Date().toISOString() }))); });
+    return caches.open('cecr-push').then(function (c) { return c.put('./wifi-kept', new Response(JSON.stringify({ uid: cfg.uid || '', v: w.v, ssid: w.ssid || '', cur: w.cur, at: new Date().toISOString() }))); });
   }).catch(function () { });
 }
 self.addEventListener('periodicsync', function (e) {
