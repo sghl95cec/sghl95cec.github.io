@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.9 (10-12-2026 03:00)';
+  var APP_VER = 'CEC Bruce 1.1.10 (10-12-2026 21:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6998,7 +6998,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.b11old = !!st.b11old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old || S.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.b11old = !!st.b11old; S.bl10old = !!st.bl10old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old || S.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -7488,6 +7488,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     try { new MutationObserver(function () { if (due) return; due = true; requestAnimationFrame(function () { due = false; pwTicks(); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
   })();
   function signOut(msg, byUser) {
+    if (!S.bl10old && typeof blcClear === 'function') blcClear();   // Bruce 1.1.10: the B-Loops kept on this phone go
     if (deskDev()) { if (deskPerson() && !S.deskGone) { deskLock(msg); return; } store_('cec_desk', ''); store_('cec_deskp', ''); }   // V5.3 (item 81)
     S.gen = (S.gen || 0) + 1;                              // V4.6 (item 30): answers still on their way for this ID are dropped
     if (S.token && S.me && canTmp() && S.tmp && S.tmp.list && S.tmp.list.length) { try { call('apiTmpDel', [S.token, JSON.stringify({ dev: myDev(), all: true })]).then(null, function () { }); } catch (e) { } }   // 15-11-2026: documents kept for printing go for good
@@ -15678,22 +15679,37 @@ if (typeof module !== 'undefined') module.exports = CEC;
     gumT().then(function (s) {
       snd = !!(s.getAudioTracks && s.getAudioTracks().length); mime = pick();
       var d = vidSheet('<div style="width:100%;max-width:640px">' + (blLogoImg() ? '' : '') +
-        '<div style="position:relative"><video id="vidLive" autoplay playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:8px;display:block"></video><div id="vidOv" style="position:absolute;left:8px;right:8px;top:8px"></div></div>' +
-        '<div id="vidInfo" style="margin:8px 0;color:#fff"></div>' +
+        '<div style="position:relative"><video id="vidLive" autoplay playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:8px;display:block"></video><div id="vidOv" style="position:absolute;left:8px;right:8px;top:8px"></div><div id="vidOvB" style="position:absolute;left:8px;bottom:8px;max-width:66%"></div></div>' +
+        '<div id="vidVw"></div><div id="vidInfo" style="margin:8px 0;color:#fff"></div>' +
         '<div style="display:flex;gap:8px"><button type="button" class="btn" id="vidX">Cancel</button><button type="button" class="btn pri" id="vidGo">Start</button></div></div>');
       var v = d.querySelector('#vidLive'), go = d.querySelector('#vidGo'), info = d.querySelector('#vidInfo'), ov = d.querySelector('#vidOv'), rec = null, parts = [], t0 = 0, tm = null, raf = 0;
-      var er = (S.ef && S.ef.r) || {}, lab = [String(er.name || '').toUpperCase().trim(), er.mr ? 'MR ' + er.mr : '', String(tag || '')].filter(Boolean).join(' \u00b7 ');   // her words 18:59: name, MR No. and the part, on the picture
+      var er = (S.ef && S.ef.r) || {}, lab = [String(er.name || '').toUpperCase().trim(), er.mr ? 'MR ' + er.mr : '', String(tag || '')].filter(Boolean).join(' \u00b7 ');
+      var nm1 = String(er.name || '').toUpperCase().trim(), mr1 = er.mr ? 'MR ' + er.mr : '', vw = '', tag0 = String(tag || ''), ovB = d.querySelector('#vidOvB'), vwEl = d.querySelector('#vidVw');   // Bruce 1.1.10
+      var tagNow = function () { return (tag0 + (vw ? (tag0 ? ' \u00b7 ' : '') + vw : '')).slice(0, 80); };   // the part, then the view
+      var labH = function () { return S.bl10old ? h(lab) : h(nm1) + (mr1 ? (nm1 ? '<br>' : '') + h(mr1) : ''); };   // her words 18:59: name, MR No. and the part, on the picture
       var LBL = 'color:#fff;font-weight:700;font-size:13px;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px';
+      var FL = ';flex:1;min-width:0';   // 1.1.10: the preview like the clip: thin shadow on a soft strip (the thick outline ran the letters together)
+      if (!S.bl10old) { LBL = 'color:#fff;font-weight:700;font-size:13px;letter-spacing:.4px;line-height:1.35;text-shadow:0 1px 2px rgba(0,0,0,.7);background:rgba(0,0,0,.42);border-radius:6px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px'; FL = ';flex:0 1 auto;min-width:0;margin-right:auto;white-space:normal;max-width:64%'; }
       var mb = function () { return Math.max(1, Math.round((Q[q].bps + (snd ? 64000 : 0)) * len / 8 / 1048576)); };
       var pills = function (k, opts, cur) { return '<div style="display:flex;gap:6px;margin-top:6px">' + opts.map(function (o) { return '<button type="button" data-vq="' + k + '" data-x="' + o[0] + '" style="' + vpill(o[0] === cur) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+      var vwDraw = function () {   // 1.1.10: the views, fixed capsules under the picture (optional); the part and view low on the left of the picture
+        if (S.bl10old) return;
+        var t = tagNow(); ovB.innerHTML = t ? '<div style="' + LBL + ';margin:0;white-space:normal;display:inline-block">' + h(t) + '</div>' : '';
+        if (rec) { vwEl.innerHTML = ''; return; }
+        var full = ''; BLV.forEach(function (o) { if (o[0] === vw) full = o[1]; });
+        vwEl.innerHTML = '<div style="color:#fff;font-size:13px;margin:8px 0 5px"><b>View</b> <span style="color:#c9d4ce">' + (vw ? '&middot; ' + h(full) : '(optional: tap one; tap again to clear)') + '</span></div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px">' + BLV.map(function (o) { return '<button type="button" data-vw="' + h(o[0]) + '" aria-label="' + h(o[1]) + '" style="' + vpill(o[0] === vw) + ';padding:4px 10px;font-size:13px;white-space:nowrap">' + h(o[0]) + '</button>'; }).join('') + '</div>';
+      };
       var draw = function () {
-        if (rec) { ov.innerHTML = '<div style="display:flex;gap:8px"><div style="' + LBL + ';flex:1;min-width:0">' + h(lab) + '</div><div style="' + LBL + '">' + h(blNow()) + '</div></div><span style="' + VCAP + ';border-color:#e53935"><span style="color:#ff5252">&#9679;</span> ' + q + 'p &middot; ' + (len === 60 ? '1 min' : '30 s') + '</span>'; return; }
+        if (rec) { vwDraw(); ov.innerHTML = '<div style="display:flex;gap:8px' + (S.bl10old ? '' : ';align-items:flex-start') + '"><div style="' + LBL + FL + '">' + labH() + '</div><div style="' + LBL + (S.bl10old ? '' : ';flex:0 0 auto') + '">' + h(blNow()) + '</div></div><span style="' + VCAP + ';border-color:#e53935"><span style="color:#ff5252">&#9679;</span> ' + q + 'p &middot; ' + (len === 60 ? '1 min' : '30 s') + '</span>'; return; }
         var qp = pills('q', [['720', '720p'], ['1080', '1080p']], q), lp = pills('l', [['30', '30 s'], ['60', '1 min']], String(len));
-        ov.innerHTML = '<div style="display:flex;gap:8px"><div style="' + LBL + ';flex:1;min-width:0">' + h(lab) + '</div><div style="' + LBL + '">' + h(blNow()) + '</div></div><div style="display:flex;gap:6px;align-items:center"><span style="flex:1"></span><button type="button" data-vc="all" aria-label="B-Loop settings" style="' + VCAP + ';font-size:17px;padding:3px 10px">&#9881;</button></div>' +
+        ov.innerHTML = '<div style="display:flex;gap:8px' + (S.bl10old ? '' : ';align-items:flex-start') + '"><div style="' + LBL + FL + '">' + labH() + '</div><div style="' + LBL + (S.bl10old ? '' : ';flex:0 0 auto') + '">' + h(blNow()) + '</div></div><div style="display:flex;gap:6px;align-items:center"><span style="flex:1"></span><button type="button" data-vc="all" aria-label="B-Loop settings" style="' + VCAP + ';font-size:17px;padding:3px 10px">&#9881;</button></div>' +
           (open === 'q' ? qp : open === 'l' ? lp : open === 'all' ? '<div style="display:inline-block;background:rgba(0,0,0,.72);border-radius:14px;padding:8px 10px;margin-top:6px;color:#fff;font-size:13px">Quality' + qp + '<div style="margin-top:8px">Length</div>' + lp + '</div>' : '');
+        vwDraw();
         info.textContent = 'About ' + mb() + ' MB at most; it stops by itself after ' + (len === 60 ? '1 minute' : '30 seconds') + '.' + (snd ? ' With sound.' : ' No sound: the microphone is not allowed.');
       };
       v.srcObject = s; draw(); v.play().then(null, function () { });
+      vwEl.onclick = function (e) { if (rec || !e.target.closest) return; var b = e.target.closest('[data-vw]'); if (!b) return; var x = b.getAttribute('data-vw'); vw = vw === x ? '' : x; draw(); };   // 1.1.10
       setTimeout(function () { if (!v.videoWidth && !rec && d.parentNode) { try { s.getTracks().forEach(function (x) { x.stop(); }); } catch (e) { } gumT().then(function (s2) { s = s2; v.srcObject = s2; v.play().then(null, function () { }); }, function () { toast('The camera did not start: tap Cancel and try again.'); }); } }, 4500);   // 1.1.5: no picture after 4.5 s: opened again
       ov.onclick = function (e) {
         if (rec || !e.target.closest) return;
@@ -15709,6 +15725,37 @@ if (typeof module !== 'undefined') module.exports = CEC;
           try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) { }
           return gum().then(function (s2) { s = s2; v.srcObject = s2; });
         }).then(null, function () { toast('This phone could not change the quality.'); });
+      };
+      var engrave2 = function () {   // 1.1.10 (her screenshot 19:38): name and MR No. on two lines (never cut), the date on the right, the part and view low on the left; thin shadow on a soft strip
+        var W = v.videoWidth, H = v.videoHeight, cv = document.createElement('canvas'); if (!W || !H || !cv.captureStream) return s;
+        cv.width = W; cv.height = H; var g = cv.getContext('2d'), ovc = document.createElement('canvas'); ovc.width = W; ovc.height = H; var o = ovc.getContext('2d');
+        var fs = Math.max(16, Math.round(Math.min(H * 0.045, W * 0.04))), m = Math.round(fs * 0.7), pd = Math.round(fs * 0.32), lh = Math.round(fs * 1.25), lg = blLogoImg();
+        var F = function (px) { o.font = '700 ' + px + 'px Arial, Helvetica, sans-serif'; try { o.letterSpacing = Math.max(1, Math.round(px * 0.04)) + 'px'; } catch (e) { } };
+        var fit = function (t, room) {   // smaller letters first (down to 3/4), then the end shortened only if still too long
+          var px = fs; F(px); while (px > Math.round(fs * 0.75) && o.measureText(t).width > room) { px--; F(px); }
+          var u = t; if (o.measureText(u).width > room) { while (u.length > 3 && o.measureText(u + '…').width > room) u = u.slice(0, -1); u = u.trim() + '…'; }
+          return { t: u, px: px, w: o.measureText(u).width };
+        };
+        var box = function (x, y, w, hh) { o.fillStyle = 'rgba(0,0,0,.42)'; o.beginPath(); if (o.roundRect) o.roundRect(x, y, w, hh, Math.round(fs * 0.3)); else o.rect(x, y, w, hh); o.fill(); };
+        var txt = function (a, x, y) { F(a.px); o.textBaseline = 'middle'; o.shadowColor = 'rgba(0,0,0,.7)'; o.shadowBlur = Math.max(2, Math.round(a.px / 9)); o.shadowOffsetY = 1; o.fillStyle = '#fff'; o.fillText(a.t, x, y); o.shadowBlur = 0; o.shadowOffsetY = 0; };
+        F(fs); var dt = { t: blNow(), px: fs, w: o.measureText(blNow()).width };
+        var lgW = Math.round(Math.min(W, H) * 0.28), lgH = 0, logo = function () { if (lgH || !(lg.complete && lg.naturalWidth)) return; lgH = Math.round(lgW * lg.naturalHeight / lg.naturalWidth); o.globalAlpha = 0.92; o.drawImage(lg, W - m - lgW, H - m - lgH, lgW, lgH); o.globalAlpha = 1; };
+        var wrap = function (t, room) {   // a long name goes on two lines rather than being cut
+          var a = fit(t, room); if (a.t === t) return [a];
+          var px = Math.round(fs * 0.85), w = t.split(/\s+/), l1 = ''; F(px);
+          while (w.length > 1 && o.measureText((l1 ? l1 + ' ' : '') + w[0]).width <= room) l1 = (l1 ? l1 + ' ' : '') + w.shift();
+          if (!l1) return [a];
+          var a2 = fit(w.join(' '), room), q = Math.min(px, a2.px), one = function (u) { F(q); return { t: u, px: q, w: o.measureText(u).width }; };
+          return [one(l1), one(a2.t)];   // both lines the same size
+        };
+        var roomL = W - 2 * m - (dt.w + 2 * pd) - fs - 2 * pd, rows = (nm1 ? wrap(nm1, roomL) : []).concat(mr1 ? [fit(mr1, roomL)] : []);
+        if (rows.length) { box(m, m, Math.max.apply(null, rows.map(function (a) { return a.w; })) + 2 * pd, (rows.length - 1) * lh + fs + 2 * pd); rows.forEach(function (a, i) { txt(a, m + pd, m + pd + i * lh + Math.round(fs / 2)); }); }
+        box(W - m - dt.w - 2 * pd, m, dt.w + 2 * pd, fs + 2 * pd); txt(dt, W - m - dt.w - pd, m + pd + Math.round(fs / 2));
+        var t3 = tagNow(); if (t3) { var a3 = fit(t3, W - 2 * m - 2 * pd - lgW - m); box(m, H - m - fs - 2 * pd, a3.w + 2 * pd, fs + 2 * pd); txt(a3, m + pd, H - m - pd - Math.round(fs / 2)); }
+        logo();
+        var fr = function () { g.drawImage(v, 0, 0, W, H); if (!lgH) logo(); g.drawImage(ovc, 0, 0); raf = requestAnimationFrame(fr); };   // the words are drawn once; each frame only lays them over the picture
+        fr();
+        return new MediaStream(cv.captureStream(30).getVideoTracks().concat(s.getAudioTracks()));
       };
       var engrave = function () {   // 1.1.4: name · MR · part on the left, the date on the right, the B-Loop logo low on the right: in every frame, so they stay when shared
         var W = v.videoWidth, H = v.videoHeight, cv = document.createElement('canvas'); if (!W || !H || !cv.captureStream) return s;
@@ -15727,13 +15774,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
       d.querySelector('#vidX').onclick = d._close;
       go.onclick = function () {
         if (rec) { if (rec.state !== 'inactive') rec.stop(); return; }
-        try { var ro = { videoBitsPerSecond: Q[q].bps }; if (snd) ro.audioBitsPerSecond = 64000; if (mime) ro.mimeType = mime; var rs = s; try { rs = lab ? engrave() : s; } catch (e0) { rs = s; } rec = new MediaRecorder(rs, ro); } catch (e) { rec = null; toast('This phone cannot record video here.'); return end(); }
+        try { var ro = { videoBitsPerSecond: Q[q].bps }; if (snd) ro.audioBitsPerSecond = 64000; if (mime) ro.mimeType = mime; var rs = s; try { rs = S.bl10old ? (lab ? engrave() : s) : (lab || vw ? engrave2() : s); } catch (e0) { rs = s; } rec = new MediaRecorder(rs, ro); } catch (e) { rec = null; toast('This phone cannot record video here.'); return end(); }
         open = ''; draw();
         rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
         rec.onstop = function () {
           var b = new Blob(parts, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] }); end();
           if (!b.size) return toast('Nothing was recorded.');
-          var c = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), rid: rid, tag: String(tag || '').slice(0, 80), at: Date.now(), mime: b.type, blob: b, by: S.me ? S.me.name : '', q: q };
+          var c = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), rid: rid, tag: S.bl10old ? String(tag || '').slice(0, 80) : tagNow(), at: Date.now(), mime: b.type, blob: b, by: S.me ? S.me.name : '', q: q };
           vdbDo('readwrite', function (st) { return st.put(c); }).then(function () { toast('B-Loop saved; it uploads in the background.'); vidLocal().then(function () { vidRedraw(); vidPump(); }); },
             function () { toast('The B-Loop could not be saved on this phone (storage full?).'); });
         };
@@ -16060,6 +16107,72 @@ if (typeof module !== 'undefined') module.exports = CEC;
           }).join('') + '</div></details>';
       }).join('') + '</div>';
   }
+  /* ---------- Bruce 1.1.10: B-Loops play from the phone; views; the full-length copy for sharing ---------- */
+  var BLV = [['PLAX', 'Parasternal long axis'], ['RV inflow', 'Parasternal RV inflow'], ['PSAX AV', 'Parasternal short axis, aortic valve level'], ['PSAX MV', 'Parasternal short axis, mitral valve level'],
+    ['PSAX PM', 'Parasternal short axis, papillary muscle level'], ['PSAX apex', 'Parasternal short axis, apical level'], ['A4C', 'Apical 4 chamber'], ['A5C', 'Apical 5 chamber'], ['A2C', 'Apical 2 chamber'],
+    ['A3C', 'Apical 3 chamber (apical long axis)'], ['Subcostal', 'Subcostal 4 chamber'], ['IVC', 'Subcostal, inferior vena cava'], ['Suprasternal', 'Suprasternal, aortic arch']];
+  var BLC = { p: {}, mem: {}, ord: [] };   // p: whole-clip downloads on their way (one per clip, shared by the player, the next clip and Share); mem: the last clips of this session
+  var BLC_MAX = 300 * 1048576, BLC_DAYS = 7;
+  function blSrv(rid, id) { return (VID.srv[rid] || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function blcKey(id, fx) { return location.origin + '/__bloop/' + encodeURIComponent(id) + (fx === 1 ? '.f' : '.o'); }   // .f = the full-length copy Oracle made
+  function blcIdx(a) { if (a) return store_('cec_blc', a); var x = store_('cec_blc'); return Array.isArray(x) ? x : []; }
+  function blcMem(k, b) { BLC.mem[k] = b; BLC.ord = BLC.ord.filter(function (x) { return x !== k; }); BLC.ord.push(k); while (BLC.ord.length > 6) delete BLC.mem[BLC.ord.shift()]; }   // the phone's memory: 6 clips at most
+  function blcGet(k) {
+    if (BLC.mem[k]) return Promise.resolve(BLC.mem[k]);
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open('cec-bloop').then(function (c) { return c.match(k); }).then(function (r) { return r ? r.blob() : null; }).then(function (b) {
+      if (!b || !b.size) return null;
+      blcMem(k, b); var a = blcIdx(); a.forEach(function (x) { if (x.k === k) x.t = rNow(); }); blcIdx(a); return b;
+    }, function () { return null; });
+  }
+  function blcPut(k, b) {   // kept on this phone: the newest 300 MB of the last 7 days
+    blcMem(k, b); if (!window.caches || !b || b.size > 150 * 1048576) return;
+    caches.open('cec-bloop').then(function (c) {
+      return c.put(k, new Response(b, { headers: { 'Content-Type': b.type || 'video/mp4' } })).then(function () {
+        var a = blcIdx().filter(function (x) { return x.k !== k; }), tot = 0, keep = [], gone = []; a.push({ k: k, s: b.size, t: rNow() });
+        a.sort(function (x, y) { return y.t - x.t; }).forEach(function (x) { tot += x.s; if (tot > BLC_MAX || rNow() - x.t > BLC_DAYS * 86400000) gone.push(x); else keep.push(x); });
+        blcIdx(keep); gone.forEach(function (x) { c.delete(x.k).then(null, function () { }); });
+      });
+    }).then(null, function () { });   // the phone's space is full: the clip still plays from memory
+  }
+  function blcClear() { BLC.mem = {}; BLC.ord = []; store_('cec_blc', []); try { if (window.caches) caches.delete('cec-bloop').then(null, function () { }); } catch (e) { } }   // signing out: no patient video stays on the phone
+  function blFetch(url, o, size) {   // the whole clip with its %; a road that sends nothing for 30 s is given up (Tap to try again)
+    var ac = window.AbortController ? new AbortController() : null, tm = 0, kick = function () { clearTimeout(tm); tm = setTimeout(function () { if (ac) ac.abort(); }, 30000); };
+    kick();
+    return fetch(url, { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function (r) {
+      if (!r.ok) { var e = new Error(r.status === 404 ? 'This B-Loop is no longer on the server.' : r.status === 403 ? 'Not allowed: sign in again.' : 'The census server answered ' + r.status + '.'); e.code = r.status; throw e; }
+      var tot = +r.headers.get('Content-Length') || size || 0, got = 0, parts = [], ty = (r.headers.get('Content-Type') || 'video/mp4').split(';')[0];
+      if (!r.body || !r.body.getReader) return r.blob();
+      var rd = r.body.getReader(), step = function () { return rd.read().then(function (x) { if (x.done) return new Blob(parts, { type: ty }); kick(); parts.push(x.value); got += x.value.length; if (tot) o.pct = Math.min(99, Math.floor(100 * got / tot)); return step(); }); };
+      return step();
+    }).then(function (b) { clearTimeout(tm); if (!b || !b.size) throw new Error('The B-Loop came empty.'); return b; },
+      function (e) { clearTimeout(tm); if (e && (e.name === 'AbortError' || e.name === 'TypeError')) { var x = new Error('The connection to the census server stopped.'); x.net = 1; throw x; } throw e; });
+  }
+  function blGet(rid, c, srv) {   // the whole clip: this phone's own recording, else this session, else this phone's store, else Oracle (once, shared). srv: Oracle's copy only
+    var lc = srv ? null : VID.loc.filter(function (x) { return x.id === c.id; })[0];
+    if (lc && lc.blob) return Promise.resolve(lc.blob);
+    var s = blSrv(rid, c.id) || c, k = blcKey(c.id, s.fx === 1 ? 1 : 0);
+    if (BLC.p[k]) return BLC.p[k].pr;
+    var o = BLC.p[k] = { pct: 0 };
+    o.pr = blcGet(k).then(function (b) {
+      if (b) return b;
+      return vidTk('vr', rid).then(function (t) { return blFetch(ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id), o, s.size); }).then(function (b2) { blcPut(k, b2); return b2; });
+    }).then(function (b) { delete BLC.p[k]; return b; }, function (e) { delete BLC.p[k]; if (e && e.code === 403) VID.tk = {}; throw e; });
+    return o.pr;
+  }
+  function blPct(rid, c) { var s = blSrv(rid, c.id) || c, o = BLC.p[blcKey(c.id, s.fx === 1 ? 1 : 0)]; return o ? o.pct : 0; }
+  function blShare(rid, c, lc) {   // Share / Download: the full-length MP4 Oracle made (WhatsApp then has the whole loop)
+    var old = function () { return lc && lc.blob ? Promise.resolve(lc.blob) : blGet(rid, c, true); };   // an older video store, or no ffmpeg there: as before
+    var s = blSrv(rid, c.id);
+    if (s && s.fx === 1) return blGet(rid, s, true);
+    if (lc && !lc.up && VID.srv[rid] && VID.srv[rid].fix) return Promise.reject(new Error('This B-Loop is still uploading. Share it when the upload has finished.'));
+    return vidLoad(rid, true).then(function () {
+      var s2 = blSrv(rid, c.id);
+      if (s2 && s2.fx === 1) return blGet(rid, s2, true);
+      if (VID.srv[rid] && VID.srv[rid].fix && (!s2 || s2.fx === 0)) throw new Error(s2 ? 'The census server is still making the full-length copy. Try Share again in a minute.' : 'This B-Loop is still uploading. Share it when the upload has finished.');
+      return old();
+    }, function () { return old(); });
+  }
   function blReel2(rid, startId, name, again) {   // the reel: two layers that follow the finger
     var L = vidAll(rid).slice().sort(function (a, b) { return a.at - b.at; });
     if (!again && oraOn()) { var miss = !L.length || (startId && !L.some(function (c) { return c.id === startId; })); if (miss || !VID.srv[rid]) ptoast('Opening the B-Loops…'); return vidLoad(rid, !!miss).then(function () { blReel2(rid, startId, name, 1); }, function (e) { if (L.length) blReel2(rid, startId, name, 1); else toast(errText(e)); }); }   // every B-Loop of the report: the phone's and the server's
@@ -16071,12 +16184,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var d = vidSheet('');
     d.style.padding = '0'; d.style.background = '#000'; d.style.display = 'block';
     d.innerHTML = '<div id="blR" style="position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none">' +
-      '<div id="blT" style="position:absolute;inset:0"></div>' +
+      '<div id="blT" style="position:absolute;' + (S.bl10old ? 'inset:0' : 'left:0;right:0;top:46px;bottom:56px') + '"></div>' +
       '<div id="blMsg" style="position:absolute;left:0;right:0;top:46%;text-align:center;color:#fff;font-size:15px;pointer-events:none;' + TS + '"></div>' +
+      (S.bl10old ? '' : '<div id="blLd" style="position:absolute;left:0;right:0;top:calc(46% - 74px);text-align:center;display:none;pointer-events:none"><img src="' + BL_WHITE + '" alt="B-Loop" style="height:40px;animation:blPulse 1.4s ease-in-out infinite">' +
+        '<div style="margin:12px auto 0;width:150px;height:3px;background:rgba(255,255,255,.22);border-radius:2px;overflow:hidden"><span id="blLdF" style="display:block;height:3px;width:0;border-radius:2px;background:linear-gradient(90deg,#22d3ee,#a855f7,#ec4899);transition:width .3s"></span></div></div>') +
       '<div style="position:absolute;left:0;right:0;top:0;padding:10px 12px 18px;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,0));display:flex;align-items:center;color:#fff">' +
         '<button type="button" id="blX" aria-label="Back" style="background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 8px 2px 0">&lsaquo;</button><span style="flex:1"></span>' +
         '<span id="blN" style="font-size:13px;' + TS + '"></span></div>' +
-      '<div id="blRail" style="position:absolute;right:12px;bottom:90px;display:flex;flex-direction:column;align-items:center;gap:18px"></div>' +
+      '<div id="blRail" style="position:absolute;right:12px;bottom:' + (S.bl10old ? 90 : 150) + 'px;display:flex;flex-direction:column;align-items:center;gap:18px"></div>' +
       '<div id="blBar" style="position:absolute;left:14px;right:14px;bottom:26px;height:24px;cursor:pointer">' +
         '<div style="position:absolute;left:0;right:0;top:10px;height:3px;background:rgba(255,255,255,.35);border-radius:2px"></div>' +
         '<div id="blFill" style="position:absolute;left:0;top:10px;height:3px;width:0;background:#fff;border-radius:2px"></div>' +
@@ -16088,17 +16203,23 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var v = document.createElement('video'); v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block';
       w.appendChild(v); T.appendChild(w); return { w: w, v: v, i: -1, burl: '', url: '', gen: 0 };
     };
-    var A = mk(), Bv = mk();
+    var A = mk(), Bv = mk(), ld = d.querySelector('#blLd'), ldF = d.querySelector('#blLdF'); if (ld) blLoading('');   // 1.1.10: blLoading adds the animation's style once
     var Hh = function () { return R.clientHeight || window.innerHeight || 800; };
     var place = function (p, y, anim) { p.w.style.transition = anim ? 'transform .34s cubic-bezier(.2,.8,.2,1)' : 'none'; p.w.style.transform = 'translate3d(0,' + Math.round(y) + 'px,0)'; };
-    var unload = function (p) { p.gen++; p.v.onerror = null; try { p.v.pause(); p.v.removeAttribute('src'); p.v.load(); } catch (e) { } if (p.burl) URL.revokeObjectURL(p.burl); p.burl = ''; p.url = ''; p.i = -1; };
+    var unload = function (p) { p.gen++; p.wait = 0; p.err = ''; p.v.onerror = null; try { p.v.pause(); p.v.removeAttribute('src'); p.v.load(); } catch (e) { } if (p.burl) URL.revokeObjectURL(p.burl); p.burl = ''; p.url = ''; p.i = -1; };
     var playP = function (p) { p.v.play().then(null, function (e) { if (e && e.name === 'NotAllowedError' && !p.v.muted) { p.v.muted = true; p.v.play().then(function () { if (p === A) msg.textContent = 'Tap the video for sound.'; }, function () { }); } }); };
     var durFix = function (v) { if (!isFinite(v.duration)) { var back = function () { v.removeEventListener('timeupdate', back); try { v.currentTime = 0; } catch (e) { } }; v.addEventListener('timeupdate', back); try { v.currentTime = 1e101; } catch (e) { } } };
     var loadP = function (p, i, muted) {
-      if (p.i === i) { p.v.muted = !!muted; playP(p); return; }
+      if (p.i === i && !p.err) { p.v.muted = !!muted; playP(p); return; }
       unload(p); p.i = i; var g = ++p.gen, c = L[i], lc = VID.loc.filter(function (x) { return x.id === c.id; })[0];
       p.v.muted = !!muted; p.v.onloadedmetadata = function () { durFix(p.v); };
       if (lc) { p.burl = URL.createObjectURL(lc.blob); p.v.src = p.burl; return playP(p); }
+      if (!S.bl10old) {   // 1.1.10: the whole clip first (with its %), then the loop from the phone's memory
+        p.wait = 1; if (p === A) msg.textContent = 'Loading ' + blPct(rid, c) + '%';
+        blGet(rid, c).then(function (b) { if (g !== p.gen) return; p.wait = 0; p.burl = URL.createObjectURL(b); BC[c.id] = b; p.v.src = p.burl; if (p === A) { msg.textContent = ''; pre(); } if (p === A || drag) playP(p); },
+          function (e) { if (g !== p.gen) return; p.wait = 0; p.err = errText(e) || 'The B-Loop could not be loaded.'; if (p === A) msg.textContent = p.err + ' Tap to try again.'; });
+        return;
+      }
       if (p === A) msg.textContent = 'Opening…';
       vidTk('vr', rid).then(function (t) {
         if (g !== p.gen) return;
@@ -16109,7 +16230,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
         p.v.src = p.url; playP(p);
       }, function (e) { if (p === A) msg.textContent = errText(e); });
     };
-    var closeAll = function () { if (raf) cancelAnimationFrame(raf); unload(A); unload(Bv); if (d.parentNode) d.parentNode.removeChild(d); };
+    var shown = true, pre = function () {   // 1.1.10: while this loop plays, the next one (then the one before) comes to the phone, one at a time
+      var n = [idx + 1, idx - 1].filter(function (i) { return i >= 0 && i < L.length; }), one = function () { var i = n.shift(); if (i == null || !shown) return; blGet(rid, L[i]).then(one, function () { }); }; one();
+    };
+    var closeAll = function () { shown = false; if (raf) cancelAnimationFrame(raf); unload(A); unload(Bv); if (d.parentNode) d.parentNode.removeChild(d); };
     d._close = function () { if (shp) return shut(); if (pan) return panShut(); closeAll(); };   // the phone's Back: the open panel first, then the reel
     d.querySelector('#blX').onclick = closeAll;
     var cur = function () { return L[idx]; };
@@ -16122,6 +16246,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     };
     var prog = function () {
       var v = A.v, du = v.duration, f = isFinite(du) && du > 0 ? Math.min(1, v.currentTime / du) : 0;
+      if (!S.bl10old) { var pc = A.wait && A.i >= 0 ? blPct(rid, L[A.i]) : -1; if (ld) { ld.style.display = pc >= 0 ? 'block' : 'none'; if (pc >= 0) ldF.style.width = pc + '%'; } if (pc >= 0) msg.textContent = 'Loading ' + pc + '%'; else if (A.err && !msg.textContent) msg.textContent = A.err + ' Tap to try again.'; }   // 1.1.10
       fill.style.width = (100 * f) + '%'; dot.style.left = (100 * f) + '%'; raf = requestAnimationFrame(prog);
     };
     var settle = function (k) {   // the new loop is in place: it plays with its sound; the old one stops
@@ -16157,7 +16282,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (!dir) return back0(0);
       if (Math.abs(dy) > Hh() * 0.2 || Math.abs(dy) / dt > 0.5) commit(dir); else back0(dir);
     });
-    var tapPlay = function () { var v = A.v; if (v.muted) { v.muted = false; msg.textContent = ''; return; } if (v.paused) { v.play().then(null, function () { }); d.querySelector('#blPause').style.display = 'none'; } else { v.pause(); d.querySelector('#blPause').style.display = 'block'; } };
+    var tapPlay = function () { if (!S.bl10old && A.err) { var ri = idx; A.i = -1; msg.textContent = ''; return loadP(A, ri, false); }   // 1.1.10: Tap to try again
+      var v = A.v; if (v.muted) { v.muted = false; msg.textContent = ''; return; } if (v.paused) { v.play().then(null, function () { }); d.querySelector('#blPause').style.display = 'none'; } else { v.pause(); d.querySelector('#blPause').style.display = 'block'; } };
     T.addEventListener('click', function () { if (!('ontouchstart' in window)) tapPlay(); });
     var wl = 0; R.addEventListener('wheel', function (e) { if (Date.now() - wl < 600 || Math.abs(e.deltaY) < 30) return; wl = Date.now(); go(e.deltaY > 0 ? 1 : -1); }, { passive: true });
     d.tabIndex = -1; d.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') go(1); else if (e.key === 'ArrowUp') go(-1); }); try { d.focus(); } catch (e) { }
@@ -16167,27 +16293,33 @@ if (typeof module !== 'undefined') module.exports = CEC;
     bar.addEventListener('touchend', function () { seekOn = false; });
     bar.addEventListener('mousedown', function (e) { seek(e); });
     /* share (the video only; counted) and download */
+    var blWatch = function (lab) {   // 1.1.10: the % while the full-length copy comes
+      if (S.bl10old) return function () { };
+      var c = cur(), iv = setInterval(function () { var s0 = blSrv(rid, c.id); if (!s0) return; var o = BLC.p[blcKey(c.id, s0.fx === 1 ? 1 : 0)]; if (o && o.pct) msg.textContent = lab + ' ' + o.pct + '%'; }, 300);
+      return function () { clearInterval(iv); };
+    };
     var shut = function () { if (shp && shp.parentNode) shp.parentNode.removeChild(shp); shp = null; };
     var blobOf = function () {
       var c = cur(), lc = VID.loc.filter(function (x) { return x.id === c.id; })[0];
+      if (!S.bl10old) return blShare(rid, c, lc);   // 1.1.10: the full-length copy
       if (lc) return Promise.resolve(lc.blob);
       if (BC[c.id]) return Promise.resolve(BC[c.id]);
       return (A.url ? Promise.resolve(A.url) : vidTk('vr', rid).then(function (t) { return ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id); })).then(function (u) { return vidFetchP(u, msg, c.size); }).then(function (b) { BC[c.id] = b; return b; });
     };
     var fname = function (b) { var c = cur(); return ('B-Loop ' + who + ' ' + (c.tag || '')).replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() + (/mp4/.test(b.type) ? '.mp4' : '.webm'); };
     var doShare = function () {
-      shut(); var c = cur(); msg.textContent = 'Preparing to share…';
+      shut(); var c = cur(); msg.textContent = 'Preparing to share…'; var unw = blWatch('Preparing to share');
       blobOf().then(function (b) {
-        msg.textContent = ''; var fn = fname(b), f = null; try { f = new File([b], fn, { type: b.type }); } catch (e) { f = null; }
+        unw(); msg.textContent = ''; var fn = fname(b), f = null; try { f = new File([b], fn, { type: b.type }); } catch (e) { f = null; }
         if (!(f && navigator.canShare && navigator.canShare({ files: [f] }))) { msg.textContent = 'This phone cannot share files from here; use Download.'; return; }
         return navigator.share({ files: [f], title: fn }).then(function () {
           return api('apiBlcShare', JSON.stringify({ rid: rid, vid: c.id })).then(function (o) { if (o) { C = o; railDraw(); } }, function () { });
         }, function (e) { if (e && e.name === 'NotAllowedError') msg.textContent = 'Ready: tap Share again.'; });
-      }, function (e) { msg.textContent = errText(e); });
+      }, function (e) { unw(); msg.textContent = errText(e); });
     };
     var doDl = function () {
-      shut(); msg.textContent = 'Preparing…';
-      blobOf().then(function (b) { var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = fname(b); document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); msg.textContent = 'Saved to the phone’s Downloads.'; setTimeout(function () { if (msg.textContent.indexOf('Saved') === 0) msg.textContent = ''; }, 2500); }, function (e) { msg.textContent = errText(e); });
+      shut(); msg.textContent = 'Preparing…'; var unw = blWatch('Preparing');
+      blobOf().then(function (b) { unw(); var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = fname(b); document.body.appendChild(a); a.click(); a.parentNode.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); msg.textContent = 'Saved to the phone’s Downloads.'; setTimeout(function () { if (msg.textContent.indexOf('Saved') === 0) msg.textContent = ''; }, 2500); }, function (e) { unw(); msg.textContent = errText(e); });
     };
     /* comments: a panel from below; the loop goes on above it */
     var panShut = function () { if (pan && pan.parentNode) pan.parentNode.removeChild(pan); pan = null; };
@@ -16245,7 +16377,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function vidLoad(rid, force) {   // the clips Oracle already has for this report
     if (!rid || S.b11old || !oraOn()) return Promise.resolve([]);
     if (!force && VID.srv[rid] && Date.now() - (VID.srvAt[rid] || 0) < 60000) return Promise.resolve(VID.srv[rid]);
-    return vidTk('vr', rid).then(function (t) { return vidPost('/media/vid/list', t, ''); }).then(function (j) { VID.srv[rid] = j.clips || []; VID.srvAt[rid] = Date.now(); VID.srv[rid].keep = j.keep || 0; return VID.srv[rid]; });
+    return vidTk('vr', rid).then(function (t) { return vidPost('/media/vid/list', t, ''); }).then(function (j) { VID.srv[rid] = j.clips || []; VID.srvAt[rid] = Date.now(); VID.srv[rid].keep = j.keep || 0; VID.srv[rid].fix = j.fix || 0; return VID.srv[rid]; });
   }
   function vidAll(rid) { return VID.loc.filter(function (c) { return c.rid === rid; }).map(function (c) { return { id: c.id, tag: c.tag, at: c.at, loc: true, up: !!c.up }; }).concat((VID.srv[rid] || []).filter(function (c) { return !VID.loc.some(function (x) { return x.id === c.id; }); })); }
   function vidRowsHtml(rid, edit) {
