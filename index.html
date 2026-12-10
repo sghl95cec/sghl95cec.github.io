@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.11 (10-12-2026 22:30)';
+  var APP_VER = 'CEC Bruce 1.2 (11-12-2026 06:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6807,7 +6807,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     },
       function (e) {
         if (staleGen(gen)) return new Promise(function () { });             // V4.6 (item 30)
-        if (e && e.offline) { if (navigator.onLine === false) { if (!S.offline) { S.offline = true; renderBanner(); } } else if (!S.slow) slowSoon(); } else if (isAuthErr(e)) { if (dk) deskGone(errText(e)); else signOut(errText(e)); }
+        if (e && e.offline) { if (navigator.onLine === false) { if (!S.offline) { S.offline = true; renderBanner(); } } else if (!S.slow) slowSoon(); } else if (isAuthErr(e)) { if (!S.b12old && WIPE_RE.test(errText(e))) wipePhone(); if (dk) deskGone(errText(e)); else signOut(errText(e)); }
         else if (/OFFHOURS:/.test((e && e.message) || String(e)) && !S.offHours && fn !== 'apiState') setTimeout(function () { loadState().then(function () { if (S.offHours) { S.form = null; closeModal(); render(); } }, function () { }); }, 300);
         throw e;
       });
@@ -6994,11 +6994,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
     S.offHours = null; S.serverVer = st.ver || ''; S.aideOff = st.aideOff || null;   // V3.8: the Echo aide outside the morning: the Echo pages only
     var oldOpen = S.open ? S.open.id : null;
     S.me = st.me; store_('cec_printid', st.me && st.me.print || deskDev() ? 1 : ''); deskKeep(st); S.settings = mergeSettings(st.settings); S.open = st.open; S.openEnds = st.openEnds; S.prevShift = st.prev; S.prevUntil = st.prevUntil;
-    S.handover = st.handover; S.pendingUsers = st.pendingUsers || 0; S.pendingResets = st.pendingResets || 0; S.synced = new Date(); if (!S.numsP) { S.mr = st.mr || null; S.opdc = st.opdc || null; } S.apBeat = st.apBeatAge != null ? (st.apBeatAge >= 0 ? Date.now() - st.apBeatAge : 0) : (st.apBeat || 0); S.pendCerts = st.pendingCerts || 0; S.bdOpen = st.bdOpen || 0; S.noteChips = st.noteChips || null; S.noteTop = st.noteTop || []; decPaint();
+    S.handover = st.handover; var pwas = (S.pendingUsers || 0) + '|' + (S.pendingResets || 0); S.pendingUsers = st.pendingUsers || 0; S.pendingResets = st.pendingResets || 0; if (!S.b12old && S.users && pwas !== S.pendingUsers + '|' + S.pendingResets) S.users = null;   /* Bruce 1.2: a new request: the list is read again */ S.synced = new Date(); if (!S.numsP) { S.mr = st.mr || null; S.opdc = st.opdc || null; } S.apBeat = st.apBeatAge != null ? (st.apBeatAge >= 0 ? Date.now() - st.apBeatAge : 0) : (st.apBeat || 0); S.pendCerts = st.pendingCerts || 0; S.bdOpen = st.bdOpen || 0; S.noteChips = st.noteChips || null; S.noteTop = st.noteTop || []; decPaint();
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.b11old = !!st.b11old; S.bl10old = !!st.bl10old; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old || S.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false; S.v62old = !!st.v62old; S.v63old = !!st.v63old; S.v70old = !!st.v70old; S.v701old = !!st.v701old; S.v71old = !!st.v71old; S.v72old = !!st.v72old; S.v8old = !!st.v8old; S.b11old = !!st.b11old; S.bl10old = !!st.bl10old; S.b12old = !!st.b12old; S.census = st.census || null; if (st.standins) S.standins = st.standins; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old || S.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -7016,7 +7016,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       api('apiAutoprint', JSON.stringify({ on: true, mode: S.auto.mode, paper: S.auto.paper, every: S.auto.every, dev: myDev(), here: true })).then(function (a) { S.apClaiming = false; S.auto = a || null; if (apHere()) { S.apNext = Date.now() + (apInstant() ? AP_POLL : apEvery()); apSaveNext(); } if (!S.form) render(); }, function () { S.apClaiming = false; });
     }
     ['dx', 'proc', 'med'].forEach(function (k) { S.custom[k] = (cu[k] || []).map(function (x) { return typeof x === 'string' ? x : x.v; }); });
-    if (!S.work || !isAdmin() || S.work.id === oldOpen || S.work.id === S.open.id) S.work = S.open;
+    if (!S.work || !isAdmin() || S.work.id === oldOpen || (S.open && S.work.id === S.open.id)) S.work = S.open;
     if (oldOpen && S.open && oldOpen !== S.open.id) S.shiftChanged = true;
     Object.keys(S.opt || {}).forEach(function (id) {       // changes still being saved in the background stay on screen
       var o = S.opt[id], sh = [S.work, S.prevShift, S.open].filter(function (x) { return x && x.id === o.sh; })[0];
@@ -7762,6 +7762,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function setView(v) {
     S.scrollOf = S.scrollOf || {}; if (S.view) S.scrollOf[S.view] = window.scrollY;   // 23-11-2026 (V3.2): Back returns to the same place
     if (isEchoId() && ['home', 'appt', 'echo', 'settings', 'about', 'dt', 'wifi', 'mine', 'rgout', 'nshow', 'run', 'oldrep', 'bloop'].indexOf(v) < 0) v = 'home';   // V5.2: + No show patients; V6.2: + the send run
+    if (censusOff() && SPLIT_VIEWS.indexOf(v) < 0) v = 'home';   // Bruce 1.2: the census is off
+    if (v === 'settings' && isAdmin() && !S.b12old) S.users = null;   // Bruce 1.2: Account requests / Users always as they are now
     if ((v === 'shift' || v === 'opdp' || v === 'erx') && !isEchoId()) { if (v !== 'shift') S.ptsCatNext = v === 'opdp' ? 'OPD' : 'EMR'; v = 'pts'; }   // V4.6 (item 32): the three old pages are Patients now
     if (v === 'certs' && CERT_OFF) v = canBd() ? 'bdq' : 'home';   // V5.3 (item 78): the Death certificate page is off (a notification or an old link opens the Deceased patients page)
     if (!viewOn(v)) { toast('This page is switched off by the admin for now.'); v = 'home'; }   // V4.5 (item 24)   // 15-11-2026: the Echo technician: her 5 jobs only (no patient dashboard)
@@ -7852,6 +7854,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function navIcon(k) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + NAV_ICON[k] + '</svg>'; }
   var CEN_MODES = [['shift', 'Per shift data'], ['day', 'Daily data (24 hours)'], ['month', 'Monthly data'], ['year', 'Annual data']];
   function navItems() {
+    if (censusOff()) return splitNav();   // Bruce 1.2
     if (regPerson()) return [{ v: 'home', l: 'Home' }, { v: 'pts', l: 'Patients' }, { v: 'vitq', l: 'Vitals', act: 'q-vit' }, { v: 'rbsq', l: 'Blood Sugar', act: 'q-rbs' }, { v: 'ecgq', l: 'ECG', act: 'q-ecg' },
       { v: 'lock', l: 'Lock the desk', act: 'desk-lock', cls: 'so' }];   // V6.2 (item 109): the Registration desk
     if (S.aideOff) return [{ v: 'home', l: 'Home' }, { v: 'appt', l: S.b11old ? 'Give appointment for echo' : 'Echo booking diary', act: 'ap-give', v2: 'ECHO' }, { v: 'ewait', l: S.b11old ? 'Patients registered for echo' : 'Patients counter', act: 'echo-tab', v2: 'wait' }]
@@ -8064,6 +8067,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }, 0);
     }
     if (!S.eslips && ((S.view === 'vit' && !regPerson()) || (S.view === 'slipq' && !isPrintId()))) S.view = 'home';   // V6.2: Vitals at the Registration desk   // 23-11-2026 (V3.2): asleep while electronic slips are off
+    if (censusOff() && SPLIT_VIEWS.indexOf(S.view) < 0) S.view = 'home';   // Bruce 1.2
     var vNew = !!S.rView && S.rView !== S.view;           // 23-11-2026 (V3.2): a new page slides in (never on the automatic refresh)
     S.rView = S.view;
     if (S.view === 'home') v.innerHTML = homeHtml();
@@ -8644,7 +8648,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     theme: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.9 1.5-1.6 0-1.3-1-1.4-1-2.6 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
     custom: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', log: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
     sec: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', space: '<path d="M4 7a8 3 0 0 0 16 0a8 3 0 0 0-16 0v10a8 3 0 0 0 16 0V7"/><path d="M4 12a8 3 0 0 0 16 0"/>',
-    reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 3.5v5h5"/>' };
+    reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 3.5v5h5"/>',
+    split: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="7" cy="12" r="2.6"/><path d="M13 12h2l1-2 1.5 4 1-2h1.5"/>',   // Bruce 1.2: the census switch
+    stand: '<circle cx="9" cy="7.5" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6 1.6 0 3 .6 4.1 1.6"/><path d="M14 17h2l1.2-2.5 1.6 5 1.2-2.5h2"/>' };   // Bruce 1.2: stand-ins
   /* ---------- V4.3 (item 11, 27-11-2026): Staff activity (admin only). His words (17:02): "every user is present in tiles with name and ID. On
      touching their tile. It gives there all logs like making entry deleting something. No need of logging in and out to show there"; (17:08)
      "Everyone should be under scrutiny and there action be undone by admin only. And there undone action shoukd get saved for proof". ---------- */
@@ -8832,6 +8838,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       ['RECORDS AND SAFETY', 'sec', 'Data protection', S.v63old ? 'Backups, recycle bin' : 'Recycle bin, send a back-up now'],
       ['RECORDS AND SAFETY', 'space', 'Photos: Drive space', S.space && S.space.mb != null ? S.space.mb + ' MB used by photos' : 'How much space the photos use'],
       ['RECORDS AND SAFETY', 'reset', 'Reset the census', 'Start official data entry', !!(S.me && S.me.mainAdmin)]];
+    if (!S.b12old) { L.unshift(['ECHO & ETT', 'stand', 'Echo & ETT stand-ins', (S.standins || []).length ? (S.standins || []).length + ' doctor' + ((S.standins || []).length === 1 ? '' : 's') : 'Doctors who can take over']);
+      L.unshift(['ECHO & ETT', 'split', 'Patient census', censusOff() ? 'OFF: Echo and ETT only' : 'ON: everything works']); if (censusOff()) L = L.filter(function (x) { return !SPLIT_ADM_HIDE[x[1]]; }).map(function (x) { return x[0] === 'THE CENSUS' ? ['THE APP'].concat(x.slice(1)) : x; }); }   // Bruce 1.2
     return L.filter(function (x) { return x[4] !== false && !(x[0] === 'YOU' && admSplit()); });   // V4.5 (item 21): YOU is the Account page now
   }
   function admHtml(myHtml) {
@@ -8857,6 +8865,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function admSecHtml(k, myHtml) {
     var st = S.settings;
     if (k === 'me') { var di = myHtml.indexOf('<section class="card"><div class="ct">This device: printing'); return di > 0 ? myHtml.slice(0, di) : myHtml; }
+    if (k === 'split') return splitCardHtml();   // Bruce 1.2
+    if (k === 'stand') return standCardHtml();
     if (k === 'dev') return deviceHtml();
     if (k === 'eslips') return eslipsCardHtml();
     if (k === 'dauto') return dautoCardHtml();
@@ -9876,6 +9886,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* The Echo technician registers an Echo patient: the usual registration form, the category set to Echo (the only one offered). */
   function echoForm() { return isEchoId() || !!(S.form && S.form.echoOnly); }   // Echo only, MR No. typed and optional, no day switch, no automatic numbers
   function echoRegister(cat) {
+    if (!S.b12old) return pxRegister(cat || 'ECHO');   // Bruce 1.2: typed by hand in Echo / ETT (no census form)
     if (!S.open) return toast('No shift is open yet. Refresh the page.');
     S.work = S.open; S.echoRegOn = true; openReg(procRegOk(cat || 'ECHO'));   // V7.2: the MR No. typed from the manual register
     S.form.cat = cat || 'ECHO'; syncForm(); syncMr();
@@ -10727,6 +10738,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     });
   }
   function vqFlush() {
+    if (censusOff()) return Promise.resolve();   // Bruce 1.2
     if (S.vqBusy || !S.token || !S.me || (APP_BUILD && navigator.onLine === false) || !vqMine().length) return Promise.resolve();
     S.vqBusy = true; renderBanner();
     var sent = 0;
@@ -15225,7 +15237,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function canEchoMake() { return !!(S.me && S.me.echoEd); }   // V5.2 (item 67): the Echo technician, the admin, the HOD, the Admin RMO
   function canEchoSee() { return !!(S.me && (S.me.echoEd || S.me.echoAide)); }
   function canEchoPr() { return canEchoSee() || !!(S.me && !S.v62old && S.me.seeRepE); }   // V6.2 (item 107): + the doctors (Print reports)   // V5.2: + the Echo aide (patients registered, signed reports)
-  function canEchoReg() { if (aideLock()) return false; return !!(S.me && !S.aideOff && (canEnter() && !isEchoId() && featOn('reg'))) && canReg() || procRegOk('ECHO'); }
+  function canEchoReg() { if (aideLock()) return false; if (!S.b12old) return procRegOk('ECHO'); return !!(S.me && !S.aideOff && (canEnter() && !isEchoId() && featOn('reg'))) && canReg() || procRegOk('ECHO'); }
   /* V7.2 Abacus (item 6): the admin, the Echo technician, the Echo aide and the Admin RMO register Echo patients (the ETT makers: ETT patients) themselves, MR No. typed from the manual register */
   function procRegOk(cat) { return !!(S.me && !S.v72old && !isPrintId() && (isAdmin() || (cat === 'ECHO' ? canEchoMake() || isAide() : ettEdOk()))); }
   function ettRegOk() { return procRegOk('ETT'); }   // V4.5 (item 23, his words 17:20 and 17:24): only the registration desk registers echo patients (not the Echo ID, not the Echo aide)   // V3.8: who registers Echo patients (the Echo aide in the morning)
@@ -15339,11 +15351,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var btn = p.kind === 'appt' ? (reg ? '<button class="btn sm" data-act="ec-regb" data-id="' + h(p.id) + '">Register first</button>' : '<span class="tag nomr">' + ('Register at the desk first') + '</span>')
         : p.noMr ? (reg || mk ? '<button class="btn sm" data-act="ec-addmr" data-id="' + h(p.id) + '">Add MR No. first</button>' : '<span class="tag nomr">No MR No.</span>')
         : mk ? '<button class="btn sm pri" data-act="ec-from" data-v="entry" data-id="' + h(p.id) + '">' + ICON.pen + ' Make echo report</button>' : '';
+      if (!S.b12old && p.kind === 'entry' && /^px/.test(p.id) && (mk || reg)) btn += '<button class="btn sm" data-act="px-del" data-v="ECHO" data-id="' + h(p.id) + '">Remove</button>';   // Bruce 1.2: added by mistake
       if (p.kind === 'entry' && mk && p.ns) btn += '<button class="btn sm" data-act="ec-ns" data-id="' + h(p.id) + '">No show</button>';   // V5.2 (item 71): once the day of registration has passed
       var dup = p.kind === 'entry' && p.dup ? '<div class="sgnote blink">Possible duplicate: an echo report of ' + h(p.dup.date ? CEC.dmy(p.dup.date) : '') + ' in the same name (' + h(p.dup.name || '') + (p.dup.mr ? ', MR ' + h(p.dup.mr) : ', no MR No.') + ').' +
         (mk ? ' <button class="btn sm" data-act="ec-dup" data-v="1:' + h(p.dup.id) + '" data-id="' + h(p.id) + '">Same person</button><button class="btn sm" data-act="ec-dup" data-v="0:' + h(p.dup.id) + '" data-id="' + h(p.id) + '">Not the same person</button>' : '') + '</div>' : '';
       return '<div class="drow" data-ecmk="' + h(p.id) + '"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(p.name) + (p.mr ? ' <span class="muted">&middot; MR ' + h(p.mr) + '</span>' : p.noMr ? ' <span class="tag nomr">No MR No.</span>' : '') + '</div>' +
-        '<div class="pr-sub">' + [CEC.sexWord(p.sex), p.age !== '' && p.age != null ? h(p.age) + ' y' : '', p.mob ? 'Mobile ' + h(p.mob) : '', h(p.sub) + (p.kind === 'appt' ? ' · not registered yet' : '')].filter(Boolean).join(' &middot; ') + '</div>' + dup + '</div><div class="sbtns">' + btn + '</div></div></div>';
+        '<div class="pr-sub">' + [CEC.sexWord(p.sex), p.age !== '' && p.age != null ? h(p.age) + ' y' : '', p.mob ? 'Mobile ' + h(p.mob) : '', h(p.sub) + (p.kind === 'appt' ? ' · not registered yet' : '')].filter(Boolean).join(' &middot; ') + '</div>' + dup + '</div><div class="sbtns"' + (/data-act="px-del"/.test(btn) ? ' style="flex-direction:column;align-items:stretch;flex:0 0 auto"' : '') + '>' + btn + '</div></div></div>';
     }).join('') + '</div>';
   }
   /* ---------- V5.2 (item 71, his words 03-12-2026 01:19 and 01:39): No show (once the day of registration has passed) and the No show patients ---------- */
@@ -16250,6 +16263,99 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div style="flex:1;min-width:0"><div class="pr-name">' + h(nm) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
       '<div class="pr-sub">' + L.length + ' B-Loop' + (L.length === 1 ? '' : 's') + '<span data-blds="' + h(rid) + '">' + blDlSub(rid) + '</span></div></div>' + blDlBtn(rid, L[0].id, nm) + '</div></section>';
   }
+  /* ---------- Bruce 1.2: Echo & ETT apart from the patient census ---------- */
+  function censusOff() { return !S.b12old && !!(S.census && S.census.off); }
+  var SPLIT_VIEWS = ['home', 'appt', 'echo', 'ettrep', 'ettform', 'nshow', 'bloop', 'oldrep', 'sign', 'run', 'settings', 'myacc', 'about', 'wedit'];
+  function splitEchoOk() { return canAppt() || isAide() || canEchoPr(); }
+  function splitEttOk() { return !isEchoId() && !isPrintId() && ((canAppt() && canEnter()) || ettEdOk() || !!(S.me && S.me.seeRepT)); }
+  function splitHomeHtml() {
+    if (!S.echo && !S.echoBusy && canEchoSee()) setTimeout(loadEcho, 0);
+    var top = (isAdmin() ? verWarn() + trapCardHtml() + alertCardHtml() : '');
+    var note = '<section class="card"><p class="small" style="margin:0"><b>Echo and ETT.</b> The patient census is switched off by the admin' + (S.census && S.census.at ? ' (' + h(CEC.dmy(String(S.census.at).slice(0, 10))) + ')' : '') + '.</p></section>';
+    if ((isEchoId() || isAide()) && !S.b11old) return '<div class="home1">' + top + echoDraftHtml() + echo6Html() + '</div>';   // 1.1.9: their Home is the six Echo tiles
+    var T = [{ k: 'sp-echo', act: 'ap-type', v: 'ECHO', i: NAV_ICON.echo, l: 'Echo', s: 'Patients counter, booking diary, reports, B-Loop', ok: splitEchoOk() },
+      { k: 'sp-ett', act: 'ap-type', v: 'ETT', i: TSV.ecg, l: 'ETT', s: 'Patients, bookings and ETT reports', ok: splitEttOk() }].filter(function (t) { return t.ok; });
+    if (!T.length) return '<div class="home1">' + top + note + '<section class="card"><p class="small" style="margin:0">' + (isPrintId() ? 'This is the Print desk: Echo and ETT reports print here.' : 'Nothing for this ID while only Echo and ETT work. Ask the admin if you need Echo or ETT.') + '</p></section></div>';
+    return '<div class="home1">' + top + echoDraftHtml() + note + '<div class="stiles">' + T.map(tileHtml).join('') + '</div></div>';
+  }
+  function splitNav() {
+    var a = [{ v: 'home', l: 'Home' }];
+    if (splitEchoOk()) a.push({ v: 'apecho', l: 'Echo', act: 'ap-type', v2: 'ECHO' });
+    if (splitEttOk()) a.push({ v: 'apett', l: 'ETT', act: 'ap-type', v2: 'ETT' });
+    if (vidOk() && (canEchoPr() || isAide())) a.push({ v: 'bloop', l: 'B-Loop', act: 'bl-go' });
+    if (isSigner()) a.push({ v: 'sign', l: 'Waiting for my signature', badge: S.signN || 0, blink: true });
+    a.push({ v: 'about', l: 'About' });
+    if (admSplit()) a.push({ v: 'myacc', l: 'Account' });
+    a.push({ v: 'settings', l: admSplit() ? 'Admin' : isAdmin() ? 'Account & admin' : 'Account', badge: isAdmin() ? (S.pendingUsers || 0) + (S.pendingResets || 0) : 0 });
+    if (regPerson()) a.push({ v: 'lock', l: 'Lock the desk', act: 'desk-lock', cls: 'so' }); else a.push({ v: 'signout', l: 'Sign out', act: 'sign-out', cls: 'so' });
+    return a;
+  }
+  /* Echo / ETT patients of their own: typed by hand, no census record */
+  function pxRegister(type, pre) {
+    type = type === 'ETT' ? 'ETT' : 'ECHO';
+    if (type === 'ECHO' ? !canEchoReg() : !ettRegOk()) return toast(type === 'ETT' ? 'ETT patients are registered by those who make ETT reports.' : 'Echo patients are registered by those with echo rights.');
+    var p = pre || {}, sx = p.sex === 'M' || p.sex === 'F' ? p.sex : '';
+    var mob = String(p.mob || '').replace(/[^\d+]/g, '');
+    modal(type === 'ETT' ? 'Register an ETT patient' : 'Register an echo patient',
+      '<p class="muted small" style="margin:0 0 8px">Type the details from the manual register. ' + (type === 'ETT' ? 'The patient waits on the ETT list until ETT done is ticked.' : 'The patient waits on the Patients counter until the report is made.') + '</p>' +
+      '<label class="lb" for="pxMr">MR No.</label><input class="in" id="pxMr" inputmode="numeric" autocomplete="off" autocapitalize="characters" value="' + h(p.mr || '') + '">' +
+      '<label class="lb" for="pxName">Patient name</label><input class="in" id="pxName" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" value="' + h(String(p.name || '').toUpperCase()) + '">' +
+      '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb" for="pxAge">Age (years)</label><input class="in" id="pxAge" inputmode="numeric" maxlength="3" autocomplete="off" value="' + h(p.age != null ? p.age : '') + '"></div>' +
+      '<div style="flex:1"><label class="lb" for="pxSex">Gender</label><select class="in" id="pxSex"><option value=""' + (sx ? '' : ' selected') + '>Choose</option><option value="F"' + (sx === 'F' ? ' selected' : '') + '>Female</option><option value="M"' + (sx === 'M' ? ' selected' : '') + '>Male</option></select></div></div>' +
+      '<label class="lb" for="pxMob">Mobile No. <span class="muted">(optional)</span></label><input class="in" id="pxMob" type="tel" inputmode="tel" autocomplete="off" value="' + h(mob) + '">',
+      [{ label: 'Cancel', value: false }, { label: 'Register', cls: 'pri', value: 'form' }]).then(function (v) {
+        if (!v) return;
+        var d = { type: type, mr: String(v.pxMr || '').toUpperCase().replace(/\s+/g, ''), name: String(v.pxName || '').toUpperCase().trim(), age: String(v.pxAge || '').replace(/\D/g, ''), sex: v.pxSex || '', mob: String(v.pxMob || '').replace(/[^\d+]/g, ''), apptId: p.apptId || '' };
+        var again = function (msg) { toast(msg); pxRegister(type, { mr: d.mr, name: d.name, age: d.age, sex: d.sex, mob: d.mob, apptId: d.apptId }); };
+        if (!/\d/.test(d.mr)) return again('Type the MR No.');
+        if (d.name.length < 2) return again('Type the patient’s name.');
+        if (!d.sex) return again('Choose Female or Male.');
+        api('apiPxAdd', JSON.stringify(d)).then(function (r) {
+          toast((type === 'ETT' ? 'Registered for ETT: ' : 'Registered for echo: ') + r.name + ' (MR ' + r.mr + ').');
+          if (type === 'ETT') ettLoad(true); else if (S.echo) { S.echo.at = 0; loadEcho(true).then(function () { render(); }); } else loadEcho(true);
+          render();
+        }, function (e) { again(errText(e)); });
+      });
+  }
+  function pxDel(id, type) {
+    var L = type === 'ETT' ? (S.ettWait && S.ettWait.list) || [] : (S.echo && S.echo.wait) || [], x = L.filter(function (y) { return y.id === id; })[0];
+    confirmBox('Remove from the list', '<b>' + h(x ? x.name + (x.mr ? ' (MR ' + x.mr + ')' : '') : 'This patient') + '</b> was added by mistake? The patient leaves the ' + (type === 'ETT' ? 'ETT list' : 'Patients counter') + ' (kept in the record).', 'Remove', true).then(function (ok) {
+      if (!ok) return;
+      api('apiPxDel', JSON.stringify({ id: id })).then(function () { toast('Removed from the list.'); if (type === 'ETT') ettLoad(true); else { if (S.echo) S.echo.at = 0; loadEcho(true).then(function () { render(); }); } }, function (e) { toast(errText(e)); });
+    });
+  }
+  /* the admin's two switches */
+  function splitCardHtml() {
+    var off = censusOff();
+    return '<section class="card"><div class="ct">Patient census</div>' +
+      '<p class="small" style="margin:0 0 8px">Now: <b style="color:' + (off ? 'var(--red)' : 'var(--pri,#0b5d36)') + '">' + (off ? 'OFF: only Echo and ETT work' : 'ON: everything works') + '</b>' + (S.census && S.census.at ? ' <span class="muted">(' + h(S.census.by || '') + ', ' + h(fmtTime(S.census.at)) + ')</span>' : '') + '</p>' +
+      '<p class="muted small" style="margin:0 0 10px">Off: registration, Patients, Vitals, ECG, OPD / ER, Day Care, deaths, census letters and every other census page stop for everyone (the server refuses them too); no register opens; the census reminders, the daily pack and the census back-ups stop (the back-up e-mail holds Echo and ETT only). Echo and ETT keep working. Nothing is deleted: On brings everything back.</p>' +
+      '<button type="button" class="btn ' + (off ? 'pri' : 'dan') + ' block" data-act="split-set" data-v="' + (off ? 'on' : 'off') + '">' + (off ? 'Switch the patient census ON' : 'Switch the patient census OFF') + '</button></section>';
+  }
+  function standCardHtml() {
+    if (!S.users) { setTimeout(loadUsers, 0); return '<section class="card center muted"><span class="spin"></span>Loading users&hellip;</section>'; }
+    var ids = S.standins || [], docs = S.users.filter(function (u) { return u.role === 'doctor' && u.status === 'active' && !u.demo && !u.admin; });
+    return '<section class="card"><div class="ct">Echo &amp; ETT stand-ins</div><p class="muted small" style="margin:0 0 8px">Doctors only. A stand-in has every Echo and ETT right of the Echo technician and the Admin RMO, on every day: registers patients, books, makes and changes reports, records B-Loops and sends reports to the HOD. A stand-in never signs (the HOD and the Admin RMO sign).</p>' +
+      (docs.length ? docs.map(function (u) {
+        var on = ids.indexOf(u.id) >= 0;
+        return '<div class="urow"><div><b>' + h(u.name) + '</b><div class="muted small">Login ID ' + h(u.login) + (on ? ' &middot; <b style="color:var(--pri,#0b5d36)">stand-in</b>' : '') + '</div></div>' +
+          '<div class="sbtns"><button type="button" class="btn sm' + (on ? '' : ' pri') + '" data-act="stand-set" data-id="' + h(u.id) + '" data-v="' + (on ? 'off' : 'on') + '">' + (on ? 'Remove' : 'Make stand-in') + '</button></div></div>';
+      }).join('') : '<p class="muted small">No active doctor ID.</p>') + '</section>';
+  }
+  var SPLIT_ADM_HIDE = { tiledef: 1, feat: 1, eslips: 1, att: 1, wifi: 1, chips: 1, letter: 1, custom: 1, staff: 1, space: 1, reset: 1 };   // census tiles of the Admin page (hidden while it is off)
+  /* an ID removed or stopped by the admin: nothing of the census stays on this phone (her worry 23:27) */
+  var WIPE_RE = /removed by the admin|account is not active|frozen by the admin|account period has ended/i;
+  function wipePhone() {
+    try {
+      var keep = { cec_api: 1, cec_ora: 1, cec_dev: 1, cec_desk: 1, cec_deskp: 1, cec_printid: 1, cec_counter: 1, cec_theme: 1, cec_theme_css: 1, cec_upd: 1, cec_sides: 1, cec_blankp: 1, cec_deskpaper: 1, cec_autonum: 1, cec_showpw: 1 }, ks = [];
+      for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i));
+      ks.forEach(function (k) { if (/^cecr?_/.test(k) && !keep[String(k).replace(/^cecr_/, 'cec_')]) localStorage.removeItem(k); });
+    } catch (e) { }
+    try { if (window.caches) ['cec-oldpg', 'cec-bloop'].forEach(function (n) { caches.delete(n).then(null, function () { }); }); } catch (e) { }
+    try { if (typeof blcClear === 'function') blcClear(); } catch (e) { }
+    try { if (VID.db) { VID.db.close(); VID.db = null; } VID.loc = []; if (window.indexedDB) indexedDB.deleteDatabase('cec-vid'); } catch (e) { }
+    S.echo = null; S.ettWait = null; S.users = null;
+  }
   function blReel2(rid, startId, name, again) {   // the reel: two layers that follow the finger
     var L = vidAll(rid).slice().sort(function (a, b) { return a.at - b.at; });
     if (!again && oraOn()) { var miss = !L.length || (startId && !L.some(function (c) { return c.id === startId; })); if (miss || !VID.srv[rid]) ptoast('Opening the B-Loops…'); return vidLoad(rid, !!miss).then(function () { blReel2(rid, startId, name, 1); }, function (e) { if (L.length) blReel2(rid, startId, name, 1); else toast(errText(e)); }); }   // every B-Loop of the report: the phone's and the server's
@@ -16738,6 +16844,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* V3.8: "Register first": the Echo register, filled from today's echo booking */
   function echoRegFromAppt(id) {
     var a = ((S.echo && S.echo.apToday) || []).concat((S.ap && S.ap.list) || []).filter(function (x) { return x.id === id; })[0];
+    if (!S.b12old) return pxRegister('ECHO', a ? { name: a.name, age: a.age, sex: a.sex, mob: a.phone, mr: a.mr, apptId: a.id } : null);   // Bruce 1.2
     echoRegister(); if (!S.form || !a) return;
     var set = function (k, v) { var el = $(k); if (el && v != null && v !== '') { el.value = String(v).toUpperCase(); el.dispatchEvent(new Event('input', { bubbles: true })); } };
     set('fName', a.name); set('fAge', a.age);
@@ -19036,6 +19143,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<p class="muted small" style="margin:6px 0 0">Practice only: the real HOD and Admin RMO are not changed.</p></section>';
   }
   function homeHtml() {
+    if (censusOff()) return splitHomeHtml();   // Bruce 1.2: two tiles, Echo and ETT
     // 14-11-2026: no live patient dashboard on the home page of doctors, nursing staff and students (Menu > Patient dashboard is unchanged);
     // the admin and the Registration desk keep it.
     if (S.aideOff) { if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0); return '<div class="home1">' + aremHtml() + '<section class="card aidec"><div class="ct">Echo aide</div><p class="small" style="margin:0">Outside the morning shift only the Echo pages are open: echo appointments, the patients registered for echo, ' + (aideEd() ? (S.me && S.me.sendEcho ? 'making, sending and printing echo reports' : 'making and printing echo reports') : 'and printing echo reports') + '. Everything else opens at ' + h((S.aideOff && S.aideOff.from) || '08:30') + '.</p></section>' + tilesHtml() + '</div>'; }   // V3.8
@@ -19742,14 +19850,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!W || Date.now() - W.at > 60000) setTimeout(function () { ettLoad(); }, 0);
     if (!W) return '<section class="card center muted"><span class="spin"></span>Loading patients registered for ETT&hellip;</section>';
     var l = W.list || [];
-    return '<section class="card' + (l.length ? ' pendc' : '') + '"><div class="ct">Patients registered for ETT (' + l.length + ')</div>' +
+    return (!S.b12old && ettRegOk() ? '<button type="button" class="btn pri block" data-act="ett-reg" style="margin:0 0 12px">+ Add new ETT patient</button>' : '') +   // Bruce 1.2
+      '<section class="card' + (l.length ? ' pendc' : '') + '"><div class="ct">Patients registered for ETT (' + l.length + ')</div>' +
       '<p class="muted small" style="margin:0">Every ETT patient registered (at any desk), until ETT done is ticked, or until the next ETT day has passed.</p>' +
       (W.err ? '<p class="small" style="color:var(--red)">' + h(W.err) + '</p>' : '') +
       (l.length ? '<div class="plist" style="margin-top:8px">' + l.map(function (e) {
         return '<div class="drow"><div class="sc-top"><div style="min-width:0"><div class="pr-name">' + h(e.name) + (e.mr ? ' <span class="muted">&middot; ' + (e.opd ? 'OPD ' : 'MR ') + h(e.mr) + '</span>' : '') + '</div>' +
           '<div class="pr-sub">' + [CEC.sexWord(e.sex), e.age !== '' && e.age != null ? h(e.age) + ' y' : '',
             'Registered ' + (e.day === t ? 'today ' : h(CEC.weekday(e.day).slice(0, 3) + ' ' + CEC.dmy(e.day)) + ' ') + CEC.hm(e.t), 'on the list until ' + h(CEC.weekday(e.until) + ' ' + CEC.dmy(e.until))].filter(Boolean).join(' &middot; ') + '</div></div>' +
-          '<div class="sbtns">' + (canEttRep() && e.mr ? '<button class="btn sm" data-act="ett-new" data-v="' + h(e.mr) + '">Report</button>' : '') + '<button class="btn sm pri" data-act="ett-done" data-v="' + h(e.shiftId) + '" data-id="' + h(e.id) + '">ETT done</button></div></div></div>';
+          '<div class="sbtns">' + (canEttRep() && e.mr ? '<button class="btn sm" data-act="ett-new" data-v="' + h(e.mr) + '">Report</button>' : '') + (!S.b12old && /^px/.test(e.id) && ettRegOk() ? '<button class="btn sm" data-act="px-del" data-v="ETT" data-id="' + h(e.id) + '">Remove</button>' : '') + '<button class="btn sm pri" data-act="ett-done" data-v="' + h(e.shiftId) + '" data-id="' + h(e.id) + '">ETT done</button></div></div></div>';
       }).join('') + '</div>' : '<p class="muted small" style="margin:8px 0 0"><b>None waiting.</b></p>') + '</section>';
   }
   function apptHtml() {
@@ -20407,7 +20516,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'dbin-undo-sel': { var bids = Object.keys(S.binSel || {}).filter(function (k) { return S.binSel[k]; }); if (!bids.length) break;
         api('apiBinRestoreMany', JSON.stringify({ ids: bids })).then(function (r) { dbinDone(r, r.n); }, function (e) { toast(errText(e)); }); break; }
       case 'rn-row': { var rsh = [S.work, S.prevShift, S.detail, S.open].filter(function (x) { return x && x.id === el.getAttribute('data-src'); })[0] || erShift(el.getAttribute('data-src')), re2 = rsh && rsh.entries.filter(function (x) { return x.id === id; })[0]; if (re2) renameAsk(rsh, re2); break; }   // V4.3 (item 4)
-      case 'adm-sec': S.admSec = v; render(); window.scrollTo(0, 0); if (v === 'space') spaceLoad(); break;   // V4.0 (item 13)
+      case 'adm-sec': S.admSec = v; if ((v === 'req' || v === 'users' || v === 'stand') && !S.b12old) S.users = null; render(); window.scrollTo(0, 0); if (v === 'space') spaceLoad(); break;   // Bruce 1.2: Account requests read again   // V4.0 (item 13)
       case 'adm-back': S.admSec = null; render(); window.scrollTo(0, 0); break;
       case 'space-load': S.space = null; spaceLoad(); render(); break;
       case 'chips-save': case 'chips-reset': {
@@ -20812,6 +20921,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'old-print': { var op = oldGet(id); if (op) { if (!S.b11old) oldOrig(op, true); else if (oldMine(op)) oldPrint(op); else oldAccept(op); } break; }
       case 'arch-all': archAll(); break;   // V7.2.1
       case 'arch-open': api('apiArchUrl').then(function (r) { if (r && r.url) { var w = window.open(r.url, '_blank'); if (!w) modal('Report PDFs', '<p><a href="' + h(r.url) + '" target="_blank" rel="noopener">Open the folder in Google Drive</a></p>', [{ label: 'OK', cls: 'pri', value: true }]); } }, function (e) { toast(errText(e)); }); break;   // V7.2 (item 10)
+      case 'px-del': pxDel(id, v); break;   // Bruce 1.2
+      case 'split-set': { var son = v === 'on'; confirmBox(son ? 'Switch the patient census ON' : 'Switch the patient census OFF', son ? 'Every census page works again for everyone.' : 'Only <b>Echo and ETT</b> will work for everyone. Registration, the registers, the census letters, the census reminders and the census back-ups stop. Nothing is deleted; you can switch it on again at any time.', son ? 'Switch ON' : 'Switch OFF', !son).then(function (ok) {
+          if (!ok) return; api('apiSetCensus', JSON.stringify({ on: son })).then(function (c) { S.census = c; toast(son ? 'The patient census is ON.' : 'The patient census is OFF: Echo and ETT only.'); loadState().then(function () { render(); }, function () { render(); }); }, function (e) { toast(errText(e)); }); }); break; }
+      case 'stand-set': { var son2 = v === 'on'; el.disabled = true; api('apiSetStandIn', JSON.stringify({ id: id, on: son2 })).then(function (r) { S.standins = r.ids || []; toast(son2 ? 'Stand-in added.' : 'Stand-in removed.'); render(); }, function (e) { el.disabled = false; toast(errText(e)); }); break; }
       case 'ett-reg': if (!ettRegOk()) { toast('ETT patients are registered at the registration desk.'); break; } echoRegister('ETT'); break;   // V7.2 (item 6)   // V4.5 (item 23)
       case 'ec-ns': echoNoShow(id, true); break;          // V5.2 (item 71)
       case 'ec-nsback': echoNoShow(id, false); break;
@@ -21474,6 +21587,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if ((saved.mrState || saved.opdState) && S.form) syncMr();
   }
   function flushQueue() {
+    if (censusOff()) return Promise.resolve();   // Bruce 1.2: kept on the phone until the census is on again
     if (S.flushing || !S.token || !S.me || navigator.onLine === false) return Promise.resolve();   // phone app and website (09-11-2026)
     if (!queueMine().filter(function (x) { return !x.err; }).length) return Promise.resolve();
     S.flushing = true; renderBanner();
