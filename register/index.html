@@ -6066,7 +6066,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 1.1.10 (10-12-2026 21:00)';
+  var APP_VER = 'CEC Bruce 1.1.11 (10-12-2026 22:30)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -16076,6 +16076,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function bloopHtml() {   // date-wise: only dates with B-Loops; inside only the patients with B-Loops
     if (S.b11old || !vidOk() || !(canEchoPr() || isAide())) return '<section class="card">B-Loop is for those with echo rights, on the census server.</section>';
     if (!S.echo && !S.echoBusy) setTimeout(loadEcho, 0);
+    if (!S.bl10old && !S.blLocAt) { S.blLocAt = 1; vidLocal().then(function () { if (S.view === 'bloop') blDlPaint(''); }); }   // 1.1.11: this phone's own recordings count as downloaded
+    if (!S.bl10old && S.blFocus && S.blAll && S.blAll[S.blFocus] && !S.blFocusGo) { S.blFocusGo = 1; setTimeout(function () { if (!blSaved(S.blFocus)) blDlStart(S.blFocus); }, 0); }   // 1.1.11: from a report's B-Loop button: its download starts
     if (!S.blAll && !S.blBusy && !S.blErr) {   // 1.1.6: after a refusal it waits for Try again (no endless asking)
       S.blBusy = true; S.blErr = '';
       vidTk('va', '').then(function (t) { return vidPost('/media/vid/all', t, ''); }).then(function (j) {
@@ -16093,7 +16095,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     });
     var days = Object.keys(D).sort().reverse();
     if (!days.length) return head + '<section class="card muted">No B-Loop yet. Record one from any step of an echo report (+ Add B-Loop).</section></div>';
-    return head + '<input class="in" id="blQ" type="search" placeholder="Search name or MR No. in B-Loop" autocomplete="off" style="margin:0 0 10px"><p id="blNone" class="muted small" style="display:none;margin:0 0 10px">No B-Loop matches this search.</p>' +
+    return head + blFocusHtml(rep) + '<input class="in" id="blQ" type="search" placeholder="Search name or MR No. in B-Loop" autocomplete="off" style="margin:0 0 10px"><p id="blNone" class="muted small" style="display:none;margin:0 0 10px">No B-Loop matches this search.</p>' +
       days.map(function (k, di) {
         var rids = Object.keys(D[k]), nl = rids.reduce(function (a, r0) { return a + D[k][r0]; }, 0);
         return '<details class="card bld"' + (di === 0 ? ' open' : '') + ' style="padding:0;margin:0 0 10px"><summary style="padding:12px 14px;cursor:pointer;font-weight:700;color:var(--pri,#0b5d36)">' +
@@ -16102,8 +16104,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
             var x = rep[rid] || {}, nm = x.name || 'Report not saved yet', nc = (S.blCnt || {})[rid] || 0;
             return '<div class="drow blrow" data-q="' + h(String(nm + ' ' + (x.mr || '')).toLowerCase()) + '" style="display:flex;align-items:center;gap:10px">' +
               '<div style="flex:1;min-width:0"><div class="pr-name">' + h(nm) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
-              '<div class="pr-sub">' + D[k][rid] + ' B-Loop' + (D[k][rid] === 1 ? '' : 's') + (nc ? ' &middot; &#128172; ' + nc : '') + '</div></div>' +
-              '<button type="button" class="btn sm pri" data-act="bl-open" data-v="' + h(rid) + '" data-s="' + h(F[k + rid] || '') + '" data-n="' + h(nm) + '">&#9654; Play</button></div>';
+              '<div class="pr-sub">' + D[k][rid] + ' B-Loop' + (D[k][rid] === 1 ? '' : 's') + (nc ? ' &middot; &#128172; ' + nc : '') + (S.bl10old ? '' : '<span data-blds="' + h(rid) + '">' + blDlSub(rid) + '</span>') + '</div></div>' +
+              (S.bl10old ? '<button type="button" class="btn sm pri" data-act="bl-open" data-v="' + h(rid) + '" data-s="' + h(F[k + rid] || '') + '" data-n="' + h(nm) + '">&#9654; Play</button>' : blDlBtn(rid, F[k + rid] || '', nm)) + '</div>';
           }).join('') + '</div></details>';
       }).join('') + '</div>';
   }
@@ -16111,7 +16113,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var BLV = [['PLAX', 'Parasternal long axis'], ['RV inflow', 'Parasternal RV inflow'], ['PSAX AV', 'Parasternal short axis, aortic valve level'], ['PSAX MV', 'Parasternal short axis, mitral valve level'],
     ['PSAX PM', 'Parasternal short axis, papillary muscle level'], ['PSAX apex', 'Parasternal short axis, apical level'], ['A4C', 'Apical 4 chamber'], ['A5C', 'Apical 5 chamber'], ['A2C', 'Apical 2 chamber'],
     ['A3C', 'Apical 3 chamber (apical long axis)'], ['Subcostal', 'Subcostal 4 chamber'], ['IVC', 'Subcostal, inferior vena cava'], ['Suprasternal', 'Suprasternal, aortic arch']];
-  var BLC = { p: {}, mem: {}, ord: [] };   // p: whole-clip downloads on their way (one per clip, shared by the player, the next clip and Share); mem: the last clips of this session
+  var BLC = { p: {}, mem: {}, ord: [], have: {}, gen: 0 };   // 1.1.11: have = on this phone (this session); gen = changes at sign-out   // p: whole-clip downloads on their way (one per clip, shared by the player, the next clip and Share); mem: the last clips of this session
   var BLC_MAX = 300 * 1048576, BLC_DAYS = 7;
   function blSrv(rid, id) { return (VID.srv[rid] || []).filter(function (x) { return x.id === id; })[0] || null; }
   function blcKey(id, fx) { return location.origin + '/__bloop/' + encodeURIComponent(id) + (fx === 1 ? '.f' : '.o'); }   // .f = the full-length copy Oracle made
@@ -16126,7 +16128,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     }, function () { return null; });
   }
   function blcPut(k, b) {   // kept on this phone: the newest 300 MB of the last 7 days
-    blcMem(k, b); if (!window.caches || !b || b.size > 150 * 1048576) return;
+    blcMem(k, b); var hid = decodeURIComponent(k.split('/__bloop/')[1] || '').replace(/\.[fo]$/, ''); if (hid) BLC.have[hid] = 1;   // 1.1.11
+    if (!window.caches || !b || b.size > 150 * 1048576) return;
     caches.open('cec-bloop').then(function (c) {
       return c.put(k, new Response(b, { headers: { 'Content-Type': b.type || 'video/mp4' } })).then(function () {
         var a = blcIdx().filter(function (x) { return x.k !== k; }), tot = 0, keep = [], gone = []; a.push({ k: k, s: b.size, t: rNow() });
@@ -16135,7 +16138,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       });
     }).then(null, function () { });   // the phone's space is full: the clip still plays from memory
   }
-  function blcClear() { BLC.mem = {}; BLC.ord = []; store_('cec_blc', []); try { if (window.caches) caches.delete('cec-bloop').then(null, function () { }); } catch (e) { } }   // signing out: no patient video stays on the phone
+  function blcClear() { BLC.gen++; BLC.have = {}; if (typeof BLD === 'object') { BLD.q = []; BLD.st = {}; BLD.on = ''; } BLC.mem = {}; BLC.ord = []; store_('cec_blc', []); try { if (window.caches) caches.delete('cec-bloop').then(null, function () { }); } catch (e) { } }   // signing out: no patient video stays on the phone
   function blFetch(url, o, size) {   // the whole clip with its %; a road that sends nothing for 30 s is given up (Tap to try again)
     var ac = window.AbortController ? new AbortController() : null, tm = 0, kick = function () { clearTimeout(tm); tm = setTimeout(function () { if (ac) ac.abort(); }, 30000); };
     kick();
@@ -16151,12 +16154,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function blGet(rid, c, srv) {   // the whole clip: this phone's own recording, else this session, else this phone's store, else Oracle (once, shared). srv: Oracle's copy only
     var lc = srv ? null : VID.loc.filter(function (x) { return x.id === c.id; })[0];
     if (lc && lc.blob) return Promise.resolve(lc.blob);
-    var s = blSrv(rid, c.id) || c, k = blcKey(c.id, s.fx === 1 ? 1 : 0);
+    var s = blSrv(rid, c.id) || c, k = blcKey(c.id, s.fx === 1 ? 1 : 0), k2 = blcKey(c.id, s.fx === 1 ? 0 : 1), g = BLC.gen;
     if (BLC.p[k]) return BLC.p[k].pr;
     var o = BLC.p[k] = { pct: 0 };
-    o.pr = blcGet(k).then(function (b) {
+    o.pr = blcGet(k).then(function (b) { return b || srv ? b : blcGet(k2); }).then(function (b) {   // 1.1.11: to watch, the other copy on the phone does too
       if (b) return b;
-      return vidTk('vr', rid).then(function (t) { return blFetch(ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id), o, s.size); }).then(function (b2) { blcPut(k, b2); return b2; });
+      return vidTk('vr', rid).then(function (t) { return blFetch(ORA_URL + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id), o, s.size); }).then(function (b2) { if (g === BLC.gen) blcPut(k, b2); return b2; });   // 1.1.11: not kept if the person signed out meanwhile
     }).then(function (b) { delete BLC.p[k]; return b; }, function (e) { delete BLC.p[k]; if (e && e.code === 403) VID.tk = {}; throw e; });
     return o.pr;
   }
@@ -16172,6 +16175,80 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (VID.srv[rid] && VID.srv[rid].fix && (!s2 || s2.fx === 0)) throw new Error(s2 ? 'The census server is still making the full-length copy. Try Share again in a minute.' : 'This B-Loop is still uploading. Share it when the upload has finished.');
       return old();
     }, function () { return old(); });
+  }
+  /* ---------- Bruce 1.1.11: B-Loop · PACS downloads all of a patient's B-Loops, app style ---------- */
+  var BLD = { q: [], on: '', st: {}, tk: 0 };   // st[rid] = { n, i, err, wait }: the downloads of this session
+  function blHas(id) {   // this B-Loop is on this phone (its own recording, or downloaded)
+    if (BLC.have[id] || VID.loc.some(function (x) { return x.id === id && x.blob; })) return true;
+    var p = location.origin + '/__bloop/' + encodeURIComponent(id) + '.'; return blcIdx().some(function (x) { return x.k.indexOf(p) === 0; });
+  }
+  function blSaved(rid) { var L = (S.blAll && S.blAll[rid]) || []; return L.length > 0 && L.every(function (c) { return blHas(c.id); }); }
+  function blPacs() { return !S.bl10old && !S.b11old && vidOk() && (canEchoPr() || isAide()); }   // this user can open B-Loop · PACS
+  var BL_RING = 100.5;   // 2 * pi * 16
+  function blDlPct(rid) {
+    var st = BLD.st[rid]; if (!st || st.err || st.wait || !st.n) return 0;
+    var c = st.L && st.L[st.i], cur = c ? blPct(rid, c) : 0; return Math.min(99, Math.floor(100 * (st.i + cur / 100) / st.n));
+  }
+  function blDlSub(rid) {   // under the name: what the circle is doing
+    var st = BLD.st[rid]; if (!st) return '';
+    var pc = blDlPct(rid); return ' &middot; <b style="color:' + (st.err ? '#b42318' : 'var(--pri,#0b5d36)') + '">' + (st.err ? 'stopped: tap the circle' : st.wait ? 'waiting' : 'downloading ' + (st.n > 1 ? Math.min(st.i + 1, st.n) + ' of ' + st.n + ' &middot; ' : '') + pc + '%') + '</b>';
+  }
+  function blDlBtn(rid, sid, nm) {   // Play when every B-Loop of this patient is on this phone; else the download circle (app style)
+    var st = BLD.st[rid], att = ' data-v="' + h(rid) + '" data-s="' + h(sid || '') + '" data-n="' + h(nm || '') + '" data-bld="' + h(rid) + '"';
+    if (!st && blSaved(rid)) return '<button type="button" class="btn sm pri" data-act="bl-open"' + att + '>&#9654; Play</button>';
+    var pc = blDlPct(rid), run = st && !st.err && !st.wait;
+    var ico = st && st.err ? '<path d="M24 12.5a8 8 0 1 0 1.6 7" stroke="#b42318" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M25 7.5v5.5h-5.5" stroke="#b42318" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<path d="M18 10.5v12m-5-5 5 5 5-5" stroke="#0b5d36" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    return '<button type="button" data-act="bl-dl"' + att + ' aria-label="' + (st && st.err ? 'Try again' : 'Download the B-Loops of this patient') + '" style="flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:1px solid #cfdcd4;background:#fff;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08)">' +
+      '<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="#e3ebe6" stroke-width="3"/>' +
+      '<circle class="bldr" cx="18" cy="18" r="16" fill="none" stroke="#0b5d36" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + BL_RING + '" stroke-dashoffset="' + (BL_RING * (1 - pc / 100)).toFixed(1) + '" transform="rotate(-90 18 18)"' + (run ? '' : ' style="display:none"') + '/>' + ico + '</svg></button>';
+  }
+  function blDlPaint(rid) {   // this patient's buttons, drawn again (the page itself stays as it is: no jump, the search stays)
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bld]'), function (b) {
+      if (rid && b.getAttribute('data-bld') !== rid) return;
+      var w = document.createElement('span'); w.innerHTML = blDlBtn(b.getAttribute('data-v'), b.getAttribute('data-s'), b.getAttribute('data-n')); b.parentNode.replaceChild(w.firstChild, b);
+    });    Array.prototype.forEach.call(document.querySelectorAll('[data-blds]'), function (e) { if (!rid || e.getAttribute('data-blds') === rid) e.innerHTML = blDlSub(e.getAttribute('data-blds')); });
+  }
+  function blDlTick() {   // the ring fills while it downloads
+    if (BLD.tk) return;
+    BLD.tk = setInterval(function () {
+      if (!BLD.on && !BLD.q.length) { clearInterval(BLD.tk); BLD.tk = 0; }
+      Object.keys(BLD.st).forEach(function (rid) {
+        var st = BLD.st[rid], pc = blDlPct(rid);
+        var sel = rid.replace(/[^\w-]/g, '');
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bld="' + sel + '"]'), function (b) {
+          var r = b.querySelector('.bldr'); if (!r || st.err || st.wait) return;
+          r.style.display = ''; r.setAttribute('stroke-dashoffset', (BL_RING * (1 - pc / 100)).toFixed(1));
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-blds="' + sel + '"]'), function (e) { e.innerHTML = blDlSub(rid); });
+      });
+    }, 250);
+  }
+  function blDlStart(rid) {   // one tap: every B-Loop of this patient comes to the phone, one after another
+    if (!rid || S.bl10old) return;
+    var st = BLD.st[rid]; if (st && !st.err) return;   // already on its way
+    BLD.st[rid] = { n: ((S.blAll && S.blAll[rid]) || []).length || 1, i: 0, wait: 1 }; BLD.q.push(rid); blDlPaint(rid); blDlRun(); blDlTick();
+  }
+  function blDlRun() {
+    if (BLD.on || !BLD.q.length) return;
+    var rid = BLD.q.shift(), st = BLD.st[rid], g = BLC.gen; if (!st) return blDlRun();
+    BLD.on = rid; st.wait = 0; st.err = ''; st.i = 0; blDlPaint(rid);
+    vidLocal().then(function () { return vidLoad(rid, true); }).then(function (L0) {
+      var L = (L0 || []).filter(function (c) { return !blHas(c.id); }); st.L = L; st.n = Math.max(1, L.length);
+      var one = function () { if (g !== BLC.gen || st.i >= L.length) return; return blGet(rid, L[st.i]).then(function () { st.i++; return one(); }); };
+      return one();
+    }).then(function () { if (BLD.st[rid] === st) delete BLD.st[rid]; }, function (e) { st.err = errText(e) || 'The download stopped.'; }).then(function () {
+      if (g !== BLC.gen) return;   // signed out meanwhile
+      BLD.on = ''; blDlPaint(rid); if (st.err && S.view === 'bloop') toast(st.err + ' Tap the circle to try again.'); blDlRun();
+    });
+  }
+  function blFocusHtml(rep) {   // from a report's B-Loop button: that patient on top
+    var rid = S.blFocus; if (!rid || S.bl10old) return '';
+    var L = ((S.blAll && S.blAll[rid]) || []).slice().sort(function (a, b) { return a.at - b.at; }), x = rep[rid] || {}, nm = x.name || 'Report not saved yet';
+    if (!L.length) return '<section class="card" style="margin:0 0 10px"><b>' + h(nm) + '</b><p class="muted small" style="margin:4px 0 0">No B-Loop for this patient yet.</p></section>';
+    return '<section class="card" style="margin:0 0 12px;border:2px solid var(--pri,#0b5d36)"><div style="display:flex;align-items:center;gap:10px">' +
+      '<div style="flex:1;min-width:0"><div class="pr-name">' + h(nm) + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
+      '<div class="pr-sub">' + L.length + ' B-Loop' + (L.length === 1 ? '' : 's') + '<span data-blds="' + h(rid) + '">' + blDlSub(rid) + '</span></div></div>' + blDlBtn(rid, L[0].id, nm) + '</div></section>';
   }
   function blReel2(rid, startId, name, again) {   // the reel: two layers that follow the finger
     var L = vidAll(rid).slice().sort(function (a, b) { return a.at - b.at; });
@@ -20698,9 +20775,11 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'ec-vid': { if (S.ef) { var vst = EW[S.ef.st] ? EW[S.ef.st].t : '', vg = el.getAttribute('data-g') || ''; vidRecord(S.ef.r.id || S.ef.r.nid, vg && vg !== vst && vg !== 'Review' ? vst + ' \u00b7 ' + vg : vg === 'Review' ? '' : vst); } break; }   // Bruce 1.1
       case 'vid-play': { var vpr = (S.ef && S.ef.r) || ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === v; })[0] || {}; vidPlay(v, id, vpr.name || ''); break; }
       case 'vid-del': vidDel(v, id); break;
-      case 'ec-vids': { var vlr = ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === id; })[0] || {}; vidList(id, vlr.name || ''); break; }
+      case 'ec-vids': if (blPacs()) { S.blAll = null; S.blErr = ''; S.blFocus = id; S.blFocusGo = 0; S.blLocAt = 0; setView('bloop'); break; }   // Bruce 1.1.11: the B-Loop button opens B-Loop · PACS with this patient on top
+      { var vlr = ((S.echo && S.echo.list) || []).filter(function (x) { return x.id === id; })[0] || {}; vidList(id, vlr.name || ''); break; }
       case 'echo-rec': S.echoGrp = 'prn'; S.echoTab = 'list'; S.echoSub = null; setView('echo'); loadEcho(); break;   // Bruce 1.1.1: a page, never a pop-up
-      case 'bl-go': S.blAll = null; S.blErr = ''; setView('bloop'); break;   // Bruce 1.1.5
+      case 'bl-go': S.blAll = null; S.blErr = ''; S.blFocus = ''; S.blLocAt = 0; setView('bloop'); break;   // Bruce 1.1.5
+      case 'bl-dl': blDlStart(el.getAttribute('data-v')); break;   // Bruce 1.1.11: the download circle
       case 'bl-open': blReel(el.getAttribute('data-v'), el.getAttribute('data-s') || '', el.getAttribute('data-n') || ''); break;   // starts at that date's first B-Loop
       case 'echo-grp': S.echoGrp = v; S.echoTab = 'list'; S.echoSub = null; setView('echo'); loadEcho(); break;
       case 'rchg-see': { var rc = (S.rchg || [])[+v]; if (rc) modal('Changed after signing: ' + rc.name, '<p class="muted small">' + h(rc.at.replace('T', ' ').slice(0, 16)) + ' &middot; ' + h(rc.by) + '</p><div class="lb">Before</div><pre style="white-space:pre-wrap;max-height:30vh;overflow:auto;font-size:12px">' + h(rc.b) + '</pre><div class="lb">After</div><pre style="white-space:pre-wrap;max-height:30vh;overflow:auto;font-size:12px">' + h(rc.a) + '</pre>', [{ label: 'Close', cls: 'pri', value: true }]); break; }
