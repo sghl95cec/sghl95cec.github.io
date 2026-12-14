@@ -1975,12 +1975,26 @@ body.dlocked #userbar{display:none!important}
    turned dark; pictures, videos, papers and the green bar keep their own colours. Printed papers are made elsewhere: always white. */
 .look21{display:flex;gap:6px;margin-top:8px}.look21 .btn{flex:1}.look21 .btn.on{background:var(--g9, #0a4a2b);color:#fff;border-color:transparent}
 html[data-look="dark"]{filter:invert(1) hue-rotate(180deg) brightness(.92);background:#fff}
-html[data-look="dark"] :is(img, video, canvas, iframe, picture, .appbar, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg){filter:invert(1) hue-rotate(180deg)}
-html[data-look="dark"] :is(.appbar, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg) :is(img, video, canvas, iframe, picture, svg){filter:none}
+html[data-look="dark"] :is(img, video, canvas, iframe, picture, .appbar > *, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg){filter:invert(1) hue-rotate(180deg)}
+html[data-look="dark"] :is(.modal:not(.hidden), .navshade) {background-color:rgba(245,235,241,.5)}
+html[data-look="dark"] .rdone{background-color:rgba(245,225,235,.28)}
+html[data-look="dark"] :is(.appbar > *, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg) :is(img, video, canvas, iframe, picture, svg){filter:none}
+/* 2.1.1: true colours while the B-Loop reel, the camera, a preview or original pages are open */
+html[data-look="dark"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]){filter:none}
+html[data-look="dark"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]) :is(img, video, canvas, iframe, picture, .appbar > *, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg){filter:none}
+html[data-look="dark"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]) :is(.modal:not(.hidden), .navshade){background-color:rgba(10,20,14,.5)}
+html[data-look="dark"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]) .rdone{background-color:rgba(10,30,20,.28)}
 @media (prefers-color-scheme: dark){
   html[data-look="system"]{filter:invert(1) hue-rotate(180deg) brightness(.92);background:#fff}
-  html[data-look="system"] :is(img, video, canvas, iframe, picture, .appbar, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg){filter:invert(1) hue-rotate(180deg)}
-  html[data-look="system"] :is(.appbar, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg) :is(img, video, canvas, iframe, picture, svg){filter:none}
+  html[data-look="system"] :is(img, video, canvas, iframe, picture, .appbar > *, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg){filter:invert(1) hue-rotate(180deg)}
+  html[data-look="system"] :is(.modal:not(.hidden), .navshade) {background-color:rgba(245,235,241,.5)}
+  html[data-look="system"] .rdone{background-color:rgba(245,225,235,.28)}
+  html[data-look="system"] :is(.appbar > *, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg) :is(img, video, canvas, iframe, picture, svg){filter:none}
+  /* 2.1.1: true colours while the B-Loop reel, the camera, a preview or original pages are open */
+  html[data-look="system"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]){filter:none}
+  html[data-look="system"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]) :is(img, video, canvas, iframe, picture, .appbar > *, .noinv, #blR, .vidsheet, .pv-body svg, .pv-body .tpg){filter:none}
+  html[data-look="system"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]) :is(.modal:not(.hidden), .navshade){background-color:rgba(10,20,14,.5)}
+  html[data-look="system"]:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^="Original page"]) .rdone{background-color:rgba(10,30,20,.28)}
 }
 </style>
 <script>
@@ -4844,7 +4858,8 @@ var CEC = (function () {
     d.text(300, y, 'Date:', 'B', 10); d.text(330, y, date, 'B', 10.5);
     d.text(430, y, 'Age:', 'B', 10); d.text(456, y, age ? age + (/^\d+$/.test(age) ? ' yrs' : '') : '', 'B', 10.5);
     y += 17;
-    d.text(L, y, 'Ref Physician:', 'B', 10); d.text(L + 70, y, P.fit(r.ref || '', 'B', 10.5, 220), 'B', 10.5);
+    if (window.CEC_CN21 !== false) { d.text(L, y, 'Contact No.:', 'B', 10); d.text(L + 63, y, P.fit(r.mob || '-', 'B', 10.5, 220), 'B', 10.5); }   // Bruce 2.1.1 (his answers 15-12-2026): the patient's number in place of the Ref Physician
+    else { d.text(L, y, 'Ref Physician:', 'B', 10); d.text(L + 70, y, P.fit(r.ref || '', 'B', 10.5, 220), 'B', 10.5); }
     if (r.mr) { d.text(300, y, 'MR No.:', 'B', 10); d.text(342, y, P.fit(UP(r.mr), 'B', 10.5, 120), 'B', 10.5); }
     if (r.sex) { d.text(430, y, 'Gender:', 'B', 10); d.text(470, y, sexWord(r.sex), 'B', 10.5); }
     y += 19;
@@ -5575,7 +5590,9 @@ var CEC = (function () {
     var age = String(r.age || '').trim(), ref = r.ref || '', X2 = 300, CWL = X2 - L - 10, CWR = R - X2;
     var left = [['Patient Name:', UP(r.name || '')], ['Patient ID:', UP(r.mr || '')], ['Height:', r.ht ? r.ht + ' cm' : ''], ['Weight:', r.wt ? r.wt + ' kg' : ''], null,
       ['Study Date:', r.date ? dmy(r.date).replace(/-/g, '/') : ''], ['Test Type:', 'Treadmill'], ['Protocol:', r.proto || 'Bruce']];
-    var right = [['Age:', age ? age + (/^\d+$/.test(age) ? ' yrs' : '') : ''], ['Gender:', (sexWord(r.sex) || '')], null, null, null,
+    var right = window.CEC_CN21 !== false ?   // Bruce 2.1.1 (his answers 15-12-2026): the patient's number; no Referring / Attending Physician
+      [['Age:', age ? age + (/^\d+$/.test(age) ? ' yrs' : '') : ''], ['Gender:', (sexWord(r.sex) || '')], ['Contact No.:', r.mob || '-'], null, null, ['Technician:', r.tech || ''], null, null] :
+      [['Age:', age ? age + (/^\d+$/.test(age) ? ' yrs' : '') : ''], ['Gender:', (sexWord(r.sex) || '')], null, null, null,
       ['Referring Physician:', ref], ['Attending Physician:', ref], ['Technician:', r.tech || '']];
     left.forEach(function (a, i) { var b = right[i]; if (a) kv(L, y, a[0], a[1], CWL); if (b) kv(X2, y, b[0], b[1], CWR); y += a || b ? LH + 1 : 7; });
     y += 4;
@@ -5627,6 +5644,7 @@ var CEC = (function () {
     var hod = st.hod || DEFAULTS.hod; if (!/HOD/i.test(hod)) hod += ' (HOD)';
     d.text(L, sy, 'Physician: ' + hod, 'R', 10.5);
     d.text(R, sy + 18, 'Technician: ' + (r.tech || ''), 'R', 10.5, 'right');
+    if (window.CEC_CN21 !== false) codeBar(d, codeOf(r), L - 21, sy + 22, 0.85, 13);   // Bruce 2.1.1: the barcode beside the Physician (left border), as on Echo
     if (DEMO.on) d.stamp(L - 4, sy - 52, 185, 44, 'NOT VALID', 'DEMONSTRATION - PRACTICE ONLY');
     var nRep = d.pages.length;                                   // V6.3: the report's own pages (the machine pages follow)
     (r.imgs || []).filter(Boolean).forEach(function (im, k) {      // the machine pages the doctor chose, one on each page
@@ -6125,7 +6143,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 2.1 (14-12-2026 16:30)';
+  var APP_VER = 'CEC Bruce 2.1.1 (15-12-2026 00:45)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -7059,7 +7077,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false;            S.b20old = !!st.b20old; S.b21old = !!st.b21old; if (S.b21old) document.documentElement.setAttribute('data-look', 'light'); S.fastRoad = st.fastRoad || null; fastCheck(false); S.census = st.census || null; if (st.standins) S.standins = st.standins; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false;            S.b20old = !!st.b20old; S.b21old = !!st.b21old; if (S.b21old) document.documentElement.setAttribute('data-look', 'light'); window.CEC_CN21 = !S.b21old; S.fastRoad = st.fastRoad || null; fastCheck(false); S.census = st.census || null; if (st.standins) S.standins = st.standins; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -7211,7 +7229,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function newsCheck() {
     if (S.newsBusy || !S.me || isPrintId() || S.offHours || ((typeof window.__gs === 'function' || window.__offset !== undefined) && !window.__cecNews)) return;   // the tests show it only when asked
     var key = 'cec_news_' + S.me.id;
-    if (store_(key) === NEWS_VER) return;
+    if (store_(key) === NEWS_VER || (/^Bruce 2\.1\.\d+$/.test(NEWS_VER) && store_(key) === 'Bruce 2.1')) return;   // 2.1.1: a fix of 2.1, no second card
     if (S.view !== 'home' || anyOverlay() || !$('modal').classList.contains('hidden') || busyOn() || $('vwrap') || $('spl0')) {   // the first Home, with nothing open (Bruce 1.0: after the splash)
       if (!S.newsWait) S.newsWait = setTimeout(function () { S.newsWait = null; newsCheck(); }, 2500);
       return;
@@ -13345,7 +13363,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function sgMark(root, signed) {                           // the words that are not in the version she signed: red and blinking
     var bag = {}, n = 0;
     String(signed || '').split('\u0001').forEach(function (t) { t = t.trim(); if (t) bag[t] = (bag[t] || 0) + 1; });
-    Array.prototype.forEach.call(root.querySelectorAll('text'), function (t) { var k = String(t.textContent || '').trim(); if (!k) return; if (bag[k]) bag[k]--; else { t.classList.add('sgchg'); n++; } });
+    var cn = 0; Array.prototype.forEach.call(root.querySelectorAll('text'), function (t) { var k = String(t.textContent || '').trim(); if (!k) return; if (k === 'Contact No.:') { cn = 2; } if (cn > 0) { cn--; if (bag[k]) bag[k]--; return; } if (bag[k]) bag[k]--; else { t.classList.add('sgchg'); n++; } });   // 2.1.1: the Contact No. line (label and number) is not a change
     return n;
   }
   function sgReview(kind, id) {                              // the HOD reads the whole report, then signs it or sends it back
@@ -13472,7 +13490,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function ettStart(p) {
     var E = ettInit();
-    E.cur = { entryId: p.entryId || '', mr: p.mr || '', name: p.name || '', age: p.age === '' || p.age == null ? '' : String(p.age), sex: p.sex || '', date: pkToday(), proto: 'Bruce', dx: (p.dx || []).join(', '), dxOn: false, stages: [], rec: [] };
+    E.cur = { mob: p.mob, entryId: p.entryId || '', mr: p.mr || '', name: p.name || '', age: p.age === '' || p.age == null ? '' : String(p.age), sex: p.sex || '', date: pkToday(), proto: 'Bruce', dx: (p.dx || []).join(', '), dxOn: false, stages: [], rec: [] };
     E.imgs = []; E.pick = {}; E.pageIds = []; E.dirty = false; E.saved = false;
     setView('ettform');
   }
@@ -17641,7 +17659,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }, function (e) { echoBusy(false); var et = errText(e).replace(/^NOREG:\s*/, ''), b = $('efErr'); if (b) b.innerHTML = '<div class="err">' + h(et) + '</div>'; else toast(et); });
     })();
   }
-  function echoFromEntry(e) { return { name: e.name, age: e.age, sex: e.sex, mr: e.mr, entryId: e.id }; }
+  function echoFromEntry(e) { return { name: e.name, age: e.age, sex: e.sex, mr: e.mr, entryId: e.id, mob: S.b21old ? undefined : mob211(e.mob) }; }   // 2.1.1: the number for a new report's print
+  function mob211(v) { var d = String(v || '').replace(/\D/g, ''); if (d.length === 12 && d.slice(0, 2) === '92') d = '0' + d.slice(2); return d.length === 11 && d.charAt(0) === '0' ? d.slice(0, 4) + '-' + d.slice(4) : String(v || '').trim().slice(0, 20); }
   /* ---------- patient lists (OPD days) ---------- */
   function lastWeekday(dow) {
     var d = new Date(); if (d.getHours() * 60 + d.getMinutes() < 510) d.setDate(d.getDate() - 1);
