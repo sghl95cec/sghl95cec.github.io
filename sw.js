@@ -6,7 +6,7 @@
    the person taps Update now (or after 3 times Later). A copy saved by an older version (without the page's own updater) is refreshed here
    in the background, from this site or from Oracle. OLD switch: SW_V8_OLD = true works as before (newest from the network, saved copy when offline). */
 var SW_V8_OLD = false;
-var PFX = 'cec-census-', CACHE = PFX + 'b1-20';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
+var PFX = 'cec-census-', CACHE = PFX + 'b1-21';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
 var SHELL_C = 'cec-shell';                       // Bruce 1.0: the app page in use (written by the page on Update now)
 var ORA_APP = 'https://cec-arm-vnic.tail2925e1.ts.net/app/index.html';
 var REG_SW = false;
@@ -114,3 +114,30 @@ self.addEventListener('periodicsync', function (e) {
   if (e.tag !== 'cec-wifi') return;
   e.waitUntil(cecCfg().then(function (cfg) { if (cfg && cfg.url && cfg.token) return cecWifi(cfg); }));
 });
+
+/* Bruce 2.1 (F4): B-Loop · PACS downloads that go on in the background (Chrome on Android). Each finished clip is kept where the page keeps
+   its clips (cache "cec-bloop", /__bloop/<id>.f or .o); the open page is told, a closed one finds them when it opens. Nothing is kept on failure. */
+self.addEventListener('backgroundfetchsuccess', function (e) {
+  if (String(e.registration.id).indexOf('bl21-') !== 0) return;
+  var t0 = parseInt(String(e.registration.id).split('-').pop(), 36) || 0;
+  e.waitUntil(caches.open('cec-bgf21').then(function (m) { return m.match('/__stop').then(function (r) { return r ? r.text() : '0'; }); }, function () { return '0'; }).then(function (stop) {
+    if (+stop >= t0) return 'skip';   // signed out after this download started: nothing is kept
+    return caches.open('cec-bloop').then(function (c) {
+    return e.registration.matchAll().then(function (recs) {
+      return Promise.all(recs.map(function (rec) {
+        return rec.responseReady.then(function (res) {
+          if (!res || !res.ok || res.type === 'opaque') return;
+          var u = new URL(rec.request.url), id = u.searchParams.get('v') || '', k = u.searchParams.get('k21') === 'f' ? '.f' : '.o', o = u.searchParams.get('o21') || self.location.origin;
+          if (!/^[\w-]{6,80}$/.test(id) || o !== self.location.origin) return;
+          return res.blob().then(function (b) { if (b.size) return c.put(o + '/__bloop/' + encodeURIComponent(id) + k, new Response(b, { headers: { 'Content-Type': b.type || 'video/mp4', 'Content-Length': String(b.size) } })); });
+        }, function () { });
+      }));
+    });
+    });
+  }).then(function (sk) {
+    if (sk === 'skip') return sk;
+    return self.clients.matchAll({ includeUncontrolled: true }).then(function (L) { L.forEach(function (cl) { try { cl.postMessage({ bgf21: 1 }); } catch (x) { } }); });
+  }).then(function (sk) { return e.updateUI({ title: sk === 'skip' ? 'B-Loop download not kept (signed out).' : 'B-Loops downloaded. Open the census to watch them.' }).then(null, function () { }); }));
+});
+self.addEventListener('backgroundfetchfail', function (e) { if (String(e.registration.id).indexOf('bl21-') === 0) e.waitUntil(e.updateUI({ title: 'The B-Loop download stopped. Open the census and tap the circle again.' }).then(null, function () { })); });
+self.addEventListener('backgroundfetchclick', function (e) { e.waitUntil(self.clients.openWindow(self.registration.scope)); });
