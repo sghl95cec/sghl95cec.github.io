@@ -6,7 +6,7 @@
    the person taps Update now (or after 3 times Later). A copy saved by an older version (without the page's own updater) is refreshed here
    in the background, from this site or from Oracle. OLD switch: SW_V8_OLD = true works as before (newest from the network, saved copy when offline). */
 var SW_V8_OLD = false;
-var PFX = 'cec-register-', CACHE = PFX + 'b1-20';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
+var PFX = 'cec-register-', CACHE = PFX + 'b1-21';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
 var SHELL_C = 'cecr-shell';                       // Bruce 1.0: the app page in use (written by the page on Update now)
 var ORA_APP = 'https://cec-arm-vnic.tail2925e1.ts.net/app/register/index.html';
 var REG_SW = true;
@@ -39,8 +39,29 @@ function scopePath() { return new URL(self.registration.scope).pathname; }
 function refreshOld(sc) {
   var bust = 'cecupd=' + Date.now();
   var get = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (!pageOk(t)) throw new Error('bad'); return t; }); };
-  return get(scopePath() + 'index.html?' + bust).then(null, function () { return get(ORA_APP + '?' + bust); }).then(function (t) { return sc.put('./index.html', pageRes(t)); }, function () { });
+  return get(scopePath() + 'index.html?' + bust).then(null, function () { return SW_B21_OLD ? Promise.reject() : main21('?' + bust).then(function (t) { if (!t) throw new Error('bad'); return t; }); })
+    .then(null, function () { return get(ORA_APP + '?' + bust); }).then(function (t) { return sc.put('./index.html', pageRes(t)); }, function () { });
 }
+/* Bruce 2.1 (B2): register/index.html is now a small loader that opens the main page as the Register. A Register page of 2.0 or before
+   still downloads its update from ./index.html?cecupd=…: answered here with the main page marked as the Register (what the loader makes).
+   OLD switch: SW_B21_OLD = true. */
+var SW_B21_OLD = false;
+function reg21sw(t) {
+  var r0 = '  var REG_' + 'APP = false;', r1 = '  var REG_' + 'APP = true;', t0 = '<title>CEC Daily ' + 'Census, SGHL</title>', t1 = '<title>CEC Register, SGHL</title>';
+  if (typeof t !== 'string' || t.indexOf(r0) < 0) return t;
+  return t.replace(r0, r1).replace(t0, t1);
+}
+function main21(q) {   // the main page (one folder up), marked as the Register; '' when not a good page
+  return fetch(new URL('../index.html' + (q || ''), self.registration.scope).href, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (t) { t = reg21sw(t); return pageOk(t) ? t : ''; }, function () { return ''; });
+}
+self.addEventListener('fetch', function (e) {
+  if (SW_B21_OLD || e.request.method !== 'GET') return;
+  var u = new URL(e.request.url);
+  if (u.origin !== self.location.origin || u.pathname !== scopePath() + 'index.html' || !u.searchParams.has('cecupd')) return;
+  e.stopImmediatePropagation();
+  e.respondWith(main21(u.search).then(function (t) { return t ? pageRes(t) : fetch(e.request); }).catch(function () { return fetch(e.request); }));
+});
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
@@ -114,3 +135,30 @@ self.addEventListener('periodicsync', function (e) {
   if (e.tag !== 'cec-wifi') return;
   e.waitUntil(cecCfg().then(function (cfg) { if (cfg && cfg.url && cfg.token) return cecWifi(cfg); }));
 });
+
+/* Bruce 2.1 (F4): B-Loop · PACS downloads that go on in the background (Chrome on Android). Each finished clip is kept where the page keeps
+   its clips (cache "cec-bloop", /__bloop/<id>.f or .o); the open page is told, a closed one finds them when it opens. Nothing is kept on failure. */
+self.addEventListener('backgroundfetchsuccess', function (e) {
+  if (String(e.registration.id).indexOf('bl21-') !== 0) return;
+  var t0 = parseInt(String(e.registration.id).split('-').pop(), 36) || 0;
+  e.waitUntil(caches.open('cec-bgf21').then(function (m) { return m.match('/__stop').then(function (r) { return r ? r.text() : '0'; }); }, function () { return '0'; }).then(function (stop) {
+    if (+stop >= t0) return 'skip';   // signed out after this download started: nothing is kept
+    return caches.open('cec-bloop').then(function (c) {
+    return e.registration.matchAll().then(function (recs) {
+      return Promise.all(recs.map(function (rec) {
+        return rec.responseReady.then(function (res) {
+          if (!res || !res.ok || res.type === 'opaque') return;
+          var u = new URL(rec.request.url), id = u.searchParams.get('v') || '', k = u.searchParams.get('k21') === 'f' ? '.f' : '.o', o = u.searchParams.get('o21') || self.location.origin;
+          if (!/^[\w-]{6,80}$/.test(id) || o !== self.location.origin) return;
+          return res.blob().then(function (b) { if (b.size) return c.put(o + '/__bloop/' + encodeURIComponent(id) + k, new Response(b, { headers: { 'Content-Type': b.type || 'video/mp4', 'Content-Length': String(b.size) } })); });
+        }, function () { });
+      }));
+    });
+    });
+  }).then(function (sk) {
+    if (sk === 'skip') return sk;
+    return self.clients.matchAll({ includeUncontrolled: true }).then(function (L) { L.forEach(function (cl) { try { cl.postMessage({ bgf21: 1 }); } catch (x) { } }); });
+  }).then(function (sk) { return e.updateUI({ title: sk === 'skip' ? 'B-Loop download not kept (signed out).' : 'B-Loops downloaded. Open the census to watch them.' }).then(null, function () { }); }));
+});
+self.addEventListener('backgroundfetchfail', function (e) { if (String(e.registration.id).indexOf('bl21-') === 0) e.waitUntil(e.updateUI({ title: 'The B-Loop download stopped. Open the census and tap the circle again.' }).then(null, function () { })); });
+self.addEventListener('backgroundfetchclick', function (e) { e.waitUntil(self.clients.openWindow(self.registration.scope)); });
