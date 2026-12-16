@@ -6,7 +6,7 @@
    the person taps Update now (or after 3 times Later). A copy saved by an older version (without the page's own updater) is refreshed here
    in the background, from this site or from Oracle. OLD switch: SW_V8_OLD = true works as before (newest from the network, saved copy when offline). */
 var SW_V8_OLD = false;
-var PFX = 'cec-census-', CACHE = PFX + 'b1-211';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
+var PFX = 'cec-census-', CACHE = PFX + 'b1-22';   // V6.3 (item 115): cec-census-* (CEC Census) or cec-register-* (CEC Register); the two apps share one web address
 var SHELL_C = 'cec-shell';                       // Bruce 1.0: the app page in use (written by the page on Update now)
 var ORA_APP = 'https://cec-arm-vnic.tail2925e1.ts.net/app/index.html';
 var REG_SW = false;
@@ -44,6 +44,7 @@ function refreshOld(sc) {
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (/\.apk$/i.test(url.pathname) || /\/(downloads|\.well-known)\//.test(url.pathname)) return;   // Bruce 2.2: the Android apps and app links: never answered or kept here
   if (SW_V8_OLD) {
     e.respondWith(fetch(req).then(function (res) {                 // newest version when online
       if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
