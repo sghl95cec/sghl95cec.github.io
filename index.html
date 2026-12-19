@@ -1619,8 +1619,8 @@ body.dlocked.lnav{padding-left:0!important}body.dlocked .nav,body.dlocked #menuB
 body .nav.hidden,body.lnav .nav.hidden,body.lnav .nav.many.hidden,body.dlocked .nav.many,body.lnav.dlocked .nav.many{display:none!important}
 
 /* V5.3 (item 76): Gender / Category typing boxes; the old buttons stay in the page, hidden (tests show them with html.kbsegshow) */
-html:not(.kbsegshow) .kbseg{display:none!important}
-html.kbsegshow .kbbox{display:none!important}   /* older tests: the old buttons only */
+html:not(.kbsegshow):not(.mv23) .kbseg{display:none!important}
+html.kbsegshow .kbbox,html.mv23 .kbbox{display:none!important}   /* older tests: the old buttons only */
 .kbbox{position:relative}.kbwrap{position:relative;background:#fff;border-radius:8px}
 .kbwrap .kbin{position:relative;background:transparent;z-index:1;width:100%}
 .kbgh{position:absolute;inset:0;padding:0 13px;display:block;line-height:46px;color:#9aa5a0;font:inherit;font-size:16px;white-space:pre;overflow:hidden;pointer-events:none}
@@ -2040,6 +2040,7 @@ try { (function () { var s = document.getElementsByTagName('style')[0], t = JSON
     <div class="t2">Sindh Government Hospital Liaquatabad</div>
     <div class="t3">Cardiac Emergency Centre<span class="dcs"> &middot; Daily Census</span></div>
   </div>
+  <button class="vw23 hidden" id="vw23Btn" data-act="mv23-view" aria-label="Screen view: computer or mobile" title="Screen view"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="menubtn hidden" id="menuBtn" data-act="menu" aria-expanded="false" aria-controls="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
 </header>
 <nav class="nav hidden" id="nav" aria-label="Main menu"></nav>
@@ -5182,7 +5183,7 @@ var CEC = (function () {
       d.rect(L, ry, CW, RH, null, 0, 0.6); cellLines(ry, RH);
       F.cols.forEach(function (c, i) {
         var x0 = xs[i], w = Wd[i], mx = x0 + w / 2;
-        if (c.k === 'name') d.text(x0 + 5, b1, P.fit(e.name || '', 'HB', 9.5, w - 10), 'HB', 9.5);
+        if (c.k === 'name') { d.text(x0 + 5, b1, P.fit(e.name || '', 'HB', 9.5, w - 10), 'HB', 9.5); if (e.so) d.text(x0 + 5, b1 + 12.5, P.fit(e.so, 'H', 8.5, w - 10), 'H', 8.5, 'left', 0.2); }   // Bruce 2.3: S/O under the name
         else if (c.k === 'sno') d.text(mx, b1, String(e.sno || ''), 'H', 9.5, 'center');
         else if (c.k === 'no' && e.no) { var zn = regFz(e.no, 'HB', 9.5, w - 4, 6.5); d.text(mx, b1, P.fit(e.no, 'HB', zn, w - 3), 'HB', zn, 'center'); }
         else if ((c.k === 'time' || c.k === 'age' || c.k === 'sex' || c.k === 'cat') && e[c.k]) { var zt = regFz(e[c.k], 'H', 9.5, w - 4, 6.5); d.text(mx, b1, P.fit(String(e[c.k]), 'H', zt, w - 3), 'H', zt, 'center'); }
@@ -5295,6 +5296,7 @@ var CEC = (function () {
   function regBD(e) { return e.cat === 'BD' || e.out === 'BD'; }
   function regRow(e, reg) {
     var r = { no: bdMr(e) || '', time: e.t ? hm(e.t) : '', name: UP(e.name || ''), age: e.age === '' || e.age == null ? '' : String(e.age), sex: e.sex === 'M' || e.sex === 'F' ? e.sex : '', dtb: e.dtb || '' };
+    if (window.CEC_SO23 !== false && window.CEC_SO22 !== false && e.so) r.so = UP(e.so);   // Bruce 2.3: S/O, D/O, W/O under the name
     if (reg === 'mr' || reg === 'opd') {
       var bd = regBD(e);
       r.cat = reg === 'mr' ? (bd ? 'BD' : REG_CAT[e.cat] || UP(e.cat || '')) : '';
@@ -5827,10 +5829,10 @@ var CEC = (function () {
   }
   function dcCardPdf(o, logo) { return dcCardDoc(o, logo).output(); }
   function dcCardSvg(o, logo) { return dcCardDoc(o, logo).svg(); }
-  var SVG_DOCS = { regsPdf: regsPdf, dupTestPdf: dupTestPdf, ettPdf: ettPdf, dcCardPdf: dcCardPdf, letterPdf: letterPdf, listPdf: listPdf, listPdfMany: listPdfMany, dtFormPdf: dtFormPdf, listPlainPdf: listPlainPdf, apptSlipPdf: apptSlipPdf, deathCertPdf: deathCertPdf, echoPdf: echoPdf, regPdf: regPdf };
+  var SVG_DOCS = { regsPdf: regsPdf, dupTestPdf: dupTestPdf, dupTest23Pdf: dupTest23Pdf, ettPdf: ettPdf, dcCardPdf: dcCardPdf, letterPdf: letterPdf, listPdf: listPdf, listPdfMany: listPdfMany, dtFormPdf: dtFormPdf, listPlainPdf: listPlainPdf, apptSlipPdf: apptSlipPdf, deathCertPdf: deathCertPdf, echoPdf: echoPdf, regPdf: regPdf };
   /* V3.8: printing on both sides by hand (HP P2035): side 1 = pages 1, 3, 5 …; side 2 = pages 2, 4, 6 … with a blank page at the end
      when the count is odd (so the sheets match), last page first when the printer needs it (rev). asSvg: the page pictures (print). */
-  function sidesOf(fn, args, side, rev, asSvg) {
+  function sidesOf(fn, args, side, rev, asSvg, rot) {
     var f = SVG_DOCS[fn]; if (!f) throw new Error('This cannot be printed.');
     var P = PDFGen.Doc.prototype, o = P.output;
     P.output = function () {
@@ -5838,6 +5840,7 @@ var CEC = (function () {
       for (var i = side === '2' ? 1 : 0; i < all.length; i += 2) pick.push(all[i]);
       if (side === '2' && all.length % 2) pick.push([]);
       if (rev && side === '2') pick.reverse();
+      if (rot && side === '2') { var W0 = this.W, H0 = this.H, T = new PDFGen.Doc(W0 > H0); T.pages = []; pick.forEach(function (p) { T.addPage(); T.place(p, [-1, 0, 0, -1, W0, H0], [-1, 0, 0, -1, W0, H0]); }); pick = T.pages; }   // Bruce 2.3: side 2 turned round
       this.pages = pick.length ? pick : [[]];
       return asSvg ? this.svg() : o.call(this);
     };
@@ -5853,22 +5856,26 @@ var CEC = (function () {
      over its long (punched) edge (his answer: page 3 behind page 1). view: the sheets as they are read (A4 sideways), for the preview and a
      downloaded file. ---------- */
   var UP_S = 0.665, UP_T = 1.3;                             // the scale (every mark stays 7 mm from the long edges and clear of the holes) and the top gap
-  function upPairs(n, side) {
+  function upPairs(n, side, ord) {
     var a = [], k;
-    if (side === '1' || side === '2') { for (k = 0; k < Math.ceil(n / 4); k++) a.push(side === '1' ? [4 * k, 4 * k + 1] : [4 * k + 2, 4 * k + 3]); if (side === '2') a.reverse(); }
+    if (side === '1' || side === '2') { for (k = 0; k < Math.ceil(n / 4); k++) a.push(side === '1' ? [4 * k, 4 * k + 1] : [4 * k + 2, 4 * k + 3]); if (side === '2' && ord !== 'n') a.reverse(); }
     else for (k = 0; k < Math.ceil(n / 2); k++) a.push([2 * k, 2 * k + 1]);
     return a;
   }
-  function upSheets(src, side, view, title, img, imgs) {
+  function upSheets(src, side, view, title, img, imgs, ord, rot) {
     var LW = 841.89, LH = 595.28, PW = 595.28, PH = 841.89, s = UP_S, n = src.length, sh = new PDFGen.Doc(!!view), ox = (LW / 2 - s * PW) / 2;
     sh.pages = []; sh.img = img; sh.imgs = imgs; sh.title = title;
     function M(du, dv, k, hs) {                            // the sheet as read: (u, v) = (du + k x, dv + k y); hs: the height of the page placed
       if (view) return [[k, 0, 0, k, du, LH - dv - k * hs], [k, 0, 0, k, du, dv]];
-      return [[0, -k, k, 0, PW - dv - k * hs, PH - du], [0, k, -k, 0, PW - dv, du]];   // turned: the side beside page 1 is the top of the A4 page
+      var r23 = [[0, -k, k, 0, PW - dv - k * hs, PH - du], [0, k, -k, 0, PW - dv, du]];
+      var t23 = window.CEC_SO23 !== false;                  // Bruce 2.3 (window.CEC_SO23: not S.b23old): the tops of the pages at the punched edge (the left edge of the upright A4; read with the file turned to the right)
+      if (rot && side === '2') t23 = !t23;                 // Bruce 2.3: side 2 turned round (the first-print check)
+      if (t23) return r23.map(function (m) { return [-m[0], -m[1], -m[2], -m[3], PW - m[4], PH - m[5]]; });
+      return r23;   // turned: the side beside page 1 is the top of the A4 page
     }
-    var g = new PDFGen.Doc(true);                          // the punch guides (as regPunch), drawn on the sheet as read
-    [LW / 2 - 113.4, LW / 2 + 113.4].forEach(function (x) { [34, LH - 34].forEach(function (y) { g.circle(x, y, 8.5, 0.72, 0.5); g.line(x - 4, y, x + 4, y, 0.3, 0.72); g.line(x, y - 4, x, y + 4, 0.3, 0.72); }); });
-    upPairs(n, side).forEach(function (pr) {
+    var g = new PDFGen.Doc(true);                          // the punch guides (as regPunch), drawn on the sheet as read; Bruce 2.3: the punched edge only
+    [LW / 2 - 113.4, LW / 2 + 113.4].forEach(function (x) { (window.CEC_SO23 === false ? [34, LH - 34] : side === '2' ? [LH - 34] : [34]).forEach(function (y) { g.circle(x, y, 8.5, 0.72, 0.5); g.line(x - 4, y, x + 4, y, 0.3, 0.72); g.line(x, y - 4, x, y + 4, 0.3, 0.72); }); });
+    upPairs(n, side, ord).forEach(function (pr) {
       sh.addPage();
       var any = false;
       pr.forEach(function (i, hh) { if (i < n) { var m = M(ox + hh * LW / 2, UP_T, s, PH); sh.place(src[i], m[0], m[1]); any = true; } });
@@ -5877,10 +5884,10 @@ var CEC = (function () {
     if (!sh.pages.length) sh.addPage();
     return sh;
   }
-  function upOf(fn, args, side, view, asSvg) {
+  function upOf(fn, args, side, view, asSvg, ord, rot) {
     var f = SVG_DOCS[fn]; if (!f) throw new Error('This cannot be printed.');
     var P = PDFGen.Doc.prototype, o = P.output;
-    P.output = function () { var sh = upSheets(this.pages, side, view, this.title, this.img, this.imgs); return asSvg ? sh.svg() : o.call(sh); };
+    P.output = function () { var sh = upSheets(this.pages, side, view, this.title, this.img, this.imgs, ord, rot); return asSvg ? sh.svg() : o.call(sh); };
     REG_UP = true;
     try { return f.apply(null, args); } finally { P.output = o; REG_UP = false; }
   }
@@ -5902,6 +5909,36 @@ var CEC = (function () {
       d.text(W / 2, 30, 'TOP EDGE: this line must be at the top on both sides', 'B', 10, 'center');
       d.line(60, 40, W - 60, 40, 2);
     });
+    return d.output();
+  }
+  /* Bruce 2.3: a 2-sheet test of both sides (Tray 2), with an arrow at the edge that comes out first and the punch marks on the left */
+  function dupTest23Pdf() {
+    var d = new PDFGen.Doc(false), W = d.W, H = d.H;
+    function arrow(lab) {
+      d.line(W / 2, 200, W / 2, 62, 12); d.line(W / 2 - 46, 106, W / 2, 60, 12); d.line(W / 2 + 46, 106, W / 2, 60, 12);
+      d.text(W / 2, 40, lab, 'B', 15, 'center');
+    }
+    function holes(x, right) {
+      [H / 2 - 113.4, H / 2 + 113.4].forEach(function (y) { d.circle(x, y, 8.5, 0, 1.2); d.line(x - 5, y, x + 5, y, 0.6); d.line(x, y - 5, x, y + 5, 0.6); });
+      d.text(right ? x - 16 : x + 16, H / 2 + 4, 'PUNCH HERE', 'B', 11, right ? 'right' : 'left');
+    }
+    for (var q = 1; q <= 2; q++) {
+      if (q > 1) d.addPage();
+      arrow('THIS EDGE COMES OUT FIRST (THE TOP)');
+      d.text(W / 2, 300, 'FRONT ' + (2 * q - 1), 'B', 84, 'center');
+      d.text(W / 2, 336, 'Sheet ' + q + ', side 1', 'R', 15, 'center');
+      holes(34, false);
+      [['When side 1 has come out:', 'B'], ['1. Take the whole pile as it came out. Do not sort it.', 'R'], ['2. Keep THIS EDGE towards you. Turn the pile over like', 'R'],
+        ['    a page of a book, right to left: printed side up.', 'R'], ['3. Put it in Tray 2 like that, this edge at the front.', 'R'], ['Then tap "Yes, they are back" and "Print side 2".', 'B']].forEach(function (l, i) { d.text(80, 520 + i * 24, l[0], l[1], 13.5); });
+      d.addPage();
+      arrow('TOP');
+      d.text(W / 2, 300, 'BACK ' + (2 * q), 'B', 84, 'center');
+      d.text(W / 2, 336, 'Sheet ' + q + ', side 2', 'R', 15, 'center');
+      holes(W - 34, true);
+      d.text(W / 2, 520, 'Right if this is on the back of FRONT ' + (2 * q - 1) + ',', 'B', 14, 'center');
+      d.text(W / 2, 544, 'the right way up when you turn the sheet over', 'R', 14, 'center');
+      d.text(W / 2, 568, 'its punched edge, like a page in the box file.', 'R', 14, 'center');
+    }
     return d.output();
   }
   function svgOf(fn, args) {
@@ -6225,7 +6262,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 2.2 (16-12-2026 23:00)';
+  var APP_VER = 'CEC Bruce 2.3 (19-12-2026 23:45)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -6453,12 +6490,13 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* V6.2 (item 110): at the Print desk, a document prints by itself 30 seconds after it was sent, one at a time (a few seconds apart), unless it is held.
      The countdowns on the screen are updated every second. */
   function plLeft(x) { var d = S.plDue && S.plDue[x.id]; return d ? Math.max(0, Math.ceil((d - Date.now()) / 1000)) : 0; }
+  function plDupW(x, P) { return !!(P && P.dupw && Date.now() - (P.at || 0) < P.dupw.left && !(x.dup === P.dupw.dup && x.side === '2')); }   // Bruce 2.3: side 2 of a both-sides print is awaited
   function plSide1(x, w) { return x.side === '2' && w.some(function (y) { return y.dup === x.dup && y.side === '1'; }); }
   function plTick() {
     var P = S.pl; if (!P || !P.v62) return;
     [].forEach.call(document.querySelectorAll('.plcd[data-id]'), function (el) { var x = P.w.filter(function (y) { return y.id === el.getAttribute('data-id'); })[0]; if (x) el.textContent = plLeft(x); });
     if (!prDev() || !S.me || !S.token || isOff() || S.plBusy || S.jobBusy || document.body.classList.contains('printing') || Date.now() - (S.plLast || 0) < 6000) return;
-    var x = P.w.filter(function (y) { return !y.hold && S.plDue && S.plDue[y.id] && S.plDue[y.id] <= Date.now() && !plSide1(y, P.w) && !(S.plSkip && S.plSkip[y.id] > Date.now()); })[0];
+    var x = P.w.filter(function (y) { return !y.hold && S.plDue && S.plDue[y.id] && S.plDue[y.id] <= Date.now() && !plSide1(y, P.w) && !plDupW(y, P) && !(S.plSkip && S.plSkip[y.id] > Date.now()); })[0];
     if (x) { S.plLast = Date.now(); plAct(x.id, 'print', true); }
   }
   setInterval(plTick, 1000);
@@ -6519,7 +6557,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       b = conf ? '<span class="plq">Delete without printing?</span><button type="button" class="btn sm danf" data-act="pl-del" data-id="' + h(x.id) + '" data-v="yes">Yes, delete</button><button type="button" class="btn sm" data-act="pl-del" data-id="" data-v="no">No</button>'
         : (desk ? '<button type="button" class="btn sm pri" data-act="pl-print" data-id="' + h(x.id) + '"' + (plSide1(x, P.w) ? ' disabled' : '') + '>Print</button>' : '') + '<button type="button" class="btn sm" data-act="pl-del" data-id="' + h(x.id) + '" data-v="ask">Delete</button>';
     } else if (r.w) {
-      st = plSide1(x, P.w) ? '<span class="plst wait">Waits for side 1</span>' : '<span class="plst cd">Prints in <b class="plcd" data-id="' + h(x.id) + '">' + plLeft(x) + '</b> s</span>';
+      st = plSide1(x, P.w) ? '<span class="plst wait">Waits for side 1</span>' : plDupW(x, P) ? '<span class="plst wait">Waits: side 2 of another print first</span>' : '<span class="plst cd">Prints in <b class="plcd" data-id="' + h(x.id) + '">' + plLeft(x) + '</b> s</span>';
       b = (P.v63 && !plWaitMs() ? '' : '<button type="button" class="btn sm plhold" data-act="pl-hold" data-id="' + h(x.id) + '">Hold</button>') + (desk && !plSide1(x, P.w) ? '<button type="button" class="btn sm pri" data-act="pl-print" data-id="' + h(x.id) + '">Print now</button>' : '');
     } else if (x.st === 'deleted') st = '<span class="plst del">Deleted</span><span class="plwhen">' + h(CEC.hm(x.doneAt)) + (x.doneBy ? ' by ' + h(x.doneBy) : '') + '</span>';
     else {
@@ -6590,7 +6628,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (r && r.job) {
         if (auto) toast('Printing ' + (r.job.what || 'a document') + ' (sent by ' + (r.job.by || '-') + ').');
         else if (act === 'again') toast('Printing again: ' + (r.job.what || 'the document') + '.');
-        try { printJob(r.job); } catch (x) { toast('It could not be printed: ' + (r.job.what || 'the document')); }
+        try { printJob(r.job); } catch (x) { toast('It could not be printed: ' + (r.job.what || 'the document')); trkErr('print', 'A print log document could not be printed: ' + (r.job.kind || '') + ' ' + (r.job.fn || ''), x && x.stack, 'printJob'); }
       }
     }, function (e) { S.plBusy = null; plRepaint(); if (auto) { (S.plSkip || (S.plSkip = {}))[id] = Date.now() + 20000; } toast(errText(e)); });
   }
@@ -6907,7 +6945,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return loop(0);
   }
   try { var oq = location.search.match(/[?&]ora=([01])/); if (oq) localStorage.setItem('cec_ora', oq[1]); } catch (e) { }   // V7.3 test switch: ?ora=1 on, ?ora=0 off
-  function call(fn, args) {                                  // V4.1: a call made during a busy session holds it until answered
+  function call(fn, args) {                                  // Bruce 2.3: + the speed tracker
+    var t23 = Date.now(), p23 = call23x(fn, args);
+    if (!S.b23old && fn !== 'apiTrk23') p23.then(function () { trkSpeed(fn, Date.now() - t23, true); }, function (e) { trkSpeed(fn, Date.now() - t23, !!(e && (e.server || e.cec))); trkCallErr(fn, e); });
+    return p23;
+  }
+  function call23x(fn, args) {                                  // V4.1: a call made during a busy session holds it until answered
     var B = S.busy;
     if ((!B || B.ended) && S.bzTap && !S.bzTap.used && typeof busyAuto === 'function' && busyAuto(fn)) { busyStart(S.bzTap.el, S.bzTap.act, ''); B = S.busy; }   // V5.1.2 (item 66): any tap that asks the census
     if (B && !B.ended && !BUSY_BG.test(fn)) { busyCalled(B); return call0(fn, args).then(function (v) { busySettled(B); return v; }, function (e) { busySettled(B); throw e; }); }
@@ -7159,7 +7202,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cu = st.custom || {}; S.custom = {}; S.customInfo = isAdmin() ? cu : null; S.lists = st.lists || []; S.demoInfo = st.demo || null; applyDemo();
     S.auto = st.autoprint || null;
     S.eslips = !!st.eslips;                               // 23-11-2026 (V3.2): electronic slips on / off (admin switch)
-    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false;            S.b20old = !!st.b20old; S.b21old = !!st.b21old; if (S.b21old) document.documentElement.setAttribute('data-look', 'light'); window.CEC_CN21 = !S.b21old; S.b22old = !!st.b22old; window.CEC_SO22 = !S.b22old; if (S.b22old) document.documentElement.removeAttribute('data-i22'); else document.documentElement.setAttribute('data-i22', ''); ico22Apply(); S.fastRoad = st.fastRoad || null; fastCheck(false); S.census = st.census || null; if (st.standins) S.standins = st.standins; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
+    S.docHold = st.docHold !== false; S.docAuto = st.docHold === false; S.plN = st.plN || 0; S.apAdmin = st.apAdmin !== false;            S.b20old = !!st.b20old; S.b21old = !!st.b21old; if (S.b21old) document.documentElement.setAttribute('data-look', 'light'); window.CEC_CN21 = !S.b21old; S.b22old = !!st.b22old; S.b23old = !!st.b23old; window.CEC_SO23 = !S.b23old; S.dup23 = st.dup23 || null; S.trk23 = st.trk23 || null; window.CEC_SO22 = !S.b22old; if (S.b22old) document.documentElement.removeAttribute('data-i22'); else document.documentElement.setAttribute('data-i22', ''); ico22Apply(); S.fastRoad = st.fastRoad || null; fastCheck(false); S.census = st.census || null; if (st.standins) S.standins = st.standins; S.slipsOn = st.slipsOn !== false; if (st.bkN != null) S.bkN = st.bkN; if (window.CEC && CEC.setRc) CEC.setRc(st.v63old ? '' : st.rcode || '', !st.v63old); if (window.CEC && CEC.setQr) CEC.setQr(!st.v71old); if (window.CEC && CEC.setBar) CEC.setBar(!(st.v8old)); if (typeof st.plWait === 'number') S.plWait = st.plWait; S.acctOff = !!st.acctOff; S.demoAs = st.demoAs || ''; S.rcode = st.rcode || ''; S.regHere = st.regHere !== false; S.atReg = !!st.atReg; S.mrSet = st.mrSet !== false; if (st.regok) S.regok = st.regok;   // V6.1 (item 95): documents wait in the desk's print log; slip settings: the admin
     S.busyCfg = st.busy || null;                          // 27-11-2026 (V4.1): the busy screen (on, ms)
     S.feat = st.feat || null; S.pack = st.pack || null;   // V4.5 (items 24 and 19)
     S.tiledefs = st.tiledefs || S.tiledefs || null;      // V4.6.1: the admin's Home tiles for each group
@@ -7197,7 +7240,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var NEWS_VER = (/CEC ([A-Z][a-z]+ \d+(?:\.\d+)*)/.exec(APP_VER) || /V(\d+(?:\.\d+)+)/.exec(APP_VER) || [])[1] || '5.1.1';   // Bruce 1.0: "Bruce 1.0"
   function newsTitle() { return /^[A-Z]/.test(NEWS_VER) ? NEWS_VER : 'V' + NEWS_VER; }
   function newsList() {                                   // V5.1.1: what is new since V5.1 (only what this person can use); V5.2: V5.2 first
-    if (/^Bruce/.test(NEWS_VER)) return !S.b22old && /^Bruce 2\.2/.test(NEWS_VER) ? newsListB22() : !S.b21old && /^Bruce 2\.1/.test(NEWS_VER) ? newsListB21() : !S.b20old && /^Bruce 2/.test(NEWS_VER) ? newsListB20() : newsListB1();   // Bruce 1.0; 2.0: its own list
+    if (/^Bruce/.test(NEWS_VER)) return !S.b23old && /^Bruce 2\.3/.test(NEWS_VER) ? newsListB23() : !S.b22old && /^Bruce 2\.2/.test(NEWS_VER) ? newsListB22() : !S.b21old && /^Bruce 2\.1/.test(NEWS_VER) ? newsListB21() : !S.b20old && /^Bruce 2/.test(NEWS_VER) ? newsListB20() : newsListB1();   // Bruce 1.0; 2.0: its own list
     var n72 = newsListV72(); if (n72.length) return n72.concat(newsList71());
     return newsList71();
   }
@@ -7407,17 +7450,19 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var stop = function () { UPD.busy = false; };
     var next = function () {
       if (UPD.paused) return stop();
-      if (i >= src.length) { stop(); UPD.wait = Date.now() + (Math.min(120000, 20000 * Math.pow(2, UPD.tried++))); return; }   // nobody answered: later
+      if (i >= src.length) { trkErr('update', 'No address gave the update (' + src.length + ' tried)', '', 'update'); stop(); UPD.wait = Date.now() + (Math.min(120000, 20000 * Math.pow(2, UPD.tried++))); return; }   // nobody answered: later
       var u = src[i++], tm = setTimeout(function () { try { UPD.ctl && UPD.ctl.abort(); } catch (e) { } }, 180000);
+      var t23 = Date.now();   // Bruce 2.3: the update tracker
       var tm0 = S.b22old ? 0 : setTimeout(function () { try { UPD.ctl && UPD.ctl.abort(); } catch (e) { } }, /script\.google/.test(u) ? 45000 : 20000);   // Bruce 2.2 (Jazz): no answer in 20 s (Google 45 s): the next address
       fetch(u, { cache: 'no-store', signal: UPD.ctl ? UPD.ctl.signal : undefined }).then(function (r) { clearTimeout(tm0); return r.ok ? r.text() : ''; }).then(function (t) {
         clearTimeout(tm); t = reg21(t);   // Bruce 2.1 (B2)
-        if (want !== S.serverVer || !updOk(t)) return next();
+        if (want !== S.serverVer || !updOk(t)) { if (want === S.serverVer) trkSpeed('update from ' + updWho23(u), Date.now() - t23, false); return next(); }
         return caches.open(SHELL_C).then(function (c) { return c.put(UPD_NEXT, new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })); })
-          .then(function () { if (!S.b22old) store_('cec_updsrc', updSrcKind(u)); stop(); UPD.ready = want; UPD.tried = 0; updAsk(); }, function () { stop(); UPD.wait = Date.now() + 300000; });
+          .then(function () { if (!S.b22old) store_('cec_updsrc', updSrcKind(u)); trkSpeed('update from ' + updWho23(u), Date.now() - t23, true); stop(); UPD.ready = want; UPD.tried = 0; updAsk(); }, function () { stop(); UPD.wait = Date.now() + 300000; });
       }, function () {
         clearTimeout(tm); clearTimeout(tm0);
         if (UPD.paused) return stop();                  // a tap: carried on when it is quiet again
+        trkSpeed('update from ' + updWho23(u), Date.now() - t23, false);   // Bruce 2.3
         if (UPD.ctl && UPD.ctl.signal && UPD.ctl.signal.aborted) UPD.ctl = window.AbortController ? new AbortController() : null;   // that source was too slow: the next one
         next();
       });
@@ -7991,7 +8036,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     rosters: 'n13', lists: 'n14', appt: 'n15', apecho: 'n16', apett: 'n17', echo: 'n18', settings: 'n19', petty: 'n20', mrreg: 'n21', dt: 'n22', appdl: 'n23', about: 'n24',
     signout: 'n25', opdp: 'n26', erx: 'n27', dcadm: 'n28', att: 'n29', acct: 'n30', wifi: 'n31', mine: 'n32', myacc: 'n33', pack: 'n34', bdq: 'n10',
     pts: 'n9', ettrep: 'n17', ettform: 'n17', oldrep: 'n9', nsh: 'n2', vitq: 'a6', rbsq: 'rbs', ecgq: 'n18', lock: 'a8', dash: 'n9' };
-  var ADM22 = { rchg: 'a1', rcode: 'a2', bkmail: 'a3', feat: 'a4', tiledef: 'a5', busy: 'a6', staff: 'a7', me: 'a8', dev: 'a9', req: 'a10', users: 'a11', titles: 'a12',
+  var ADM22 = { rchg: 'a1', rcode: 'a2', bkmail: 'a3', feat: 'a4', tiledef: 'a5', busy: 'a6', trk23: 'a6', staff: 'a7', me: 'a8', dev: 'a9', req: 'a10', users: 'a11', titles: 'a12',
     demo: 'a13', dauto: 'a14', eslips: 'a15', notif: 'a16', att: 'a17', wifi: 'a18', chips: 'a19', letter: 'a20', theme: 'a21', custom: 'a22', log: 'a23', sec: 'a24',
     space: 'a25', reset: 'a26', road: 'road', split: 'a28', stand: 'a29' };
   var TILE22 = { reg: 'n3', dc: 'n28', mrreg: 'n21', vit: 'a6', ecg: 'n18', bd: 'n10', opdp: 'n26', erp: 'n27', slip: 'a14', rbs: 'rbs', dt: 'n22', dash: 'n9', pts: 'n9',
@@ -8016,16 +8061,345 @@ if (typeof module !== 'undefined') module.exports = CEC;
     document.head.appendChild(st);
     document.documentElement.setAttribute('data-i22', '');   // until the census says otherwise (S.b22old)
   })();
+  /* ---------- Bruce 2.3: Computer view / Mobile view (his words 19-12-2026 22:57). Kept on this phone or computer only. ---------- */
+  var MV23_GEAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  (function () { var st = document.createElement('style'); st.id = 'css23m'; st.textContent = 'html:not(.mv23) .mvm{display:none!important}html.mv23 .mvpc{display:none!important}html.mv23 .so22{display:block}html.mv23 .mvas{display:block!important}.seg.mvseg{margin-top:2px}html.mv23 #fSex{grid-template-columns:repeat(3,minmax(0,1fr))!important}html.mv23 #fSex button{flex:1 1 0;padding:6px 4px}.seg.mvseg button{flex:1 1 0;min-height:44px;padding:6px 8px}.na23{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:13px;font-weight:600;cursor:pointer;user-select:none}.na23 input{width:20px;height:20px;margin:0;accent-color:var(--g7,#0b5d36)}.vw23g{background:none;border:0;padding:2px 2px 2px 8px;color:inherit;line-height:0;cursor:pointer;vertical-align:middle}.top .vw23{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;cursor:pointer}.top .vw23.hidden{display:none}.mv23c{border:1px solid #d6ddd8;border-radius:10px;padding:8px 10px;margin:0 0 8px;display:flex;flex-direction:column;gap:2px}.mv23c.on{border:2px solid var(--g7,#0b5d36)}'; document.head.appendChild(st); })();
+  function mv23DefM() { return (window.innerWidth || 1000) <= 700 && (!window.__cecTest || !!window.__cecTestMv); }   // no choice yet: Mobile view on a phone-sized screen
+  function mv23Pref() { var v = store_('cec_view23'); return v === 'm' || v === 'c' ? v : ''; }
+  function mv23On() { return !S.b23old && document.documentElement.classList.contains('mv23'); }
+  function mv23Star() { return S.b23old ? '' : '<span class="req mvm"> *</span>'; }
+  function mv23Gear() { return S.b23old ? '' : '<button type="button" class="vw23g" data-act="mv23-view" aria-label="Screen view: computer or mobile" title="Screen view">' + MV23_GEAR + '</button>'; }
+  function mv23Na(id, forId) { return S.b23old ? '' : '<label class="na23 mvm"><input type="checkbox" id="' + id + '" data-na23="' + forId + '"> Not available</label>'; }
+  function mv23Seg(forId, opts, val, cls) {
+    return '<div class="seg mvseg ' + (cls || '') + '" data-mvfor="' + forId + '">' + opts.map(function (o) { return '<button type="button" data-act="mv23-pick" data-v="' + o[0] + '"' + (o[0] === val ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>';
+  }
+  function mv23Pick(el) {
+    var g = el.closest('[data-mvfor]'); if (!g) return;
+    var t = $(g.getAttribute('data-mvfor')), v = el.getAttribute('data-v');
+    if (t) t.value = v;
+    Array.prototype.forEach.call(g.querySelectorAll('button[data-v]'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+  }
+  function mv23NaSet(cb) {
+    var i = $(cb.getAttribute('data-na23')); if (!i) return;
+    if (cb.checked) { if (!i.disabled) i.setAttribute('data-ph23', i.placeholder || ''); i.value = ''; i.disabled = true; i.placeholder = 'NOT AVAILABLE'; }
+    else if (i.disabled) { i.disabled = false; i.placeholder = i.getAttribute('data-ph23') || ''; }
+  }
+  function mv23Apply() {
+    var v = mv23Pref(), on = !S.b23old && (v ? v === 'm' : mv23DefM()), H = document.documentElement, was = H.classList.contains('mv23');
+    H.classList.toggle('mv23', on);
+    var b = $('vw23Btn'); if (b) b.classList.toggle('hidden', !!S.b23old || !S.me);
+    if (was === on) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mvfor]'), function (g) { var t = $(g.getAttribute('data-mvfor')); if (t) Array.prototype.forEach.call(g.querySelectorAll('button[data-v]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === t.value); }); });
+    if (!on) Array.prototype.forEach.call(document.querySelectorAll('input[data-na23]'), function (cb) { if (cb.checked) { cb.checked = false; mv23NaSet(cb); } });
+    try { if (S.form && $('pf')) syncForm(); } catch (e) { }
+  }
+  function mv23SyncForm(f) {                             // the census registration: CNIC needed for Echo / ETT in Mobile view
+    var ee = f && (f.cat === 'ECHO' || f.cat === 'ETT'), mv = mv23On();
+    if ($('fCnicReq')) $('fCnicReq').classList.toggle('hidden', !ee);
+    var c = $('fCnic'); if (c && !c.disabled) c.placeholder = mv && ee ? 'Needed for Echo / ETT' : 'Optional';
+    var m = $('fMob'); if (m && m.disabled) m.placeholder = 'NOT AVAILABLE';
+  }
+  function mv23View() {
+    var on = mv23On();
+    modal('Screen view', '<p class="small" style="margin:0 0 10px">Now: <b>' + (on ? 'Mobile view' : 'Computer view') + '</b>. Kept on this ' + (mv23DefM() || (window.innerWidth || 1000) <= 700 ? 'phone' : 'computer') + ' only.</p>' +
+      '<div class="mv23c' + (on ? '' : ' on') + '"><b>Computer view</b><span class="muted small">As before: type m, f or t for Gender and e, o, bp&hellip; for Category.</span></div>' +
+      '<div class="mv23c' + (on ? ' on' : '') + '"><b>Mobile view</b><span class="muted small">Buttons to tap for S/O, D/O, W/O, Gender and Category. Age is needed. For Echo and ETT the CNIC No. and Mobile No. are needed, or tick Not available.</span></div>',
+      [{ label: 'Close', value: false }, { label: 'Computer view', value: 'c' }, { label: 'Mobile view', cls: 'pri', value: 'm' }]).then(function (v) {
+        if (v !== 'c' && v !== 'm') return;
+        store_('cec_view23', v); mv23Apply(); toast(v === 'm' ? 'Mobile view on this phone' : 'Computer view on this device');
+      });
+  }
+  document.addEventListener('change', function (ev) { var t = ev.target; if (t && t.getAttribute && t.getAttribute('data-na23')) mv23NaSet(t); });
+  window.addEventListener('resize', function () { if (!mv23Pref()) mv23Apply(); });
   /* Bruce 2.2: S/O, D/O or W/O and the father / husband name ("S/O NAME") */
   function so22Split(s) { var m = /^([SDW]\/O) (.+)$/.exec(String(s || '').toUpperCase()); return m ? { r: m[1], n: m[2] } : { r: '', n: '' }; }
   function so22Read(rel, nm) { rel = String(rel || '').toUpperCase(); nm = up(String(nm || '').replace(/\|/g, ' ').replace(/[^A-Za-z .'-]/g, ' ').replace(/\s+/g, ' ').trim()); return /^[SDW]\/O$/.test(rel) && nm.length >= 2 ? rel + ' ' + nm.slice(0, 60) : ''; }
   function so22Html(p, so, req) {
     if (S.b22old) return '';
     var x = so22Split(so), rq = req ? ' <span class="req">*</span>' : '';
-    return '<div class="row2 so22"><div><label class="lb" for="' + p + 'So">S/O, D/O, W/O' + rq + '</label><select class="in" id="' + p + 'So">' +
-      [['', 'Choose'], ['S/O', 'S/O'], ['D/O', 'D/O'], ['W/O', 'W/O']].map(function (o) { return '<option value="' + o[0] + '"' + (x.r === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+    return '<div class="row2 so22"><div><label class="lb" for="' + p + 'So">S/O, D/O, W/O' + rq + '</label><select class="in' + (S.b23old ? '' : ' mvpc') + '" id="' + p + 'So">' +
+      [['', 'Choose'], ['S/O', 'S/O'], ['D/O', 'D/O'], ['W/O', 'W/O']].map(function (o) { return '<option value="' + o[0] + '"' + (x.r === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      (S.b23old ? '' : mv23Seg(p + 'So', [['S/O', 'S/O'], ['D/O', 'D/O'], ['W/O', 'W/O']], x.r, 'mvm')) + '</div>' +   // Bruce 2.3: Mobile view: buttons
       '<div><label class="lb" for="' + p + 'SoN">Father / husband name' + rq + '</label><input class="in" id="' + p + 'SoN" autocapitalize="characters" autocomplete="off" value="' + h(x.n) + '"></div></div>';
   }
+  /* ---------- Bruce 2.3: printing on both sides by hand, calm (his words 19-12-2026 16:17 and 16:24) ---------- */
+  function d23Cfg() { return S.dup23 || { rev: false, rot: false, ok: false }; }
+  function d23Ord() { return d23Cfg().rev ? '' : 'n'; }   // 'n': side 2 in page order (Tray 2, the pile turned over); '': last page first (2.2)
+  function dup23Job(sd) {
+    var o = { side: sd.side, dup: sd.dup, rev: true };
+    if (!S.b23old) { o.rev = !!d23Cfg().rev; o.ord23 = d23Ord(); o.rot23 = d23Cfg().rot ? 1 : 0; o.copies = 1; if (sd.side === '2') o.now23 = 1; }
+    return o;
+  }
+  var D23_ANIM = '<svg class="d23an noinv" viewBox="0 0 300 186" role="img" aria-label="Pick up the pile as it came out. Keep the edge that came out first towards you. Turn it over like a page of a book, printed side up. Put it in Tray 2 with that edge at the front."><g font-size="11" font-weight="700" fill="#1d7a4d" text-anchor="middle"><text class="d23k1" x="150" y="13">1. As it came out: blank side up</text><text class="d23k2" x="150" y="13">2. Turned over like a book page</text><text class="d23k3" x="150" y="13">3. Into Tray 2: that edge at the front</text></g><g class="d23tray"><rect x="168" y="30" width="104" height="112" rx="6" fill="#f1f3f2" stroke="#56635c" stroke-width="2"/><rect x="176" y="38" width="88" height="96" rx="3" fill="none" stroke="#9aa6a0" stroke-width="1.2" stroke-dasharray="4 3"/><text x="220" y="27" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2d3a33">TRAY 2</text><text x="220" y="182" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2d3a33">FRONT OF THE TRAY</text><path d="M178 158h84" stroke="#56635c" stroke-width="3" stroke-linecap="round"/></g><text x="56" y="182" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2d3a33">YOU</text><g class="d23flipar" fill="none" stroke="#c9a227" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M98 28c-10-14-58-14-68 0"/><path d="M26 22l4 7 7-3"/></g><g class="d23pile"><g class="d23mv"><g class="d23blank"><rect x="36" y="42" width="72" height="92" rx="2" fill="#fff" stroke="#8b958f" stroke-width="1.4"/><rect x="32" y="38" width="72" height="92" rx="2" fill="#fff" stroke="#8b958f" stroke-width="1.4"/><rect x="28" y="34" width="72" height="92" rx="2" fill="#fff" stroke="#56635c" stroke-width="1.6"/><text x="64" y="84" text-anchor="middle" font-size="9" fill="#7b8580">blank side</text></g><g class="d23print"><rect x="36" y="42" width="72" height="92" rx="2" fill="#fff" stroke="#8b958f" stroke-width="1.4"/><rect x="32" y="38" width="72" height="92" rx="2" fill="#fff" stroke="#8b958f" stroke-width="1.4"/><rect x="28" y="34" width="72" height="92" rx="2" fill="#fff" stroke="#56635c" stroke-width="1.6"/><g stroke="#b3bcb7" stroke-width="2.2"><path d="M36 46h56M36 54h56M36 62h56M36 70h56M36 78h56M36 86h56M36 94h56"/></g><g transform="rotate(180 64 113)"><text x="64" y="117" text-anchor="middle" font-size="9" font-weight="800" fill="#2d3a33">PAGE 1 HEADER</text></g></g><rect x="26" y="124" width="76" height="5" rx="2" fill="#1d7a4d"/><g class="d23lab"><path d="M64 133v10M59 138l5 5 5-5" fill="none" stroke="#1d7a4d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="64" y="156" text-anchor="middle" font-size="9" font-weight="800" fill="#1d7a4d">CAME OUT FIRST</text><text x="64" y="167" text-anchor="middle" font-size="9" font-weight="700" fill="#1d7a4d">(the top edge)</text></g></g></g></svg>';
+  var D23_PR = '<svg class="d23prn noinv" viewBox="0 0 120 70" aria-hidden="true"><rect x="14" y="20" width="92" height="40" rx="6" fill="#eef1ef" stroke="#56635c" stroke-width="2"/><rect x="28" y="12" width="64" height="10" rx="2" fill="#dfe5e1" stroke="#56635c" stroke-width="1.6"/>' +
+    '<rect class="d23sh" x="34" y="4" width="52" height="12" rx="1" fill="#fff" stroke="#8b958f" stroke-width="1.2"/><circle cx="94" cy="32" r="3" fill="#1d7a4d"/><rect x="24" y="48" width="72" height="6" rx="2" fill="#dfe5e1"/></svg>';
+  function d23Est(D) { return Math.round(10 + 2.5 * D.sheets); }    // seconds for the P2035 to print the sheets of one side (about 30 a minute) and warm up
+  function d23Text(D) {
+    var x = D.step >= 4 ? D.s2 : D.s1, at = D.step >= 4 ? D.at2 : D.at1;
+    if (D.err) return 'Not sent: ' + D.err;
+    if (D.loc) return 'Your printer is printing it now. Wait until the last sheet has come out.';
+    if (!x) return 'Sending it to the Print desk\u2026';
+    if (x.st === 'wait') { var l = Math.max(0, Math.round((x.left || 0) - (Date.now() - (x.t || Date.now())) / 1000)); return l > 0 ? 'Waiting at the Print desk: it prints in ' + l + ' s.' : 'Starting at the Print desk\u2026'; }
+    if (x.st === 'held') return 'Held at the Print desk: someone there must press Print.';
+    if (x.st === 'queue') return 'Sent to the Print desk.';
+    if (x.st === 'deleted') return 'It was deleted at the Print desk, so it will not print.';
+    if (x.st === 'printed') { var r = d23Est(D) - Math.round(((x.ago || 0) + (Date.now() - (x.t || Date.now()))) / 1000); return r > 0 ? 'Printing now: about ' + r + ' s more.' : 'Finished printing.'; }
+    if (x.st === 'none' && Date.now() - (at || 0) > 15000) return 'The Print desk does not have it. Check the Print desk.';
+    return 'Sent to the Print desk.';
+  }
+  function d23Dots(D) {
+    var cur = D.step === 1 ? 1 : D.step <= 3 ? 2 : 3;
+    return '<div class="d23dots">' + ['Side 1', 'Papers back', 'Side 2'].map(function (t, i) { var k = i + 1; return '<span class="d23d' + (k < cur || D.step >= 5 ? ' done' : k === cur ? ' on' : '') + '"><i>' + (k < cur || D.step >= 5 ? '&#10003;' : k) + '</i>' + t + '</span>'; }).join('<span class="d23l"></span>') + '</div>';
+  }
+  function d23Pages(D, side) {
+    if (D.two) { var a = []; for (var k = 0; k < Math.min(3, D.sheets); k++) a.push(side === 1 ? (4 * k + 1) + '-' + (4 * k + 2) : (4 * k + 3) + '-' + (4 * k + 4)); return 'pages ' + a.join(', ') + (D.sheets > 3 ? ' \u2026' : ''); }
+    var b = []; for (var i = 0; i < Math.min(3, D.sheets); i++) b.push(side === 1 ? 2 * i + 1 : 2 * i + 2); return 'pages ' + b.join(', ') + (D.sheets > 3 ? ' \u2026' : '');
+  }
+  function d23Box() {
+    var D = S.d23; if (!D) return;
+    if (typeof busyEnd === 'function') busyEnd();
+    var m = $('modal'), sh = D.sheets + ' sheet' + (D.sheets === 1 ? '' : 's'), t = '', body = '', btn = [], col = false;
+    if (D.step === 1) {
+      t = 'Side 1 is printing';
+      body = '<div class="d23mid">' + D23_PR + '</div><p class="d23st" id="d23st" role="status">' + h(d23Text(D)) + '</p>' +
+        '<p class="small muted d23p">' + h(D.label) + ': side 1 (' + h(d23Pages(D, 1)) + '), ' + sh + '.</p>';
+      btn = D.err || (D.s1 && D.s1.st === 'deleted') ? [['end', 'Close', 'pri']] : [['x', 'Cancel'], ['done1', 'Side 1 has come out', D.loc ? 'pri' : '']];
+    } else if (D.step === 2) {
+      t = 'Have you put the papers back?';
+      body = '<div class="d23mid">' + (D.two ? D23_ANIM.replace('PAGE 1 HEADER', 'PAGE 2 HEADER') : D23_ANIM) + '</div>' +
+        '<ol class="d23ol"><li class="d23c1">Take the <b>whole pile</b> from the top of the printer, as it came out. <b>Do not sort it.</b></li>' +
+        '<li class="d23c2">Keep the <b>top edge</b> (the edge that came out first) <b>towards you</b>. Turn the pile <b>over like a page of a book</b>, right to left: the <b>printed side up</b>.</li>' +
+        '<li class="d23c3">Put it in <b>Tray 2</b> like that: printed side up, the top edge at the <b>front of the tray</b>, towards you.</li></ol>' +
+        (D.loc ? '' : '<p class="small muted d23p">Other documents wait at the Print desk until side 2 (15 minutes at most).</p>');
+      btn = [['x', 'Cancel side 2'], ['back', 'Yes, they are back', 'pri']];
+    } else if (D.step === 3) {
+      t = 'Should I print side 2?';
+      body = '<p class="d23q">Side 2 prints on the backs of the ' + sh + ' (' + h(d23Pages(D, 2)) + '), ' + (D.loc ? 'on this printer' : 'straight away at the Print desk') + '.</p>';
+      btn = [['b2', 'Not yet'], ['p2', 'Print side 2', 'pri']];
+    } else if (D.step === 4) {
+      t = 'Side 2 is printing';
+      body = '<div class="d23mid">' + D23_PR + '</div><p class="d23st" id="d23st" role="status">' + h(d23Text(D)) + '</p><p class="small muted d23p">' + h(D.label) + ': side 2 (' + h(d23Pages(D, 2)) + ').</p>';
+      btn = D.err || (D.s2 && D.s2.st === 'deleted') ? [['end', 'Close', 'pri']] : [['done2', 'Side 2 has come out', D.loc ? 'pri' : '']];
+    } else if (D.step === 5) {
+      t = 'Both sides are printed';
+      body = '<p class="d23q">Check the first sheet: ' + (D.two ? 'pages 3-4 should be on the back of pages 1-2' : 'page 2 should be on the back of page 1') + ', the right way up when you turn it in the ring file.</p>';
+      btn = d23Cfg().ok || isDemo() ? [['end', 'Done', 'pri']] : [['bad', 'Something is wrong'], ['good', 'All good', 'pri']];
+    } else if (D.step === 6) {
+      t = 'What is wrong with side 2?'; col = true;
+      body = '<p class="small muted" style="margin:0">Your answer is kept for this printer, so the next both-sides print comes out right.</p>';
+      btn = [['ud', 'Upside down'], ['ord', 'On the wrong sheet'], ['both', 'Both'], ['c5', 'Back']];
+    } else if (D.step === 7) {
+      t = 'Saved for the next time';
+      body = '<p class="d23q">' + h(D.fixTxt || '') + '</p><p class="small muted" style="margin:6px 0 0">You can print this register again with the new setting.</p>';
+      btn = [['end', 'Done', 'pri']];
+    }
+    m.innerHTML = '<div class="mbox d23box" role="dialog" aria-modal="true"><h3>' + h(t) + '</h3>' + d23Dots(D) + body + '<div class="mbtns' + (col ? ' col' : '') + '">' +
+      btn.map(function (b) { return '<button class="btn ' + (b[2] || '') + '" data-d23="' + b[0] + '">' + h(b[1]) + '</button>'; }).join('') + '</div></div>';
+    m.classList.remove('hidden');
+    m._cancel = function () { setTimeout(function () { if (S.d23) d23Act(S.d23.step === 3 ? 'b2' : S.d23.step === 6 ? 'c5' : S.d23.step >= 5 ? 'end' : 'x'); }, 0); };
+    m.onclick = function (ev) { var b = ev.target.closest('button[data-d23]'); if (b) d23Act(b.getAttribute('data-d23')); };
+  }
+  function d23Paint() { var el = $('d23st'); if (el && S.d23) el.textContent = d23Text(S.d23); }
+  function d23Send(side) {
+    var D = S.d23; if (!D) return;
+    var sd = { side: String(side), dup: D.dup, up: D.up };
+    if (D.loc) return printDoc(D.fn, D.args, D.label, sd);
+    var job = Object.assign({ kind: 'pages', fn: D.fn, args: D.args, label: D.label, np: D.sheets }, dup23Job(sd), D.up === 2 ? { up: 2 } : {});
+    job.jid = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    D['at' + side] = Date.now(); D['s' + side] = null; D.err = '';
+    apiRetry('apiPrintJob', JSON.stringify(job)).then(function (r) {
+      if (S.d23 !== D) return;
+      deskSeen(r && r.beatAge);
+      d23Poll(true);
+    }, function (e) { if (S.d23 !== D) return; D.err = errText(e); d23Box(); });
+  }
+  function d23Poll(now) {
+    var D = S.d23; if (!D || D.loc || D.err || (D.step !== 1 && D.step !== 4) || D.asking || isOff()) return;
+    D.asking = true;
+    api('apiDup23State', D.dup).then(function (r) {
+      D.asking = false; if (S.d23 !== D || !r) return;
+      var t = Date.now(); if (r.s1) r.s1.t = t; if (r.s2) r.s2.t = t;
+      var was = (D.s1 && D.s1.st) + '|' + (D.s2 && D.s2.st);
+      D.s1 = r.s1; D.s2 = r.s2;
+      if (was !== (D.s1 && D.s1.st) + '|' + (D.s2 && D.s2.st) && ((D.step === 1 && D.s1 && D.s1.st === 'deleted') || (D.step === 4 && D.s2 && D.s2.st === 'deleted'))) return d23Box();
+      d23Paint();
+    }, function () { D.asking = false; });
+  }
+  setInterval(function () {
+    var D = S.d23; if (!D) return;
+    d23Paint();
+    if (!D.loc && (D.step === 1 || D.step === 4)) {
+      var x = D.step === 1 ? D.s1 : D.s2;
+      if (x && x.st === 'printed' && d23Est(D) - Math.round(((x.ago || 0) + (Date.now() - (x.t || Date.now()))) / 1000) <= 0 && !D.auto) {   // finished: the next question, in the same box
+        D.auto = true; setTimeout(function () { if (S.d23 === D) { D.auto = false; D.step = D.step === 1 ? 2 : 5; d23Box(); } }, 1500);
+      }
+      if (Date.now() - (D.polled || 0) >= 3000) { D.polled = Date.now(); d23Poll(false); }
+    }
+  }, 1000);
+  function d23End(cancel2) {
+    var D = S.d23; if (!D) return;
+    S.d23 = null; closeModal();
+    if (cancel2 && !D.loc && !isOff()) api('apiPrintJob', JSON.stringify({ kind: 'dupcancel', dup: D.dup })).then(null, function () { });
+    if (D.after && !cancel2) setTimeout(D.after, 600);
+  }
+  function d23Act(a) {
+    var D = S.d23; if (!D) return closeModal();
+    if (a === 'done1') { D.step = 2; return d23Box(); }
+    if (a === 'back') { D.step = 3; return d23Box(); }
+    if (a === 'b2') { D.step = 2; return d23Box(); }
+    if (a === 'p2') { D.step = 4; D.auto = false; d23Box(); return d23Send('2'); }
+    if (a === 'done2') { D.step = 5; return d23Box(); }
+    if (a === 'end') return d23End(false);
+    if (a === 'good') { d23End(false); return api('apiDup23Set', JSON.stringify({ ok: 1 })).then(function (r) { S.dup23 = r; }, function () { }); }
+    if (a === 'bad') { D.step = 6; return d23Box(); }
+    if (a === 'c5') { D.step = 5; return d23Box(); }
+    if (a === 'ud' || a === 'ord' || a === 'both') {
+      var c = d23Cfg(), nx = { rot: a === 'ord' ? c.rot : !c.rot, rev: a === 'ud' ? c.rev : !c.rev, ok: 0 };
+      D.fixTxt = (a === 'ud' ? 'Side 2 will be printed turned round.' : a === 'ord' ? 'Side 2 will be printed in the other order.' : 'Side 2 will be printed turned round and in the other order.');
+      return api('apiDup23Set', JSON.stringify(nx)).then(function (r) { S.dup23 = r; if (S.d23 === D) { D.step = 7; d23Box(); } }, function (e) { toast(errText(e)); });
+    }
+    if (a === 'x') {
+      closeModal();
+      var s1sent = D.step === 1 && !D.err;
+      return confirmBox(D.step === 1 ? 'Stop here?' : 'Cancel side 2?', s1sent ? 'Side 1 is already sent, so it still prints. Side 2 will not be printed.' : 'Side 2 will not be printed. The Print desk goes on with other printing.', D.step === 1 ? 'Stop' : 'Cancel side 2', true).then(function (ok) {
+        if (S.d23 !== D) return;
+        if (!ok) return d23Box();
+        d23End(true); toast('Side 2 cancelled.');
+      });
+    }
+  }
+  /* the both-sides print, one side at a time (replaces the 2.2 way while S.b23old is false) */
+  function dup23Run(fn, args, label, after, n, up) {
+    var two = up === 2, sheets = two ? Math.max(1, Math.ceil(n / 4)) : Math.max(1, Math.ceil(n / 2));
+    var go = function (loc) {
+      S.d23 = { dup: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), fn: fn, args: args, label: label, after: after, n: n, up: up, two: two, sheets: sheets, step: 1, loc: loc, s1: null, s2: null };
+      d23Box(); d23Send('1');
+    };
+    withDesk(function () {
+      if (canDeskDoc()) {
+        if (isDemo() && !window.__cecPrintOk) return modal('Practice ID: print on paper?', '<p>You are using a <b>practice ID</b>. Do you want <b>' + h(label) + '</b> on paper, or is this only online practice?</p>',
+          [{ label: 'Practice only (no paper)', value: 'no', cls: 'pri' }, { label: 'Print on paper', value: 'yes' }]).then(function (v) { if (v === 'yes') go(false); else toast('Practice only: nothing printed.'); });
+        return go(false);
+      }
+      phoneNoDesk(function () { go(true); });
+    });
+  }
+  (function () {
+    var st = document.createElement('style'); st.id = 'css23';
+    st.textContent = '.d23box h3{margin-bottom:6px}.d23dots{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12px;color:#56635c}.d23d{display:flex;align-items:center;gap:4px;white-space:nowrap}' +
+      '.d23d i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid #9aa6a0;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}' +
+      '.d23d.on{color:#1d7a4d;font-weight:700}.d23d.on i{border-color:#1d7a4d;background:#1d7a4d;color:#fff}.d23d.done i{border-color:#1d7a4d;color:#1d7a4d}.d23l{flex:1;min-width:8px;height:1.5px;background:#c9d1cc}' +
+      '.d23mid{display:flex;justify-content:center;margin:2px 0 6px}.d23prn{width:120px;height:70px}.d23an{width:100%;max-width:320px;height:auto}.d23st{margin:4px 0 0;font-weight:600;text-align:center;min-height:1.4em}.d23p{margin:6px 0 0}.d23q{margin:0}' +
+      '.d23ol{margin:6px 0 0;padding-left:20px;line-height:1.45;font-size:14px}.d23ol li{margin:0 0 3px}' +
+      '@media (prefers-reduced-motion:no-preference){.d23prn .d23sh{animation:d23out 2.4s ease-in-out infinite}' +
+      '.d23an .d23blank,.d23an .d23print{transform-box:fill-box;transform-origin:50% 50%}.d23an .d23blank{animation:d23f1 9s ease-in-out infinite}.d23an .d23print{animation:d23f2 9s ease-in-out infinite}.d23an .d23mv{animation:d23mv 9s ease-in-out infinite}' +
+      '.d23an .d23k1{animation:d23k1 9s infinite}.d23an .d23k2{animation:d23k2 9s infinite}.d23an .d23k3{animation:d23k3 9s infinite}.d23an .d23flipar{animation:d23k4 9s infinite}.d23an .d23lab{animation:d23k5 9s infinite}' +
+      '.d23ol .d23c1{animation:d23h1 9s infinite}.d23ol .d23c2{animation:d23h2 9s infinite}.d23ol .d23c3{animation:d23h3 9s infinite}}' +
+      '@keyframes d23out{0%{transform:translateY(8px);opacity:0}25%{opacity:1}70%{transform:translateY(-6px);opacity:1}100%{transform:translateY(-6px);opacity:0}}' +
+      '@keyframes d23f1{0%,25%{transform:scaleX(1)}35%,100%{transform:scaleX(0)}}@keyframes d23f2{0%,35%{transform:scaleX(0)}45%,100%{transform:scaleX(1)}}' +
+      '@keyframes d23mv{0%,62%{transform:translate(0,0)}80%,100%{transform:translate(142px,0)}}' +
+      '@keyframes d23k1{0%,30%{opacity:1}33%,100%{opacity:0}}@keyframes d23k2{0%,33%{opacity:0}36%,60%{opacity:1}63%,100%{opacity:0}}@keyframes d23k3{0%,63%{opacity:0}66%,100%{opacity:1}}@keyframes d23k4{0%,20%{opacity:0}24%,44%{opacity:1}48%,100%{opacity:0}}@keyframes d23k5{0%,62%{opacity:1}65%,100%{opacity:0}}' +
+      '@keyframes d23h1{0%,30%{opacity:1}33%,100%{opacity:.45}}@keyframes d23h2{0%,30%{opacity:.45}33%,60%{opacity:1}63%,100%{opacity:.45}}@keyframes d23h3{0%,60%{opacity:.45}63%,100%{opacity:1}}' +
+      '@media (prefers-reduced-motion:no-preference){.d23an .d23k2,.d23an .d23k3{opacity:0}}' +
+      '@media (prefers-reduced-motion:reduce){.d23an .d23blank,.d23an .d23k1,.d23an .d23k2,.d23an .d23flipar,.d23an .d23lab{display:none}.d23an .d23mv{transform:translate(142px,0)}}';
+    document.head.appendChild(st);
+  })();
+  /* ---------- Bruce 2.3: the trackers (errors and speed), in-house only ---------- */
+  var TRK = { q: [], sp: {}, min: 0, nmin: 0, t: null };
+  function trkOn() { return !S.b23old && !(S.trk23 && S.trk23.off); }
+  function trkWhere() { try { return inApp22() ? (REG_APP ? 'app: CEC Register' : 'app: CEC Census') : inGoogle() ? 'Google page' : S.me && isPrintId() ? 'print desk' : 'website'; } catch (e) { return 'website'; } }
+  function trkClean(s, max) {
+    return String(s == null ? '' : s).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/"[^"]{0,200}"|'[^']{0,200}'/g, '"..."')
+      .replace(/\b[A-Z]{2,}(?: [A-Z]{2,}){1,5}\b/g, '[..]').replace(/\d[\d\s\/:.-]{2,}\d/g, '#').replace(/\b\d{3,}\b/g, '#').replace(/\s+/g, ' ').trim().slice(0, max || 300);
+  }
+  function trkPlace(stack) {
+    var L = String(stack || '').split('\n').slice(1, 4).map(function (l) { var m = /([\w$.<>]+)?\s*\(?(?:[^()\s]*[\/:])?([\w.-]+):(\d+):(\d+)\)?\s*$/.exec(l.trim().replace(/^at /, '')); return m ? (m[1] ? m[1] + ' ' : '') + 'line ' + m[3] : ''; }).filter(Boolean);
+    return L.join(' < ').slice(0, 160);
+  }
+  /* one error: kept on the phone (a few a minute at most), sent within 5 seconds (or at the next sign-in) */
+  function trkErr(kind, msg, stack, place) {
+    try {
+      if (!trkOn()) return;
+      var now = Date.now(), m = trkClean(msg), p = place ? trkClean(place, 80) + (stack ? ': ' + trkPlace(stack) : '') : trkPlace(stack);
+      if (now - TRK.min > 60000) { TRK.min = now; TRK.nmin = 0; }
+      var same = TRK.q.filter(function (x) { return x.k === kind && x.m === m && x.p === p; })[0];
+      if (same) { same.n++; return; }
+      if (++TRK.nmin > 10 || TRK.q.length >= 30) return;
+      TRK.q.push({ k: kind, m: m, p: p, v: String(S.view || (S.me ? '' : 'signin')).slice(0, 30), w: trkWhere(), n: 1 });
+      if (!TRK.t) TRK.t = setTimeout(function () { TRK.t = null; trkFlush(); }, 5000);
+    } catch (x) { }
+  }
+  function trkSpeed(fn, ms, ok) {
+    if (!trkOn()) return;
+    var o = TRK.sp[fn] || (TRK.sp[fn] = { c: 0, slow: 0, fail: 0, tot: 0, max: 0 });
+    o.c++; o.tot += ms; if (ms > o.max) o.max = ms; if (ms >= 8000) o.slow++; if (!ok) o.fail++;
+  }
+  function trkFlush() {
+    if (!trkOn() || !S.me || !S.token || isOff() || TRK.busy) return;
+    var e = TRK.q.splice(0, 20), sp = TRK.sp;
+    if (!e.length && !Object.keys(sp).length) return;
+    TRK.sp = {}; TRK.busy = true;
+    api('apiTrk23', JSON.stringify({ e: e, sp: sp, w: trkWhere(), ver: APP_VER })).then(function (r) { TRK.busy = false; if (r && r.off) S.trk23 = { off: true }; }, function () { TRK.busy = false; });
+  }
+  setInterval(trkFlush, 300000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) trkFlush(); });
+  window.addEventListener('error', function (ev) { if (!ev || !ev.message) return; trkErr('screen', ev.message, ev.error && ev.error.stack, ''); });
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason; if (!r) return;
+    if (r.server || r.offline || r.retry || r.net || r.cec || /^(AUTH|BUSY|SWITCH|OFFHOURS|SO):|census is switched off|AbortError|aborted/i.test(String(r.message || r))) return;   // answers meant for the person, and no internet: not errors of the code
+    trkErr('screen', r.message || String(r), r.stack, 'promise');
+  });
+  function trkCallErr(fn, e) {
+    var t = String((e && e.message) || e || '');
+    if (/is older than this page/.test(t)) trkErr('version', 'The Google script (Code.gs) is older than this page', '', fn);
+  }
+  function updWho23(u) { return u.indexOf(ORA_URL) === 0 ? 'Oracle' : /script\.google/.test(u) ? 'Google' : 'GitHub'; }
+  /* the admin's page: Errors and speed */
+  function trk23Load() { api('apiTrk23List').then(function (r) { S.trkL = r; S.trkN = (r.errs || []).filter(function (x) { return x.st !== 'Fixed'; }).length; if (S.admSec === 'trk23') render(); }, function (e) { S.trkL = { err: errText(e) }; if (S.admSec === 'trk23') render(); }); }
+  function trk23Act(d) {
+    api('apiTrk23Act', JSON.stringify(d)).then(function (r) {
+      if (d.act === 'sw') { S.trk23 = { off: !!r.off }; toast(r.off ? 'Trackers switched off.' : 'Trackers switched on.'); }
+      else toast(d.act === 'fix' ? 'Marked fixed. If it happens again, it opens again by itself.' : 'Opened again.');
+      trk23Load();
+    }, function (e) { toast(errText(e)); });
+  }
+  function trkWhen(t) { var d = Date.parse(t); return d ? CEC.dmy(CEC.ymd(new Date(d))) + ' ' + CEC.hm(new Date(d).toISOString()) : ''; }
+  function trk23Html() {
+    var L = S.trkL;
+    if (!L) return '<section class="card"><p class="muted" style="margin:0">Loading\u2026</p></section>';
+    if (L.err) return '<section class="card"><p style="margin:0">' + h(L.err) + '</p></section>';
+    var errs = (L.errs || []).slice().sort(function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : 0; }), open = errs.filter(function (x) { return x.st !== 'Fixed'; }), fixed = errs.filter(function (x) { return x.st === 'Fixed'; });
+    var row = function (x) {
+      return '<div class="trkr' + (x.st === 'Came back' ? ' back' : '') + '"><div class="trkm"><b>' + h(x.m) + '</b><span class="small muted">' + h(x.w) + ' &middot; ' + h(x.k) + ' &middot; ' + x.n + ' time' + (x.n === 1 ? '' : 's') + ' &middot; last ' + h(trkWhen(x.last)) +
+        (x.st === 'Came back' ? ' &middot; <b class="trkcb">came back</b>' : '') + (x.p ? '<br>' + h(x.p) : '') + (x.ver ? '<br>' + h(x.ver) : '') + '</span></div>' +
+        (x.st === 'Fixed' ? '<button type="button" class="btn sm" data-act="trk-open" data-v="' + h(x.key) + '">Open again</button>' : '<button type="button" class="btn sm" data-act="trk-fix" data-v="' + h(x.key) + '">Fixed</button>') + '</div>';
+    };
+    var sp = (L.spd || []).slice(0, S.trkAll ? 25 : 8);
+    return '<section class="card"><div class="ct">Trackers ' + (L.off ? '<span class="adms22 off">Off</span>' : '<span class="adms22 on">On</span>') + '</div>' +
+      '<p class="small" style="margin:0 0 8px">Errors and the speed of every part (website, both apps, the Print desk, Google and Oracle, updates) are kept in two tabs of your Sheet: <b>Errors</b> and <b>Speed</b>. Nothing of a patient is kept, and nothing goes outside the census.</p>' +
+      '<div class="addrow"><button type="button" class="btn' + (L.off ? ' pri' : '') + '" data-act="trk-sw" data-v="' + (L.off ? 'on' : 'off') + '">' + (L.off ? 'Switch on' : 'Switch off') + '</button><button type="button" class="btn" data-act="trk-rep">Report for next update</button></div></section>' +
+      '<section class="card"><div class="ct">Errors: ' + open.length + ' open</div>' + (open.length ? open.map(row).join('') : '<p class="muted small" style="margin:0">No open errors.</p>') +
+      (fixed.length ? '<details class="trkfx"><summary class="small">' + fixed.length + ' fixed</summary>' + fixed.map(row).join('') + '</details>' : '') + '</section>' +
+      '<section class="card"><div class="ct">Slowest calls, last 7 days</div>' + (sp.length ? '<div class="trkt"><div class="trkh"><span>What</span><span>Average</span><span>Slowest</span><span>Slow / failed</span></div>' +
+        sp.map(function (x) { return '<div><span><b>' + h(x.what) + '</b><i class="small muted">' + h(x.w) + ' &middot; ' + x.c + ' call' + (x.c === 1 ? '' : 's') + '</i></span><span>' + (x.avg / 1000).toFixed(1) + ' s</span><span>' + (x.max / 1000).toFixed(1) + ' s</span><span>' + x.slow + ' / ' + x.fail + '</span></div>'; }).join('') + '</div>' +
+        ((L.spd || []).length > 8 ? '<button type="button" class="lnk" data-act="trk-all">' + (S.trkAll ? 'Show fewer' : 'Show all ' + Math.min(25, L.spd.length)) + '</button>' : '') : '<p class="muted small" style="margin:0">Nothing yet: phones send their counts every 5 minutes.</p>') + '</section>';
+  }
+  function trk23Report() {
+    var L = S.trkL; if (!L || L.err) return toast('Open the list first.');
+    var t = ['CEC census: errors and speed for the next update', 'Made ' + trkWhen(new Date().toISOString()) + ' with ' + (L.ver || APP_VER), 'No patient details are in this file.', ''];
+    var open = (L.errs || []).filter(function (x) { return x.st !== 'Fixed'; });
+    t.push('OPEN ERRORS (' + open.length + ')');
+    open.forEach(function (x, i) { t.push((i + 1) + '. [' + x.w + ' / ' + x.k + '] ' + x.m, '   ' + x.n + ' times, first ' + trkWhen(x.first) + ', last ' + trkWhen(x.last) + (x.st === 'Came back' ? ', CAME BACK ' + x.back + ' time(s) after Fixed' : '') + (x.v ? ', screen ' + x.v : '') + (x.r ? ', ' + x.r : '') + (x.ver ? ', ' + x.ver : ''), x.p ? '   at ' + x.p : ''); });
+    t.push('', 'SLOWEST CALLS, LAST 7 DAYS');
+    (L.spd || []).forEach(function (x) { t.push(x.what + ' (' + x.w + '): ' + x.c + ' calls, average ' + (x.avg / 1000).toFixed(1) + ' s, slowest ' + (x.max / 1000).toFixed(1) + ' s, slow ' + x.slow + ', failed ' + x.fail); });
+    offerFile('CEC-errors-report-' + CEC.ymd(new Date()) + '.txt', new TextEncoder().encode(t.filter(function (l) { return l !== ''; }).join('\n') + '\n'), 'text/plain', false);
+  }
+  (function () {
+    var st = document.createElement('style'); st.id = 'css23t';
+    st.textContent = '.trkr{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid #e3e8e5}.trkr:first-of-type{border-top:0}.trkm{flex:1;min-width:0;overflow-wrap:anywhere}.trkm b{display:block;font-size:14px}.trkr.back .trkm b{color:#a32020}.trkcb{color:#a32020}' +
+      '.trkt > div{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px 64px;gap:6px;padding:6px 0;border-top:1px solid #e3e8e5;font-size:13px;align-items:center}.trkt > div span:not(:first-child){text-align:right}.trkt i{display:block;font-style:normal;overflow-wrap:anywhere}.trkt .trkh{font-weight:700;border-top:0;font-size:12px;color:#56635c}.trkfx summary{cursor:pointer;margin:8px 0 0}';
+    document.head.appendChild(st);
+  })();
   function canDeskSlip22() { return canDesk() || (!S.b22old && censusOff() && canDeskDoc()); }   // Bruce 2.2: the census off: blank slips go to the Print desk's print log
   function navIcon(k) { if (i22() && NAV22[k]) return gem22Img(NAV22[k], 22); return navIcon0(k); }
   function navIcon0(k) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + NAV_ICON[k] + '</svg>'; }
@@ -8187,6 +8561,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   window.addEventListener('resize', headerHeight);
   function render() {
+    mv23Apply();                                          // Bruce 2.3: Computer view / Mobile view
     if (S.busy && !S.busy.ended && S.busy.shownAt && S.busy.n <= 0 && Date.now() - S.busy.t0 > 400) setTimeout(function () { var B = S.busy; if (B && !B.ended && B.n <= 0) busyEnd(); }, 0);   // Bruce 1.0: the page is drawn: the busy screen goes
     var nav = $('nav'), ub = $('userbar'), v = $('view'), a = $('actions');
     a.classList.add('hidden'); a.innerHTML = ''; lnavPaint();   // V4.0: the left menu on the website
@@ -8825,7 +9200,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     chips: '<path d="M4 6h10M4 12h16M4 18h8"/><rect x="15" y="15" width="6" height="6" rx="3"/>', letter: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     theme: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.9 1.5-1.6 0-1.3-1-1.4-1-2.6 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
     custom: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', log: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
-    sec: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', space: '<path d="M4 7a8 3 0 0 0 16 0a8 3 0 0 0-16 0v10a8 3 0 0 0 16 0V7"/><path d="M4 12a8 3 0 0 0 16 0"/>',
+    sec: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', space: '<path d="M4 7a8 3 0 0 0 16 0a8 3 0 0 0-16 0v10a8 3 0 0 0 16 0V7"/><path d="M4 12a8 3 0 0 0 16 0"/>', trk23: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 3.5v5h5"/>',
     road: '<path d="M7 21L10 3M17 21L14 3"/><path d="M12 6v2M12 11v2M12 16v2"/>',   // Bruce 1.3: the direct road
     split: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="7" cy="12" r="2.6"/><path d="M13 12h2l1-2 1.5 4 1-2h1.5"/>',   // Bruce 1.2: the census switch
@@ -9065,6 +9440,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       ['RECORDS AND SAFETY', 'rcode', 'Whose code is this?', 'The code at the foot of an echo / ETT report (CEC-1234)', true],   // V6.2 (item 108)
       ['RECORDS AND SAFETY', 'bkmail', 'Back-up e-mails', S.bkN ? S.bkN + ' address' + (S.bkN === 1 ? '' : 'es') + ': every day after 1 pm' : 'Addresses that get the daily back-up', !!(S.me && !S.me.demo), S.bk && S.bk.warn ? 1 : 0],   // V6.3 (item 117); Bruce 1.0: a red mark when a back-up is late or failed
       ['RECORDS AND SAFETY', 'sec', 'Data protection', 'Recycle bin, send a back-up now'],
+      ['RECORDS AND SAFETY', 'trk23', 'Errors and speed', S.trk23 && S.trk23.off ? 'Off' : S.trkN ? S.trkN + ' open error' + (S.trkN === 1 ? '' : 's') : 'Errors and slow calls of every part', !S.b23old && !!(S.me && !S.me.demo), S.trkN || 0],   // Bruce 2.3
       ['RECORDS AND SAFETY', 'space', 'Photos: Drive space', S.space && S.space.mb != null ? S.space.mb + ' MB used by photos' : 'How much space the photos use'],
       ['RECORDS AND SAFETY', 'reset', 'Reset the census', 'Start official data entry', !!(S.me && S.me.mainAdmin)]];
     L.unshift(['ECHO & ETT', 'road', 'B-Loop direct road', S.fastRoad && S.fastRoad.on ? 'On' + (FAST.ok ? ' \u00b7 working here' : FAST.at ? ' \u00b7 not reached from here' : '') : 'Off']); L.unshift(['ECHO & ETT', 'stand', 'Echo & ETT stand-ins', (S.standins || []).length ? (S.standins || []).length + ' doctor' + ((S.standins || []).length === 1 ? '' : 's') : 'Doctors who can take over']);
@@ -9117,6 +9493,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (k === 'theme') return themeCardHtml();
     if (k === 'chips') return chipsAdmHtml();
     if (k === 'space') return spaceHtml();
+    if (k === 'trk23') return trk23Html();   // Bruce 2.3
     if (k === 'wifi') return '<section class="card"><div class="ct">CEC Wi-Fi</div><p class="small" style="margin:0 0 8px">The Wi-Fi password: type your own or change the suggestion, put it on the router, then Save; the Wi-Fi name, and who else may see it.</p>' +
       '<button class="btn block pri" data-act="go" data-v="wifiadm">Open CEC Wi-Fi</button></section>';
     if (k === 'letter') return '<section class="card"><div class="ct">Letter details</div>' +
@@ -9815,7 +10192,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (e.signed) foot = '<button class="btn pri" data-act="save-pt">Save changes</button>';
     else foot = (entry ? '' : '<button class="btn" data-act="save-next">Save &amp; next</button>') + '<button class="btn" data-act="save-pt">Save</button><button class="btn pri" data-act="sign-pt">&#10003; Sign off</button>';
     el.innerHTML = '<div class="sh-head"><button data-act="close-form">Cancel</button><h3>' + (entry ? 'Patient record' : regOnly ? 'Patient registration' : 'New patient') + '</h3>' +
-      (entry && isAdmin() ? '<button class="del" data-act="del-pt">Delete</button>' : '<span>No. ' + no + '</span>') + '</div>' +
+      (entry && isAdmin() ? '<button class="del" data-act="del-pt">Delete</button>' : '<span>No. ' + no + mv23Gear() + '</span>') + '</div>' +
       '<div class="sh-body"><form id="pf" novalidate autocomplete="off">' + (regOnly ? '<div id="apLine">' + apLineHtml() + '</div>' : '') +
       (regOnly && S.hand && target !== 'prev' && target !== 'detail' ? '<div class="warn small" style="margin-top:10px">Goes into the ' + h(CEC.shiftName(S.hand.cur)) + ' register (still open). ' +
         '<button type="button" class="lnk" data-act="hand-go">Start the ' + h(CEC.shiftName(S.hand.next)) + ' register</button></div>' : '') +   // 24-11-2026 (V3.6)
@@ -9827,7 +10204,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<input class="in" id="fMr" autocapitalize="characters" value="' + h(e.mr || '') + '">' + (entry ? '' : '<div class="mrinfo" id="mrInfo"></div>') +
       (entry && canRename(sh, e) ? '<div class="nmrow"><label class="lb" for="fName">Patient name <span class="req">*</span></label><button type="button" class="lnk" data-act="pt-rename">Change name</button></div>'
         : '<label class="lb" for="fName">Patient name <span class="req">*</span></label>') + '<input class="in" id="fName" autocapitalize="words" value="' + h(e.name || '') + '">' + so22Html('f', e.so, !entry) +
-      '<div class="row2"><div><label class="lb" for="fAge">Age (years)</label><input class="in" id="fAge" inputmode="numeric" maxlength="3" value="' + h(e.age == null ? '' : e.age) + '"></div>' +
+      '<div class="row2 mvas"><div><label class="lb" for="fAge">Age (years)' + mv23Star() + '</label><input class="in" id="fAge" inputmode="numeric" maxlength="3" value="' + h(e.age == null ? '' : e.age) + '"></div>' +
       '<div><label class="lb">Gender <span class="req">*</span></label>' + kbBox('sex') + '<div class="seg kbseg" id="fSex">' +
       [['M', 'Male'], ['F', 'Female'], ['T', 'Transgender']].map(function (g) { return '<button type="button" data-act="f-sex" data-v="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div></div></div>' +
       cmBoxes(e) +
@@ -9866,7 +10243,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
      diagnosis and the outcome). Footer: the Autoprint line and one Save, labelled with the number the patient gets. ---------- */
   function reg4Html(sh, no, target) {
     var doc = canEdit();
-    return '<div class="sh-head"><button data-act="close-form">Cancel</button><h3>Patient registry' + (sh && (sh.shift === 'E' || sh.shift === 'N') ? ' &middot; ' + h(CEC.shiftName(sh.shift)) : '') + '</h3><span>No. ' + no + '</span></div>' +
+    return '<div class="sh-head"><button data-act="close-form">Cancel</button><h3>Patient registry' + (sh && (sh.shift === 'E' || sh.shift === 'N') ? ' &middot; ' + h(CEC.shiftName(sh.shift)) : '') + '</h3><span>No. ' + no + mv23Gear() + '</span></div>' +
       '<div class="sh-body reg4"><form id="pf" novalidate autocomplete="off">' +
       (S.hand && target !== 'prev' && target !== 'detail' ? '<div class="warn small r4hand">Goes into the ' + h(CEC.shiftName(S.hand.cur)) + ' register (still open). ' +
         '<button type="button" class="lnk" data-act="hand-go">Start the ' + h(CEC.shiftName(S.hand.next)) + ' register</button></div>' : '') +
@@ -9876,7 +10253,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
          (BP, ECG, blood sugar and the doctor's diagnosis / outcome have their own tiles; the "More details" panel stays in the page, never opened.) */
       '<div class="r4main"><div id="fDec"></div>' +
       '<label class="lb" for="fName">Patient name <span class="req">*</span></label><input class="in" id="fName" autocapitalize="characters" value="">' + so22Html('f', '', true) +
-      '<div class="r4as"><div><label class="lb" for="fAge">Age (years)</label><input class="in" id="fAge" inputmode="numeric" maxlength="3" value=""></div>' +
+      '<div class="r4as mvas"><div><label class="lb" for="fAge">Age (years)' + mv23Star() + '</label><input class="in" id="fAge" inputmode="numeric" maxlength="3" value=""></div>' +
       '<div><label class="lb">Gender <span class="req">*</span></label>' + kbBox('sex') + '<div class="seg kbseg" id="fSex"><button type="button" data-act="f-sex" data-v="M">Male</button><button type="button" data-act="f-sex" data-v="F">Female</button><button type="button" data-act="f-sex" data-v="T">Transgender</button></div></div></div>' +
       cmBoxes({ cat: S.form && S.form.cat }) +
       '<label class="lb">Category <span class="req">*</span>' + cmChip({ cat: S.form && S.form.cat }) + '</label>' + kbBox('cat') + '<div class="seg cats4 kbseg" id="fCat">' +
@@ -10994,6 +11371,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (f.cat === 'ECHO' || f.cat === 'ETT') cmOpen();     // V5.2 (item 72): the mobile box shows for Echo / ETT however the category was set (Echo > Register, a booking)
     if ($('fMob')) $('fMob').placeholder = cmMobPh(f.cat);  // V5.2.1: "Needed for Echo / ETT" inside the box when it is needed
     if ($('fMobReq')) $('fMobReq').classList.toggle('hidden', cmMobPh(f.cat) === 'Optional');
+    if (!S.b23old) mv23SyncForm(f);                       // Bruce 2.3: Mobile view
     setOn('fSex', f.sex); setOn('fCat', f.cat); setOn('fProc', f.procs); setOn('fChk', f.procs); setOn('fEr', f.procs); setOn('fMed', f.meds); setOn('fOut', f.out);
     if ($('procX')) $('procX').innerHTML = f.procs.filter(function (p) { return !isStdProc(p); }).map(function (p) {
       return '<span class="chip">' + h(p) + '<button type="button" data-act="proc-remove" data-v="' + h(p) + '" aria-label="Remove ' + h(p) + '">&times;</button></span>';
@@ -11185,8 +11563,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function cmChip() { return ''; }
   function cmMobPh(cat) { return cat === 'ECHO' || cat === 'ETT' ? 'Needed for Echo / ETT' : 'Optional'; }
   function cmBoxes(e) {                                      // V5.2.1: two equal boxes; "Optional" / "Needed for Echo / ETT" written inside them
-    return '<div class="cmrow" id="fCm"><div><label class="lb" for="fCnic">CNIC No.</label><input class="in" id="fCnic" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Optional" value="' + h(e.cnic || '') + '"></div>' +
-      '<div><label class="lb" for="fMob">Mobile No.<span class="req' + (cmMobPh(e.cat) === 'Optional' ? ' hidden' : '') + '" id="fMobReq"> *</span></label><input class="in" id="fMob" inputmode="tel" maxlength="15" autocomplete="off" placeholder="' + cmMobPh(e.cat) + '" value="' + h(e.mob || '') + '"></div></div>';
+    return '<div class="cmrow" id="fCm"><div><label class="lb" for="fCnic">CNIC No.' + (S.b23old ? '' : '<span class="req mvm hidden" id="fCnicReq"> *</span>') + '</label><input class="in" id="fCnic" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="Optional" value="' + h(e.cnic || '') + '">' + mv23Na('fCnicNa', 'fCnic') + '</div>' +
+      '<div><label class="lb" for="fMob">Mobile No.<span class="req' + (cmMobPh(e.cat) === 'Optional' ? ' hidden' : '') + '" id="fMobReq"> *</span></label><input class="in" id="fMob" inputmode="tel" maxlength="15" autocomplete="off" placeholder="' + cmMobPh(e.cat) + '" value="' + h(e.mob || '') + '">' + mv23Na('fMobNa', 'fMob') + '</div></div>';
   }
   function cmOpen() { var r = $('fCm'), c = $('fCmChip'); if (r) r.classList.remove('hidden'); if (c) c.classList.add('hidden'); }
   function cnicOf(v) { var d = String(v || '').replace(/\D/g, ''); return !d ? '' : d.length === 13 ? d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12) : null; }
@@ -11196,7 +11574,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var cEl = $('fCnic'), mEl = $('fMob'), cnic = cEl ? cnicOf(cEl.value) : undefined, mob = mEl ? mobOf(mEl.value) : undefined;   // V5.2 (items 68, 72)
     if (cnic === null) { err.push('CNIC No. (13 digits)'); cnic = ''; }
     if (mob === null) { err.push('mobile No. (11 digits, e.g. 0300-1234567)'); mob = ''; }
-    if (mEl && !mob && (f.cat === 'ECHO' || f.cat === 'ETT')) err.push('mobile No. (needed for an Echo or ETT patient)');
+    var mv23 = mv23On(), na23 = mv23 ? { cnic: !!($('fCnicNa') && $('fCnicNa').checked), mob: !!($('fMobNa') && $('fMobNa').checked) } : null;   // Bruce 2.3: Mobile view
+    if (mEl && !mob && (f.cat === 'ECHO' || f.cat === 'ETT') && !(na23 && na23.mob)) err.push(mv23 ? 'mobile No. (needed for an Echo or ETT patient), or tick Not available' : 'mobile No. (needed for an Echo or ETT patient)');
+    if (mv23 && !f.editId && cEl && !cnic && (f.cat === 'ECHO' || f.cat === 'ETT') && !na23.cnic) err.push('CNIC No. (needed for an Echo or ETT patient), or tick Not available');
     var mr = f.auto ? '' : up($('fMr').value.trim()), name = up($('fName').value.trim().replace(/\s+/g, ' ')), age = $('fAge').value.trim(), note = $('fNote') ? up($('fNote').value.trim()) : '';
     var obsH = $('fObs') ? $('fObs').value.trim() : '';
     var vit = readVitals(err), bp = vit.bp || '', rbs = vit.rbs || '';
@@ -11205,6 +11585,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!mr && !f.auto) err.push(f.opd && !echoForm() ? 'OPD No.' : 'MR No.');      // V3.8: the Echo register too (never a patient without an MR No.)
     if (!name) err.push('patient name');
     if (age && !/^\d{1,3}$/.test(age)) err.push('age in years (numbers only)');
+    if (mv23 && !f.editId && !age && f.cat !== 'BD') err.push('age in years');   // Bruce 2.3: Mobile view (not for brought dead)
     if (!f.sex) err.push('gender');
     if (!f.cat) err.push('category');
     var dxs = f.cat === 'BD' ? ['Brought dead'] : f.dxs.slice(), out = f.cat === 'BD' ? 'BD' : f.out;
@@ -11221,6 +11602,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var only = f.cat === 'BPO' ? 'BP' : f.cat === 'ECGO' ? 'ECG' : '';
     var onlyEN = (function () { var ts0 = targetShift(); return !!ts0 && (ts0.shift === 'E' || ts0.shift === 'N'); })();   // V5.3 (item 82): evening / night = Emergency
     var cmx = cEl || mEl ? { cnic: cnic || '', mob: mob || '', cm: 1 } : {};
+    if (mv23) { cmx.na23 = na23; if (!f.editId) cmx.mv23 = 1; }   // Bruce 2.3
     var so22El = $('fSo');                                 // Bruce 2.2: S/O, D/O, W/O (compulsory for a new patient)
     if (so22El && !S.b22old) { cmx.so = so22Read(so22El.value, ($('fSoN') || {}).value); if (!f.editId) { cmx.so22req = 1; if (!cmx.so) err.push('S/O, D/O or W/O and the father / husband name'); } else if (!cmx.so && (so22El.value || (($('fSoN') || {}).value || '').trim())) err.push('S/O, D/O or W/O and the father / husband name (both)'); }
     return { err: err, entry: Object.assign(cmx, { id: f.editId, autoMr: !!f.auto, mr: mr, opd: !!f.opd, echoReg: f.echoOnly ? 1 : 0, name: name, age: age === '' ? '' : +age, sex: f.sex, cat: only ? (onlyEN ? 'EMR' : 'OPD') : f.cat, only: only, petty: f.cat === 'OPD' ? f.petty || '' : '', bp: vit.bp, rbs: vit.rbs,
@@ -11860,7 +12242,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     'img-upload do-login rgb-pv rgb-dl rgb-pr dbin-undo dbin-undo-sel day-prev day-next ap-day att-month pk-share pk-msg pk-docs pk-pic pk-thanks pk-one pk-all pk-day sh-file ' +
     'cert-open cert-from-pt ett-open ec-open ec-appt dc-fix acct-shift lb-csv blank-dc dt-form last24 load-log pp-view').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });   // V5.1.1 (item 64): + opening and viewing saved records, and the other files
   var BUSY_MODAL = /^(Preview|Download|Print|Print on paper|One side|Both sides|Test first \(2 sheets\)|One file|Two files|Save referral|Register and save|Open shift|Share)$/;   // popup buttons that start the work (Registers, Death register, both sides, the referral)
-  var BUSY_BG = /^api(Unsigned|State|Beat|Ping|Nums|JobTake|DeskPaper|Notices|WifiLog|Wifi|EcgShifts|BdList|PettyQueue|Recent|Info|ReloadAt|Attend|PushSub|PushKey|ProcWait|DcOpen|Accounts|Renew)$/;   // background calls never hold it
+  var BUSY_BG = /^api(Unsigned|State|Beat|Ping|Nums|JobTake|DeskPaper|Notices|WifiLog|Wifi|EcgShifts|BdList|PettyQueue|Recent|Info|ReloadAt|Attend|PushSub|PushKey|ProcWait|DcOpen|Accounts|Renew|Dup23State|Trk23)$/;   // background calls never hold it
   var BUSY_ECG = 'M0 24 L28 24 L34 20 L40 24 L50 24 L54 28 L60 4 L66 40 L71 24 L84 24 L92 18 L100 24 L110 24 L138 24 L144 20 L150 24 L160 24 L164 28 L170 4 L176 40 L181 24 L194 24 L202 18 L210 24 L220 24';
   function busyAllowed() { return !(window.__cecNoBusy && !window.__cecBusyTest); }
   /* V5.1.2 (item 66, his words 02-12-2026 06:59 "It is still there with no buffer screen": View / download photos of a paper death certificate
@@ -12093,7 +12475,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (held && !S.deskHeld) toast('Waiting for side 2 (' + held + '). Other printing waits up to 15 minutes.');
       S.deskHeld = held; S.deskHeldAt = held ? Date.now() : 0;
       if (!r || !r.job) return;
-      try { printJob(r.job); } catch (x) { toast('Print desk: ' + (r.job.what || 'a job') + ' could not be printed.'); }
+      try { printJob(r.job); } catch (x) { toast('Print desk: ' + (r.job.what || 'a job') + ' could not be printed.'); trkErr('print', 'A job could not be printed: ' + (r.job.kind || '') + ' ' + (r.job.fn || ''), x && x.stack, 'printJob'); }
       if (r.left > 0) setTimeout(deskJobs, 5000);       // the next one when this print has gone out
     }, function () { S.jobBusy = false; });
   }
@@ -12106,7 +12488,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function printJob0(j) {
     var paper = apPaper(), list = [], i;
     S.jobCopies = NO_COPIES[j.kind] ? 0 : (j.copies || 1);   // V7.2: no question at the Print desk
-    if (j.err) return toast('Print desk: ' + j.err);
+    if (j.err) { trkErr('print', 'Print desk job not ready: ' + (j.kind || '') + ' ' + (j.fn || ''), '', 'printJob'); return toast('Print desk: ' + j.err); }
     if (j.kind === 'slips') return printSlips((j.list || []).map(function (e) { return { e: e }; }), paper, { claimed: true });
     if (j.kind === 'blankslips') { for (i = 0; i < j.n; i++) list.push({ e: { blank: true } }); return printSlips(list, !S.b20old && /^(a5d|a4h|a4q)$/.test(j.paper || '') ? j.paper : paper, { claimed: true, blank: true }); }   // V6.0 (item 88): the A6 test slip; Bruce 2.0: the paper chosen by the sender
     if (j.kind === 'tmpdoc') {                        // 18-11-2026: a long document: its pages taken in parts, printed 50 at a time
@@ -12139,8 +12521,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }); });
       if (v63r()) CEC.setRc(j.rc || '', true);   // V6.3 (item 113): the sender's code while its pages are drawn
       try {
-      if (j.up === 2 && UP_DOCS[j.fn]) return printPages(CEC.upOf(j.fn, (j.args || []).concat([logoBytes()]), j.side || null, false, true), 'Print desk: ' + j.what);   // V5.1 (item 63): 2 pages a side (one side, or side 1 / side 2)
-      if (j.side) return printPages(CEC.sidesOf(j.fn, (j.args || []).concat([logoBytes()]), j.side, !!j.rev, true), 'Print desk: ' + j.what);   // V3.8: one side of a both-sides print
+      if (j.up === 2 && UP_DOCS[j.fn]) return printPages(CEC.upOf(j.fn, (j.args || []).concat([logoBytes()]), j.side || null, false, true, j.ord23 || '', !!j.rot23), 'Print desk: ' + j.what);   // V5.1 (item 63): 2 pages a side (one side, or side 1 / side 2)
+      if (j.side) return printPages(CEC.sidesOf(j.fn, (j.args || []).concat([logoBytes()]), j.side, j.ord23 === 'n' ? false : !!j.rev, true, !!j.rot23), 'Print desk: ' + j.what);   // V3.8: one side of a both-sides print
       return printPages(CEC.svgOf(j.fn, (j.args || []).concat([logoBytes()])), 'Print desk: ' + j.what);
       } finally { if (v63r()) CEC.setRc(S.rcode || '', true); }
     }
@@ -12226,10 +12608,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var side = sd && sd.side ? sd : null, up = sd && sd.up === 2 && UP_DOCS[fn] ? 2 : 0;   // V5.1 (item 63): up = 2 register pages on each side
     var lb = side ? label + (up ? (side.side === '1' ? ' (side 1: the fronts, 2 pages a side)' : ' (side 2: the backs, 2 pages a side)') : side.side === '1' ? ' (side 1: odd pages)' : ' (side 2: even pages)') : label + (up ? ' (2 pages a side)' : '');
     withDesk(function () {
-      if (canDeskDoc()) return deskJob(fn === 'listPdf' ? { kind: 'pages', fn: 'listPlainPdf', args: [CEC.listPlain(args[0])], label: label } : Object.assign({ kind: 'pages', fn: fn, args: args, label: label }, side ? { side: side.side, dup: side.dup, rev: true } : {}, up ? { up: 2 } : {}), lb);
+      if (canDeskDoc()) return deskJob(fn === 'listPdf' ? { kind: 'pages', fn: 'listPlainPdf', args: [CEC.listPlain(args[0])], label: label } : Object.assign({ kind: 'pages', fn: fn, args: args, label: label }, side ? dup23Job(side) : {}, up ? { up: 2 } : {}), lb);
       phoneNoDesk(function () {
         ptoast('Preparing to print\u2026');
-        setTimeout(function () { var a = args.concat([logoBytes()]); printPages(up ? CEC.upOf(fn, a, side ? side.side : null, false, true) : side ? CEC.sidesOf(fn, a, side.side, true, true) : CEC.svgOf(fn, a), lb.charAt(0).toUpperCase() + lb.slice(1)); }, 30);
+        setTimeout(function () { var a = args.concat([logoBytes()]); printPages(up ? CEC.upOf(fn, a, side ? side.side : null, false, true, side && !S.b23old ? d23Ord() : '', !!(side && !S.b23old && d23Cfg().rot)) : side ? CEC.sidesOf(fn, a, side.side, S.b23old || d23Ord() !== 'n', true, !S.b23old && d23Cfg().rot) : CEC.svgOf(fn, a), lb.charAt(0).toUpperCase() + lb.slice(1)); }, 30);
       });
     });
   }
@@ -12280,7 +12662,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var n = 0; try { n = CEC.pagesN(fn, args.concat([logoBytes()])); } catch (e) { n = 0; }
     if (n < 2) return printDoc(fn, args, label, { one: 1 });
     if (UP_DOCS[fn]) return modal('Print ' + label, '<p style="margin:0 0 8px"><b>' + n + ' pages.</b></p>' + upChoiceHtml(upN()) + '<p class="small muted" style="margin:8px 0 0">' + h(upSheetsTxt(n)) + '</p>' +
-      '<p class="small muted" style="margin:6px 0 0">Both sides: side 1 prints first; you put the pile back <b>as it came out</b> and tap <b>Print side 2</b>. The Print desk holds other printing meanwhile (15 minutes at most).</p>',
+      (S.b23old ? '<p class="small muted" style="margin:6px 0 0">Both sides: side 1 prints first; you put the pile back <b>as it came out</b> and tap <b>Print side 2</b>. The Print desk holds other printing meanwhile (15 minutes at most).</p>'
+        : '<p class="small muted" style="margin:6px 0 0">Both sides: side 1 prints first; the census then shows how to put the pile into Tray 2 and asks before side 2. The Print desk holds other printing meanwhile (15 minutes at most). <button type="button" class="lnk" data-act="dup-test">Print a 2-sheet test first</button></p>'),
       [{ label: 'Back', value: null }, { label: 'Print', value: 'form:go', cls: 'pri' }], true).then(function (v) {   // V5.1 (item 63): registers: both sides selected by default
         if (!v || !v._b) return;
         var up = v.upTwo ? 2 : 1; upSet(up);
@@ -12299,6 +12682,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       });
   }
   function dupRun(fn, args, label, after, n, up) {
+    if (!S.b23old) return dup23Run(fn, args, label, after, n, up);   // Bruce 2.3: one side at a time, calm
     var dup = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), two = up === 2;   // V5.1 (item 63): two = 2 pages a side
     if (S.docHold && canDeskDoc()) {          // V6.1 (item 95): both sides wait in the desk's print log; the person there prints side 1, puts the pile back, prints side 2
       printDoc(fn, args, label, { side: '1', dup: dup, up: up });
@@ -12326,6 +12710,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     setTimeout(ask, 400);
   }
   function dupTest() {
+    if (!S.b23old) return dupRun('dupTest23Pdf', [], 'Test of both sides (2 sheets)', null, 4);   // Bruce 2.3
     return dupTest3();
   }
   function dupTest3() {                                    // V4.6 (item 25): 3 sheets, the pile put back as it came out
@@ -13243,6 +13628,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   try { if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', function (ev) { if (ev.data && ev.data.bgf21) blcSync21().then(function () { if (S.view === 'bloop') render(); }); }); } catch (e) { }
   setTimeout(function () { try { blcSync21(); } catch (e) { } }, 4000);
+  function newsListB23() {                                // 19-12-2026 (CEC Bruce 2.3)
+    var a = [], reg = canEnter() || canClin() || isPrintId() || isAdmin();
+    if (reg) a.push(['Both sides, calm', 'Printing a register on both sides goes one side at a time in one box: side 1 prints, it shows how to put the pile into Tray 2, then asks before side 2. A 2-sheet test page shows which edge goes where.']);
+    if (reg) a.push(['S/O on the registers', 'S/O, D/O or W/O prints under the name on the MR register, the brought dead list and the other registers.']);
+    if (canEnter() || canEchoReg() || ettRegOk()) a.push(['Mobile view', 'The gear at the top: Computer view or Mobile view, kept on this phone. Mobile view: buttons for S/O, Gender and Category; Age needed; CNIC No. and Mobile No. needed for Echo and ETT, or tick Not available.']);
+    if (reg) a.push(['Copies', 'The number of copies you choose now reaches the Print desk.']);
+    if (isAdmin()) a.push(['Errors and speed', 'Account & admin > Errors and speed: errors and slow calls of every part of the census, with a report for the next update. Nothing of a patient is kept.']);
+    return a;
+  }
   function newsListB22() {                                // 16-12-2026 (CEC Bruce 2.2)
     var a = [];
     a.push(['Moving icons', 'The menu, Home and Account & admin have new moving icons. Home tiles show the picture and the name only. The Security line, the census pack and the patient dashboard are tiles on Home too, and so are risky actions, echo approvals, unsaved echo reports, SMS reminders, the register handover and death certificates.']);
@@ -14048,7 +14442,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="lb">Pages on each side</div><div class="seg">' + seg('rgu-up', '1', up !== 2, '1 page a side') + seg('rgu-up', '2', up === 2, '2 pages a side') + '</div>' +
       '<div class="lb" style="margin-top:10px">Sides</div><div class="seg">' + seg('rgu-sd', 'both', both, 'Both sides') + seg('rgu-sd', 'one', !both, 'One side') + '</div>' +
       '<p class="muted small" style="margin:8px 0 0">' + (up === 2 ? '2 pages a side: A4 turned sideways, page 1 on the left and page 2 on the right.' : 'One register page on each side.') +
-      (both ? ' Both sides: side 1 prints first; put the pile back as it came out, then Print side 2.' : '') + ' Each register is its own file and its own print.</p></section>' +
+      (both ? '' + (S.b23old ? ' Both sides: side 1 prints first; put the pile back as it came out, then Print side 2.' : ' Both sides: side 1 prints first; then the census shows how to put the pile into Tray 2 and asks before side 2. <button type="button" class="lnk" data-act="dup-test">Print a 2-sheet test first</button>') + '' : '') + ' Each register is its own file and its own print.</p></section>' +
       R.all.map(function (sp, i) {
         var nm = (RG_LIST.filter(function (x) { return x[0] === sp.reg; })[0] || [0, 'Register'])[1], ns = (sp.shifts || []).length, n = 0;
         try { n = CEC.pagesN('regsPdf', [[sp], false, logoBytes()]); } catch (e) { n = 0; }
@@ -16486,23 +16880,30 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function pxRegister(type, pre) {
     type = type === 'ETT' ? 'ETT' : 'ECHO';
     if (type === 'ECHO' ? !canEchoReg() : !ettRegOk()) return toast(type === 'ETT' ? 'ETT patients are registered by those who make ETT reports.' : 'Echo patients are registered by those with echo rights.');
-    var p = pre || {}, sx = p.sex === 'M' || p.sex === 'F' ? p.sex : '';
+    var p = pre || {}, sx = p.sex === 'M' || p.sex === 'F' ? p.sex : '', sx23 = sx || (p.sex === 'T' ? 'T' : '');
     var mob = String(p.mob || '').replace(/[^\d+]/g, '');
     modal(type === 'ETT' ? 'Register an ETT patient' : 'Register an echo patient',
       '<p class="muted small" style="margin:0 0 8px">Type the details from the manual register. ' + (type === 'ETT' ? 'The patient waits on the ETT list until ETT done is ticked.' : 'The patient waits on the Patients counter until the report is made.') + '</p>' +
       '<label class="lb" for="pxMr">MR No.</label><input class="in" id="pxMr" inputmode="numeric" autocomplete="off" autocapitalize="characters" value="' + h(p.mr || '') + '">' +
       '<label class="lb" for="pxName">Patient name</label><input class="in" id="pxName" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" value="' + h(String(p.name || '').toUpperCase()) + '">' + so22Html('px', p.so, true) +
-      '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb" for="pxAge">Age (years)</label><input class="in" id="pxAge" inputmode="numeric" maxlength="3" autocomplete="off" value="' + h(p.age != null ? p.age : '') + '"></div>' +
-      '<div style="flex:1"><label class="lb" for="pxSex">Gender</label><select class="in" id="pxSex"><option value=""' + (sx ? '' : ' selected') + '>Choose</option><option value="F"' + (sx === 'F' ? ' selected' : '') + '>Female</option><option value="M"' + (sx === 'M' ? ' selected' : '') + '>Male</option></select></div></div>' +
-      '<label class="lb" for="pxMob">Mobile No. <span class="muted">(optional)</span></label><input class="in" id="pxMob" type="tel" inputmode="tel" autocomplete="off" value="' + h(mob) + '">',
+      '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb" for="pxAge">Age (years)' + mv23Star() + '</label><input class="in" id="pxAge" inputmode="numeric" maxlength="3" autocomplete="off" value="' + h(p.age != null ? p.age : '') + '"></div>' +
+      '<div style="flex:1"' + (S.b23old ? '' : ' class="mvpc"') + '><label class="lb" for="pxSex">Gender</label><select class="in" id="pxSex"><option value=""' + (sx ? '' : ' selected') + '>Choose</option><option value="F"' + (sx === 'F' ? ' selected' : '') + '>Female</option><option value="M"' + (sx === 'M' ? ' selected' : '') + '>Male</option></select></div></div>' +
+      (S.b23old ? '' : '<div class="mvm"><label class="lb">Gender <span class="req">*</span></label><input type="hidden" id="pxSexM" value="' + sx23 + '">' + mv23Seg('pxSexM', [['M', 'Male'], ['F', 'Female'], ['T', 'Transgender']], sx23) +
+        '<label class="lb" for="pxCnic">CNIC No. <span class="req">*</span></label><input class="in" id="pxCnic" inputmode="numeric" maxlength="15" autocomplete="off" value="' + h(p.cnic || '') + '">' + mv23Na('pxCnicNa', 'pxCnic') + '</div>') +   // Bruce 2.3: Mobile view
+      '<label class="lb" for="pxMob">Mobile No. <span class="muted' + (S.b23old ? '' : ' mvpc') + '">(optional)</span>' + mv23Star() + '</label><input class="in" id="pxMob" type="tel" inputmode="tel" autocomplete="off" value="' + h(mob) + '">' + mv23Na('pxMobNa', 'pxMob'),
       [{ label: 'Cancel', value: false }, { label: 'Register', cls: 'pri', value: 'form' }]).then(function (v) {
         if (!v) return;
         var d = { type: type, mr: String(v.pxMr || '').toUpperCase().replace(/\s+/g, ''), name: String(v.pxName || '').toUpperCase().trim(), age: String(v.pxAge || '').replace(/\D/g, ''), sex: v.pxSex || '', mob: String(v.pxMob || '').replace(/[^\d+]/g, ''), apptId: p.apptId || '' };
         if (!S.b22old) { d.so = so22Read(v.pxSo, v.pxSoN); d.so22req = 1; }   // Bruce 2.2
-        var again = function (msg) { toast(msg); pxRegister(type, { mr: d.mr, name: d.name, age: d.age, sex: d.sex, mob: d.mob, apptId: d.apptId, so: d.so || (v.pxSo ? v.pxSo + ' ' + String(v.pxSoN || '').trim() : '') }); };
+        var mv = mv23On(); if (mv) { d.sex = v.pxSexM || ''; d.cnic = String(v.pxCnic || '').replace(/\D/g, ''); d.na23 = { cnic: !!v.pxCnicNa, mob: !!v.pxMobNa }; d.mv23 = 1; }   // Bruce 2.3: Mobile view
+        var again = function (msg) { toast(msg); pxRegister(type, { mr: d.mr, name: d.name, age: d.age, sex: d.sex, mob: d.mob, cnic: d.cnic || '', apptId: d.apptId, so: d.so || (v.pxSo ? v.pxSo + ' ' + String(v.pxSoN || '').trim() : '') }); };
         if (!/\d/.test(d.mr)) return again('Type the MR No.');
         if (d.name.length < 2) return again('Type the patient’s name.');
-        if (!d.sex) return again('Choose Female or Male.');
+        if (!d.sex) return again(mv ? 'Choose Male, Female or Transgender.' : 'Choose Female or Male.');
+        if (mv && !d.age) return again('Type the age.');
+        if (mv && d.cnic && d.cnic.length !== 13) return again('The CNIC No. has 13 digits (' + d.cnic.length + ' typed).');
+        if (mv && !d.cnic && !d.na23.cnic) return again('Type the CNIC No., or tick Not available.');
+        if (mv && !d.mob && !d.na23.mob) return again('Type the mobile No., or tick Not available.');
         if (!S.b22old && !d.so) return again('Choose S/O, D/O or W/O and type the father / husband name.');
         api('apiPxAdd', JSON.stringify(d)).then(function (r) {
           toast((type === 'ETT' ? 'Registered for ETT: ' : 'Registered for echo: ') + r.name + ' (MR ' + r.mr + ').');
@@ -20262,15 +20663,15 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var inp = function (id, label, val, attrs) { return '<label class="lb" for="' + id + '">' + label + '</label><input class="in" id="' + id + '" value="' + h(val == null ? '' : val) + '" ' + (attrs || '') + '>'; };
     var el = $('sheet');
     el.innerHTML = '<div class="sh-head"><button data-act="ap-close">Cancel</button><h3>' + (isNew ? 'New booking' : 'Booking') + '</h3>' +
-      (!isNew && isAdmin() ? '<button class="del" data-act="ap-del">Delete</button>' : '<span>' + (a.no ? 'No. ' + a.no : '') + '</span>') + '</div>' +
+      (!isNew && isAdmin() ? '<button class="del" data-act="ap-del">Delete</button>' : '<span>' + (a.no ? 'No. ' + a.no : '') + mv23Gear() + '</span>') + '</div>' +
       '<div class="sh-body"><form id="af" novalidate autocomplete="off"><div class="fsec">Procedure</div>' +
       '<label class="lb">Type</label><div class="seg" id="aType">' + CEC.APPTS.map(function (x) { return '<button type="button" data-act="a-type" data-v="' + x.c + '">' + h(x.c === 'ECHO' ? 'Echo' : x.l) + '</button>'; }).join('') + '</div>' +
       '<label class="lb">Date <span class="req">*</span></label><div class="chipsx" id="aDays"></div>' +
       '<input class="in" type="date" id="aDate" value="' + S.af.date + '" style="margin-top:8px"><div class="mrinfo" id="aDateInfo"></div>' +
       inp('aTime', 'Reporting time <span class="muted">(optional, 24-hour)</span>', a.time, 'inputmode="numeric" maxlength="5" placeholder="e.g. 09:00" data-tm="1"') +
       '<div class="fsec">Patient</div>' + inp('aMr', 'MR No.', a.mr, 'autocapitalize="characters"') + inp('aName', 'Patient name <span class="req">*</span>', a.name, 'autocapitalize="words"') + so22Html('a', a.so, isNew) +
-      '<div class="row2"><div>' + inp('aAge', 'Age (years)', a.age, 'inputmode="numeric" maxlength="3"') + '</div><div><label class="lb">Gender</label><div class="seg" id="aSex">' +
-      [['M', 'Male'], ['F', 'Female']].map(function (g) { return '<button type="button" data-act="a-sex" data-v="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div></div></div>' +
+      '<div class="row2 mvas"><div>' + inp('aAge', 'Age (years)' + mv23Star(), a.age, 'inputmode="numeric" maxlength="3"') + '</div><div><label class="lb">Gender</label><div class="seg" id="aSex">' +
+      (S.b23old ? [['M', 'Male'], ['F', 'Female']] : [['M', 'Male'], ['F', 'Female'], ['T', 'Transgender']]).map(function (g) { return '<button type="button" data-act="a-sex" data-v="' + g[0] + '"' + (g[0] === 'T' ? ' class="mvm"' : '') + '>' + g[1] + '</button>'; }).join('') + '</div></div></div>' +
       inp('aPhone', 'Contact no. <span class="req">*</span>', fmtMob(a.phone), MOB_ATTR) +
       (isNew ? '' : '<label class="lb">Status</label><div class="seg" id="aSt">' + CEC.APPT_STATUS.map(function (x) { return '<button type="button" data-act="a-st" data-v="' + x.c + '">' + h(x.l) + '</button>'; }).join('') + '</div>') +
       '<div id="aErr"></div></form></div><div class="sh-foot"><button class="btn pri" data-act="ap-save">Save</button></div>';
@@ -20298,6 +20699,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var a = { id: F.id, type: F.type, date: F.date, time: v('aTime'), mr: up(v('aMr')), name: up(v('aName').replace(/\s+/g, ' ')), age: v('aAge'), sex: F.sex,
       phone: v('aPhone'), status: F.status, entryId: F.entryId };
     if (!S.b22old && $('aSo')) { a.so = so22Read($('aSo').value, ($('aSoN') || {}).value); if (!F.id) { a.so22req = 1; if (!a.so) err.push('S/O, D/O or W/O and the father / husband name'); } else if (!a.so && ($('aSo').value || $('aSoN').value.trim())) err.push('S/O, D/O or W/O and the father / husband name (both)'); }   // Bruce 2.2
+    if (mv23On() && !F.id) { a.mv23 = 1; if (!a.age) err.push('age in years'); }   // Bruce 2.3: Mobile view
     if (!a.date) err.push('date');
     if (!a.name) err.push('patient name');
     if (a.phone.replace(/\D/g, '').length < 7) err.push('contact number');
@@ -20359,6 +20761,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'auth-reg': S.auth = 'register'; render();
         call('apiInfo', []).then(function (r) { var free = !(r && r.printFree === false), rf = !!(r && r.regFree); if (free !== (S.printFree !== false) || rf !== !!S.regFree) { S.printFree = free; S.regFree = rf; if (S.auth === 'register' && !S.me) render(); } }, function () { });   // one Registration desk ID only
         break;
+      case 'mv23-view': mv23View(); break;            // Bruce 2.3: Screen view
+      case 'mv23-pick': mv23Pick(el); break;
       case 'auth-login': S.auth = 'login'; S.fg = null; render(); break;
       case 'auth-appdl': S.auth = 'appdl'; render(); window.scrollTo(0, 0); break;   // V4.7.6 (item 54)
       case 'appdl-copy': appDlCopy(); break;
@@ -20848,7 +21252,12 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'dbin-undo-sel': { var bids = Object.keys(S.binSel || {}).filter(function (k) { return S.binSel[k]; }); if (!bids.length) break;
         api('apiBinRestoreMany', JSON.stringify({ ids: bids })).then(function (r) { dbinDone(r, r.n); }, function (e) { toast(errText(e)); }); break; }
       case 'rn-row': { var rsh = [S.work, S.prevShift, S.detail, S.open].filter(function (x) { return x && x.id === el.getAttribute('data-src'); })[0] || erShift(el.getAttribute('data-src')), re2 = rsh && rsh.entries.filter(function (x) { return x.id === id; })[0]; if (re2) renameAsk(rsh, re2); break; }   // V4.3 (item 4)
-      case 'adm-sec': S.admSec = v; if ((v === 'req' || v === 'users' || v === 'stand')) S.users = null; render(); window.scrollTo(0, 0); if (v === 'space') spaceLoad(); break;   // Bruce 1.2: Account requests read again   // V4.0 (item 13)
+      case 'adm-sec': S.admSec = v; if ((v === 'req' || v === 'users' || v === 'stand')) S.users = null; render(); window.scrollTo(0, 0); if (v === 'space') spaceLoad(); if (v === 'trk23') trk23Load(); break;   // Bruce 1.2: Account requests read again   // V4.0 (item 13)
+      case 'trk-fix': trk23Act({ act: 'fix', key: v }); break;   // Bruce 2.3: Errors and speed
+      case 'trk-open': trk23Act({ act: 'open', key: v }); break;
+      case 'trk-sw': trk23Act({ act: 'sw', on: v === 'on' }); break;
+      case 'trk-rep': trk23Report(); break;
+      case 'trk-all': S.trkAll = !S.trkAll; render(); break;
       case 'adm-back': S.admSec = null; render(); window.scrollTo(0, 0); break;
       case 'space-load': S.space = null; spaceLoad(); render(); break;
       case 'chips-save': case 'chips-reset': {
