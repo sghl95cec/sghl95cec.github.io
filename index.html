@@ -6262,7 +6262,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 2.3 (19-12-2026 23:45)';
+  var APP_VER = 'CEC Bruce 2.3.1 (20-12-2026 18:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -7354,7 +7354,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function newsCheck() {
     if (S.newsBusy || !S.me || isPrintId() || S.offHours || ((typeof window.__gs === 'function' || window.__offset !== undefined) && !window.__cecNews)) return;   // the tests show it only when asked
     var key = 'cec_news_' + S.me.id;
-    if (store_(key) === NEWS_VER || (/^Bruce 2\.1\.\d+$/.test(NEWS_VER) && store_(key) === 'Bruce 2.1')) return;   // 2.1.1: a fix of 2.1, no second card
+    if (store_(key) === NEWS_VER || (/^Bruce 2\.1\.\d+$/.test(NEWS_VER) && store_(key) === 'Bruce 2.1') || (/^Bruce 2\.3\.\d+$/.test(NEWS_VER) && store_(key) === 'Bruce 2.3')) return;   // 2.1.1: a fix of 2.1, no second card
     if (S.view !== 'home' || anyOverlay() || !$('modal').classList.contains('hidden') || busyOn() || $('vwrap') || $('spl0')) {   // the first Home, with nothing open (Bruce 1.0: after the splash)
       if (!S.newsWait) S.newsWait = setTimeout(function () { S.newsWait = null; newsCheck(); }, 2500);
       return;
@@ -14544,7 +14544,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       /* V6.0 (item 85, his words 03-12-2026 21:38 "when I do the preview first it shows buffer screen but the document does not load. I had to
          do it again"): one register to preview opens AT ONCE from the patients just read; the photos of the down-time forms (read from Drive one
          by one, slow the first time on a phone) are added into the open preview afterwards. Download and Print still wait for them. */
-      if (specs.length === 1 && mode !== 'dl' && mode !== 'print') {
+      if (S.b23old && specs.length === 1 && mode !== 'dl' && mode !== 'print') {   // Bruce 2.3.1: only as before (the old switch)
         var full = null, ready = false, photos = function () { if (!full) full = regPhotosQuiet(specs[0]).then(function (x) { ready = true; return [x]; }); return full; };
         var wait1 = function (go) { if (!ready) toast('Adding the photos of the down-time forms…'); photos().then(go); };
         var ttl = 'Registers: ' + rgSpanTxt(qq, sp) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : '');
@@ -14561,7 +14561,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       one(0).then(function () {
         /* V4.3 (item 12, his words 17:20: "They should always generate as three separate pdfs same for echo or ett. And then a badge should
            have in a way preview download or print"): two registers or more → one file each, a badge with Preview / Download / Print */
-        if (all.length > 1 && !window.__cecOneRegFile) { S.rgOut = { all: all, per: per, title: rgSpanTxt(qq, sp) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : ''), at: Date.now() }; S.rgSides = 'both'; if (S.view !== 'rgout') S.rgFrom = S.view; setView('rgout'); window.scrollTo(0, 0); return; }   // V5.1 (item 63, his words: "You direct the user to a page ... each register will be name ... preview download or print now ... separate for all"): its own page
+        if ((all.length > 1 || !S.b23old) && !window.__cecOneRegFile) {   // Bruce 2.3.1: one register too: the Print registers page
+         S.rgOut = { all: all, per: per, title: rgSpanTxt(qq, sp) + (shs.length < 3 ? ' (' + shs.map(CEC.shiftName).join(', ') + ')' : ''), at: Date.now() }; S.rgSides = 'both'; if (S.view !== 'rgout') S.rgFrom = S.view; setView('rgout'); window.scrollTo(0, 0); return; }   // V5.1 (item 63, his words: "You direct the user to a page ... each register will be name ... preview download or print now ... separate for all"): its own page
         var pr = function () { printDoc('regsPdf', [all.map(CEC.regLite), false], what); };
         var dl = function () { dlSides('regsPdf', [all, true], name, function () { offerFile(name, CEC.regsPdf(all, false), 'application/pdf', false); }); };
         if (mode === 'dl') return dl();
@@ -16423,8 +16424,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!vidOk()) return toast('B-Loops need the Oracle server and a phone camera that records here.');
     if (!rid) return toast('Save the report first.');
     var Q = { '720': { w: 1280, h: 720, bps: 1200000 }, '1080': { w: 1920, h: 1080, bps: 2000000 } }, q = '720', len = 30, open = '', snd = true, mime = '';
+    var mute = !S.b23old, sndR = function () { return snd && !mute; };   // Bruce 2.3.1: muted at each new B-Loop; Sound on in the settings
     var AUD = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };   // her words 18:56 "videos are not recording the audio": the machine's Doppler sound too
-    var pick = function () { return (snd ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']).filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; };
+    var pick = function () { return (sndR() ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']).filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; };
     var gum = function () { return navigator.mediaDevices.getUserMedia(cons()).then(null, function (e) { if (!snd) throw e; snd = false; return navigator.mediaDevices.getUserMedia(cons()); }); };   // no microphone allowed: picture only
     var cons = function () { return { audio: snd ? AUD : false, video: { facingMode: { ideal: 'environment' }, width: { ideal: Q[q].w, max: Q[q].w }, height: { ideal: Q[q].h, max: Q[q].h }, frameRate: { ideal: 30, max: 30 } } }; };
     var gumT = function () {   // 1.1.5: a camera that does not answer in 7 s is asked again, plainly (no size, no sound settings)
@@ -16462,7 +16464,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var LBL = 'color:#fff;font-weight:700;font-size:13px;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px';
       var FL = ';flex:1;min-width:0';   // 1.1.10: the preview like the clip: thin shadow on a soft strip (the thick outline ran the letters together)
       LBL = 'color:#fff;font-weight:700;font-size:13px;letter-spacing:.4px;line-height:1.35;text-shadow:0 1px 2px rgba(0,0,0,.7);background:rgba(0,0,0,.42);border-radius:6px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px'; FL = ';flex:0 1 auto;min-width:0;margin-right:auto;white-space:normal;max-width:64%';
-      var mb = function () { return Math.max(1, Math.round((Q[q].bps + (snd ? 64000 : 0)) * len / 8 / 1048576)); };
+      var mb = function () { return Math.max(1, Math.round((Q[q].bps + (sndR() ? 64000 : 0)) * len / 8 / 1048576)); };
       var pills = function (k, opts, cur) { return '<div style="display:flex;gap:6px;margin-top:6px">' + opts.map(function (o) { return '<button type="button" data-vq="' + k + '" data-x="' + o[0] + '" style="' + vpill(o[0] === cur) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
       var vwDraw = function () {   // 1.1.10: the views, fixed capsules under the picture (optional); the part and view low on the left of the picture
         var t = tagNow(); ovB.innerHTML = t ? '<div style="' + LBL + ';margin:0;white-space:normal;display:inline-block">' + h(t) + '</div>' : '';
@@ -16475,9 +16477,10 @@ if (typeof module !== 'undefined') module.exports = CEC;
         if (rec) { vwDraw(); ov.innerHTML = '<div style="display:flex;gap:8px' + (';align-items:flex-start') + '"><div style="' + LBL + FL + '">' + labH() + '</div><div style="' + LBL + (';flex:0 0 auto') + '">' + h(blNow()) + '</div></div><span style="' + VCAP + ';border-color:#e53935"><span style="color:#ff5252">&#9679;</span> ' + q + 'p &middot; ' + (len === 60 ? '1 min' : '30 s') + '</span>'; return; }
         var qp = pills('q', [['720', '720p'], ['1080', '1080p']], q), lp = pills('l', [['30', '30 s'], ['60', '1 min']], String(len));
         ov.innerHTML = '<div style="display:flex;gap:8px' + (';align-items:flex-start') + '"><div style="' + LBL + FL + '">' + labH() + '</div><div style="' + LBL + (';flex:0 0 auto') + '">' + h(blNow()) + '</div></div><div style="display:flex;gap:6px;align-items:center"><span style="flex:1"></span><button type="button" data-vc="all" aria-label="B-Loop settings" style="' + VCAP + ';font-size:17px;padding:3px 10px">&#9881;</button></div>' +
-          (open === 'q' ? qp : open === 'l' ? lp : open === 'all' ? '<div style="display:inline-block;background:rgba(0,0,0,.72);border-radius:14px;padding:8px 10px;margin-top:6px;color:#fff;font-size:13px">Quality' + qp + '<div style="margin-top:8px">Length</div>' + lp + '</div>' : '');
-        vwDraw();
-        info.textContent = 'About ' + mb() + ' MB at most; it stops by itself after ' + (len === 60 ? '1 minute' : '30 seconds') + '.' + (snd ? ' With sound.' : ' No sound: the microphone is not allowed.');
+          (open === 'q' ? qp : open === 'l' ? lp : open === 'all' ? (S.b23old ? '<div style="display:inline-block;background:rgba(0,0,0,.72);border-radius:14px;padding:8px 10px;margin-top:6px;color:#fff;font-size:13px">Quality' + qp + '<div style="margin-top:8px">Length</div>' + lp + '</div>'
+          : '<div style="display:inline-block;background:rgba(0,0,0,.72);border-radius:14px;padding:6px 10px 8px;margin-top:6px;color:#fff;font-size:13px">' + [['Quality', qp], ['Length', lp], ['Sound', pills('m', [['1', 'Muted'], ['0', 'Sound on']], mute ? '1' : '0')]].map(function (r) { return '<div style="display:flex;align-items:flex-end;gap:8px"><span style="width:52px;padding-bottom:6px">' + r[0] + '</span>' + r[1] + '</div>'; }).join('') + '</div>') : '');
+        vwDraw(); if (!S.b23old) ovB.style.visibility = open === 'all' ? 'hidden' : '';   // Bruce 2.3.1: the settings panel is not covered by the part and view
+        info.textContent = 'About ' + mb() + ' MB at most; it stops by itself after ' + (len === 60 ? '1 minute' : '30 seconds') + '.' + (mute ? ' Muted: no sound is recorded (Sound on: the cogwheel).' : snd ? ' With sound.' : ' No sound: the microphone is not allowed.');
       };
       v.srcObject = s; draw(); v.play().then(null, function () { });
       vwEl.onclick = function (e) { if (rec || !e.target.closest) return; var b = e.target.closest('[data-vw]'); if (!b) return; var x = b.getAttribute('data-vw'); vw = vw === x ? '' : x; draw(); };   // 1.1.10
@@ -16512,6 +16515,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         if (c) { var k0 = c.getAttribute('data-vc'); open = open === k0 ? '' : k0; return draw(); }
         if (!b) return;
         var k = b.getAttribute('data-vq'), x = b.getAttribute('data-x'); open = open === 'all' ? 'all' : '';
+        if (k === 'm') { mute = x === '1'; if (!mute && !snd) toast('The microphone is not allowed on this phone, so there is no sound.'); mime = pick(); return draw(); }   // Bruce 2.3.1
         if (k === 'l') { len = +x; return draw(); }
         if (x === q) return draw();
         q = x; draw();
@@ -16569,7 +16573,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       d.querySelector('#vidX').onclick = d._close;
       go.onclick = function () {
         if (rec) { if (rec.state !== 'inactive') rec.stop(); return; }
-        try { var ro = { videoBitsPerSecond: Q[q].bps }; if (snd) ro.audioBitsPerSecond = 64000; if (mime) ro.mimeType = mime; var rs = s; try { rs = lab || vw ? engrave2() : s; } catch (e0) { rs = s; } rec = new MediaRecorder(rs, ro); } catch (e) { rec = null; toast('This phone cannot record video here.'); return end(); }
+        try { mime = pick(); var ro = { videoBitsPerSecond: Q[q].bps }; if (sndR()) ro.audioBitsPerSecond = 64000; if (mime) ro.mimeType = mime; var rs = s; try { rs = lab || vw ? engrave2() : s; } catch (e0) { rs = s; } if (mute && rs.getAudioTracks && rs.getAudioTracks().length) rs = new MediaStream(rs.getVideoTracks()); rec = new MediaRecorder(rs, ro); } catch (e) { rec = null; toast('This phone cannot record video here.'); return end(); }
         open = ''; draw();
         rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
         rec.onstop = function () {
