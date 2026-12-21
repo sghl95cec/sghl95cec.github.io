@@ -6262,7 +6262,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Bruce 2.3.1 (20-12-2026 18:00)';
+  var APP_VER = 'CEC Bruce 2.3.2 (21-12-2026 04:30)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -8087,6 +8087,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function mv23Apply() {
     var v = mv23Pref(), on = !S.b23old && (v ? v === 'm' : mv23DefM()), H = document.documentElement, was = H.classList.contains('mv23');
     H.classList.toggle('mv23', on);
+    gl23Apply();                                          // Bruce 2.3.2: the glass look (off only with the old switch)
     var b = $('vw23Btn'); if (b) b.classList.toggle('hidden', !!S.b23old || !S.me);
     if (was === on) return;
     Array.prototype.forEach.call(document.querySelectorAll('[data-mvfor]'), function (g) { var t = $(g.getAttribute('data-mvfor')); if (t) Array.prototype.forEach.call(g.querySelectorAll('button[data-v]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === t.value); }); });
@@ -8111,6 +8112,30 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   document.addEventListener('change', function (ev) { var t = ev.target; if (t && t.getAttribute && t.getAttribute('data-na23')) mv23NaSet(t); });
   window.addEventListener('resize', function () { if (!mv23Pref()) mv23Apply(); });
+
+  /* ---------- Bruce 2.3.2: the frosted glass look (from SGHL Hub 0.7, rewritten for the census). Glass only. ---------- */
+  (function () { var st = document.createElement('style'); st.id = 'css23g'; st.textContent = "html.gl23{--gl:rgba(250,253,252,.66);--gl2:rgba(252,254,253,.72);--glb:rgba(255,255,255,.85);--glh:rgba(18,60,40,.13);--glt:#12211a;--glm:#4b5a52;--gls:0 8px 30px rgba(16,56,38,.13),0 1px 3px rgba(16,56,38,.08);--glk:rgba(255,255,255,.62);--glkb:rgba(18,60,40,.14);--glon:rgba(14,98,56,.13);--glbg:#eef4f1;--aur:radial-gradient(60vmax 46vmax at 4% -6%,#bdeedd 0,transparent 68%),radial-gradient(54vmax 44vmax at 104% 10%,#c5dffa 0,transparent 66%),radial-gradient(56vmax 46vmax at 92% 104%,#f7e6bd 0,transparent 64%),radial-gradient(52vmax 44vmax at -6% 96%,#ddd3fa 0,transparent 64%);--gg:linear-gradient(180deg,rgba(150,236,192,.62),rgba(52,182,118,.42));--ggp:linear-gradient(180deg,rgba(96,208,152,.65),rgba(34,150,92,.5));--ggt:#063d24;--ggb:rgba(14,116,66,.42);--ggi:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 10px rgba(255,255,255,.4);--ggs:0 5px 16px rgba(18,122,70,.2);background:var(--glbg)}@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){html.gl23{--gl:rgba(246,251,249,.96);--gl2:rgba(246,251,249,.97)}}html.gl23 body{background:none}html.gl23 body:before{content:\"\";position:fixed;inset:0;z-index:-1;background:var(--aur);pointer-events:none}html.gl23 .top{background:var(--gl);color:var(--glt);border-bottom:0;border-radius:0 0 26px 26px;-webkit-backdrop-filter:blur(22px) saturate(185%);backdrop-filter:blur(22px) saturate(185%);box-shadow:inset 0 -1px 0 var(--glh),inset 0 1px 0 var(--glb),var(--gls)}html.gl23 .top .lg{box-shadow:0 0 0 1px var(--glh),0 3px 10px rgba(16,56,38,.14)}html.gl23 :is(.menubtn,.top .vw23){border:1px solid var(--glkb);background:var(--glk);color:var(--glt);border-radius:16px;box-shadow:inset 0 1px 0 var(--glb)}html.gl23 .menubtn[aria-expanded=true],html.gl23 :is(.menubtn,.top .vw23):active{background:var(--glon);color:var(--glt)}html.gl23 .navshade{background:rgba(12,34,24,.22);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}@media (max-width:899px){html.gl23 .nav{background:var(--gl2);-webkit-backdrop-filter:blur(30px) saturate(195%);backdrop-filter:blur(30px) saturate(195%);border-radius:0 0 24px 24px}html.gl23 .nav .ni>button{border-bottom-color:var(--glh)}html.gl23 .nav .ni>button.on{background:var(--glon)}html.gl23 body.pnav .nav{background:var(--gl2);color:var(--glt);border:1px solid var(--glb);border-right:0;border-radius:28px 0 0 28px;box-shadow:0 0 0 1px var(--glh),0 24px 70px rgba(10,40,26,.32)}html.gl23 body.pnav .nav .nbrand{color:var(--glt);border-bottom-color:var(--glh)}html.gl23 body.pnav .nbadge{background:var(--gg);color:var(--ggt);border:1px solid var(--ggb);box-shadow:var(--ggi)}html.gl23 body.pnav .nbtog{border:1px solid var(--glkb);background:var(--glk);color:var(--glt);border-radius:14px}html.gl23 body.pnav .nav .ngh{color:var(--glm)}html.gl23 body.pnav .nav .ngh.nline{border-top-color:var(--glh)}html.gl23 body.pnav .nav .ni>button{color:var(--glt);border-radius:14px}html.gl23 body.pnav .nav .ni>button svg{color:var(--g7)}html.gl23 body.pnav .nav .ni>button.on{background:var(--glon);color:var(--glt);box-shadow:inset 3px 0 0 #c9a227,inset 0 0 0 1px var(--glh)}html.gl23 body.pnav .nav .ni>button.on svg{color:var(--g9)}html.gl23 body.pnav .nav .ni.so>button,html.gl23 body.pnav .nav .ni.so>button svg{color:#b3261e}}@media (min-width:900px){html.gl23 body:not(.lnav) .nav{background:var(--gl2);-webkit-backdrop-filter:blur(30px) saturate(195%);backdrop-filter:blur(30px) saturate(195%);border-bottom:0;box-shadow:inset 0 -1px 0 var(--glh)}}html.gl23 .sheet{background-color:var(--glbg);background-image:var(--aur)}html.gl23 .sh-head{background:var(--gl);color:var(--glt);border-bottom:0;border-radius:0 0 24px 24px;-webkit-backdrop-filter:blur(22px) saturate(185%);backdrop-filter:blur(22px) saturate(185%);box-shadow:inset 0 -1px 0 var(--glh),inset 0 1px 0 var(--glb),0 4px 18px rgba(16,56,38,.08);position:relative;z-index:1}html.gl23 .sh-head :is(h3,button,span){color:var(--glt)}html.gl23 .sh-head .del{color:#b3261e}html.gl23 .sh-foot{background:var(--gl);border:1px solid var(--glh);border-bottom:0;border-radius:24px 24px 0 0;-webkit-backdrop-filter:blur(22px) saturate(185%);backdrop-filter:blur(22px) saturate(185%)}html.gl23 .modal{background:rgba(12,34,24,.3);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}html.gl23 .mbox:not(.mfull){background:rgba(250,253,252,.9);border:1px solid var(--glb);border-radius:26px;-webkit-backdrop-filter:blur(30px) saturate(195%);backdrop-filter:blur(30px) saturate(195%);box-shadow:0 0 0 1px var(--glh),0 24px 60px rgba(10,40,26,.28)}html.gl23 :where(.card,.tile,.stile,.stiles .slipgen):not(.paper *){background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px var(--glh),0 6px 20px rgba(16,56,38,.07)}html.gl23 .card:not(.paper *){border-radius:24px}html.gl23 .board{border-radius:20px}html.gl23 :is(.tile,.stile,.stiles .slipgen):not(.paper *){border-radius:26px}html.gl23 :is(.btn.pri,.btn.on,.seg button.on:not(.bdb),.chip.on){background:var(--gg);border:1px solid var(--ggb);color:var(--ggt);font-weight:700;box-shadow:var(--ggi)}html.gl23 :is(.btn.pri,.btn.on) svg{color:var(--ggt)}html.gl23 .seg button.on small{color:#2f5c45}html.gl23 .btn.pri .cnt{background:rgba(255,255,255,.55);color:var(--ggt)}html.gl23 .btn.pri{box-shadow:var(--ggi),var(--ggs)}html.gl23 .btn.pri.bzbtn::after{color:var(--ggt)}html.gl23 .btn.pri.bzbtn::before{border-color:rgba(6,61,36,.25);border-top-color:var(--ggt)}html.gl23 :is(.btn.pri,.btn.on,.seg button.on:not(.bdb)):active{background:var(--ggp)}html.gl23 .in:not(.paper *){border-radius:14px}html.gl23 textarea.in:not(.paper *){border-radius:18px}html.gl23 .btn:not(.paper *){border-radius:18px}html.gl23 .seg button:not(.paper *){border-radius:14px}html.gl23 .chip{border-radius:999px}html.gl23 :is(.btn,.tile,.stile,.seg button,.menubtn,.top .vw23){transition:transform .12s ease,background-color .2s ease,box-shadow .2s ease}html.gl23 :is(.btn,.tile,.seg button,.menubtn,.top .vw23):active{transform:scale(.97)}html.gl23 .sheet:not(.hidden){animation:gl23up .24s cubic-bezier(.2,.8,.2,1)}html.gl23 .modal:not(.hidden) .mbox{animation:gl23pop .2s cubic-bezier(.2,.8,.2,1)}@keyframes gl23up{from{opacity:.4;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes gl23pop{from{opacity:.3;transform:scale(.96)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){html.gl23 .sheet:not(.hidden),html.gl23 .modal:not(.hidden) .mbox{animation:none}html.gl23 :is(.btn,.tile,.seg button):active{transform:none}}html.gl23[data-look=\"dark\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) .appbar > *{filter:none!important}html.gl23[data-look=\"dark\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) .appbar > * :is(img,video,canvas,picture){filter:invert(1) hue-rotate(180deg)!important}html.gl23[data-look=\"dark\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) .board{filter:invert(1) hue-rotate(180deg)}html.gl23[data-look=\"dark\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) :is(.tile,.stile:not(.er,.solo,.mode,.tplus),.stiles .slipgen,.card:not(.ho)):not(.paper *){background:rgba(214,226,220,.66);border-color:rgba(196,210,203,.8)}@media (prefers-color-scheme: dark){html.gl23[data-look=\"system\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) .appbar > *{filter:none!important}html.gl23[data-look=\"system\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) .appbar > * :is(img,video,canvas,picture){filter:invert(1) hue-rotate(180deg)!important}html.gl23[data-look=\"system\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) .board{filter:invert(1) hue-rotate(180deg)}html.gl23[data-look=\"system\"]:not(:has(body > .vidsheet, #pvw:not(.hidden), #modal:not(.hidden) img[alt^=\"Original page\"])) :is(.tile,.stile:not(.er,.solo,.mode,.tplus),.stiles .slipgen,.card:not(.ho)):not(.paper *){background:rgba(214,226,220,.66);border-color:rgba(196,210,203,.8)}}@media print{html.gl23 body:before{display:none}html.gl23 :is(.top,.sh-head,.sh-foot,.nav,.mbox){-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}"; document.head.appendChild(st); })();
+  function gl23On() { return !S.b23old; }   // his words 21-12-2026 04:24: "No need to retain classic look. Only glass look."
+  function gl23Dark() { var l = document.documentElement.getAttribute('data-look'); return l === 'dark' || (l === 'system' && !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)); }
+  var GL23 = { meta0: null, busy: false };
+  function gl23Bars() {
+    var m = document.querySelector('meta[name=theme-color]'); if (!m || GL23.busy) return;
+    var on = document.documentElement.classList.contains('gl23');
+    if (GL23.meta0 === null) GL23.meta0 = m.getAttribute('content') || '';
+    var want = on ? (gl23Dark() ? '#12201a' : '#dff1ea') : GL23.meta0;
+    if (m.getAttribute('content') !== want) { GL23.busy = true; m.setAttribute('content', want); GL23.busy = false; }
+  }
+  function gl23Apply() {
+    document.documentElement.classList.toggle('gl23', gl23On());
+    gl23Bars();
+  }
+  gl23Apply();
+  try {
+    new MutationObserver(function () { gl23Bars(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look', 'class'] });
+    var gm = document.querySelector('meta[name=theme-color]');
+    if (gm) new MutationObserver(function () { if (GL23.busy) return; if (!document.documentElement.classList.contains('gl23')) { GL23.meta0 = gm.getAttribute('content') || ''; return; } GL23.meta0 = gm.getAttribute('content') || ''; gl23Bars(); }).observe(gm, { attributes: true, attributeFilter: ['content'] });
+    if (window.matchMedia) { var gq = matchMedia('(prefers-color-scheme: dark)'); if (gq.addEventListener) gq.addEventListener('change', gl23Bars); }
+  } catch (e) { }
   /* Bruce 2.2: S/O, D/O or W/O and the father / husband name ("S/O NAME") */
   function so22Split(s) { var m = /^([SDW]\/O) (.+)$/.exec(String(s || '').toUpperCase()); return m ? { r: m[1], n: m[2] } : { r: '', n: '' }; }
   function so22Read(rel, nm) { rel = String(rel || '').toUpperCase(); nm = up(String(nm || '').replace(/\|/g, ' ').replace(/[^A-Za-z .'-]/g, ' ').replace(/\s+/g, ' ').trim()); return /^[SDW]\/O$/.test(rel) && nm.length >= 2 ? rel + ' ' + nm.slice(0, 60) : ''; }
@@ -8426,7 +8451,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (canClin()) a.push({ v: 'lists', l: 'List builder' });            // 19-11-2026 (V2.7): was Registers
     a.push({ v: 'mrreg', l: 'Registration Record Room' });   // 24-11-2026 (V3.4): was Download registers                     // 19-11-2026 (V2.7): was MR register
     if (canEnter() && !isPrintId()) a.push({ v: 'dcadm', l: 'Day Care Admission' });   // 23-11-2026 (V3.2)
-    if (!isPrintId() && S.me && !S.me.demo) a.push({ v: 'att', l: 'Attendance' });   // 24-11-2026 (V3.3)
+    if (S.b23old && !isPrintId() && S.me && !S.me.demo) a.push({ v: 'att', l: 'Attendance' });   // Bruce 2.3.2: attendance off   // 24-11-2026 (V3.3)
     if (canEnter()) a.push({ v: 'dt', l: 'Down-time forms' });            // 19-11-2026
     if (canEnter()) a.push({ v: 'mine', l: 'My registrations', badge: queueMine().length });   // 25-11-2026 (V3.7): this phone's patients, 30 days
     if (canWifi()) a.push({ v: 'wifi', l: 'Wi-Fi password' });           // 24-11-2026 (V3.5)
@@ -8638,7 +8663,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     else if (S.view === 'appdl') v.innerHTML = appDlOn() ? appDlHtml(false) : '<section class="card">The app download is on the census website.</section>';   // V4.7.6 (item 54)
     else if (S.view === 'certs') v.innerHTML = certsHtml();
     else if (S.view === 'acct') v.innerHTML = canAcct() ? acctHtml() : '<section class="card">' + (S.acctOff ? 'The Accounting check is switched off for now.' : 'The Accounting check is for doctors, the Head Nurse and the admin.') + '</section>';
-    else if (S.view === 'att') v.innerHTML = attPageHtml();          // 24-11-2026 (V3.3)
+    else if (S.view === 'att') v.innerHTML = S.b23old ? attPageHtml() : '<div class="narrow"><section class="card"><p style="margin:0">Attendance is switched off.</p></section></div>';          // 24-11-2026 (V3.3)
     else if (S.view === 'roster') v.innerHTML = canRosters() ? rosterHtml() : '<section class="card">Shifts and rosters are for doctors.</section>';
     else if (S.view === 'wedit') v.innerHTML = weditHtml();
     else if (S.view === 'appt') v.innerHTML = canAppt() ? apptHtml() : '<section class="card">You do not have the right to book procedures.</section>';
@@ -9033,7 +9058,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       'Set a new one above (at least 8 characters with letters and numbers).</p></section>' + html;
     html += securityHtml();
     html += eslipsCardHtml();
-    html += attCardHtml();                                // 24-11-2026 (V3.3)
+    html += S.b23old ? attCardHtml() : notifCardHtml() + resetCardHtml();   // Bruce 2.3.2: attendance off                                // 24-11-2026 (V3.3)
     html += '<section class="card"><div class="ct">CEC Wi-Fi</div><p class="small" style="margin:0 0 8px">A new Wi-Fi password every day: today’s to copy into the router, the Wi-Fi name, and who else may see it.</p>' +
       '<button class="btn block" data-act="go" data-v="wifiadm">Open CEC Wi-Fi</button></section>';   // 24-11-2026 (V3.5)
     if (!S.users) { setTimeout(loadUsers, 0); return html + '<section class="card center muted"><span class="spin"></span>Loading users&hellip;</section>'; }
@@ -9142,7 +9167,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       '<div class="admgrid">' + FEAT_G.map(function (x) { var n = featOffN(x[0]); return '<button type="button" class="admt" data-act="feat-g" data-v="' + x[0] + '"><span class="admtx"><b>' + h(x[1]) + '</b><span>' + (n ? n + ' switched off' : 'Everything on') + '</span></span></button>'; }).join('') + '</div>';
     var off = (S.feat && S.feat[g]) || [];
     return '<button type="button" class="btn sm" data-act="feat-g" data-v="" style="margin-bottom:10px">&lsaquo; Features</button><div class="ct">' + h(G[3]) + '</div><div class="ftlist">' +
-      FEATS.filter(function (f) { return f[3].indexOf(G[2]) >= 0 && (['dash', 'opdp', 'erp'].indexOf(f[0]) < 0); }).map(function (f) {
+      FEATS.filter(function (f) { return f[3].indexOf(G[2]) >= 0 && (['dash', 'opdp', 'erp'].indexOf(f[0]) < 0) && (f[0] !== 'att' || S.b23old); }).map(function (f) {
         var on = off.indexOf(f[0]) < 0;
         return '<div class="ftrow"><div class="fttx"><b>' + h(f[1]) + '</b><span>' + h(f[2]) + '</span></div><div class="seg ftseg"><button type="button" data-act="feat-set" data-v="' + f[0] + '" data-on="1" class="' + (on ? 'on' : '') + '">On</button><button type="button" data-act="feat-set" data-v="' + f[0] + '" data-on="0" class="' + (on ? '' : 'on off') + '">Off</button></div></div>';
       }).join('') + '</div>';
@@ -9153,7 +9178,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var TD_G = [['staff', 'Staff', 's', 'Nursing staff'], ['doctor', 'Doctor', 'd', 'Doctors'], ['student', 'Student', 't', 'Students']];
   function tdAvail(L) {                                    // the tiles a group can have (from the Features list), as tiles
     var keys = [];
-    FEATS.forEach(function (f) { if (f[3].indexOf(L) >= 0 && (['dash', 'opdp', 'erp'].indexOf(f[0]) < 0)) f[4].forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+    FEATS.forEach(function (f) { if (f[3].indexOf(L) >= 0 && (['dash', 'opdp', 'erp'].indexOf(f[0]) < 0) && (f[0] !== 'att' || S.b23old)) f[4].forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
     keys = keys.map(function (k) { return k === 'slipgen' && !S.eslips ? 'reg' : k === 'reg' && S.eslips ? 'slipgen' : k; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
     return keys.concat(['about']);
   }
@@ -9428,7 +9453,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       ['THE CENSUS', 'dauto', 'Print desk printing', ('Documents print 30 seconds after they arrive') + (S.plN ? ' \u00b7 ' + S.plN + ' waiting' : ''), true, S.plN || 0],   // V6.1 (item 95); V6.2 (item 110)
       ['THE CENSUS', 'busy', 'Busy screen', busyCfg().on ? 'On, after ' + (busyCfg().ms / 1000) + ' s' : 'Off'],
       ['THE CENSUS', 'notif', 'Notifications and reminders', R.on ? 'On' : 'Off'],
-      ['THE CENSUS', 'att', 'Attendance and location', 'Location compulsory: ' + (A.gate ? 'on' : 'off')],
+      ['THE CENSUS', 'att', 'Attendance and location', 'Location compulsory: ' + (A.gate ? 'on' : 'off'), !!S.b23old],   // Bruce 2.3.2: attendance off
       ['THE CENSUS', 'wifi', 'CEC Wi-Fi', W.cur && W.cur.at ? 'Password changed ' + CEC.dmy(CEC.ymd(new Date(W.cur.at))) : 'The password, who may see it'],
       ['THE CENSUS', 'chips', 'Comment suggestions', nc ? 'Your list: ' + S.noteChips.length + ' groups' : 'The built-in list', false],   // V4.1: no comment box on the registration page
       ['THE CENSUS', 'letter', 'Letter details', 'Who signs the letters'],
@@ -9483,7 +9508,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (k === 'feat') return '<section class="card">' + featHtml() + '</section>';   // V4.5 (item 24)
     if (k === 'tiledef') return '<section class="card">' + tdHtml() + '</section>';   // V4.6.1
     if (k === 'notif') return notifCardHtml();
-    if (k === 'att') return attOnlyHtml();
+    if (k === 'att') return S.b23old ? attOnlyHtml() : '';
     if (k === 'reset') return resetCardHtml();
     if (k === 'sec') return securityHtml();
     if (k === 'bkmail') return bkCardHtml();   // V6.3 (item 117)
@@ -9656,7 +9681,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   /* "Before you start": checked at opening and when the app comes back; the census stays behind it until allowed */
   function gateCheck() {
     if (!S.me || gateExempt() || (navigator.webdriver && !window.__cecGateTest)) { S.gate = null; return Promise.resolve(); }   // automated test browsers: only the test of this screen
-    var needN = APP_BUILD && !!S.notifOn && 'Notification' in window, needL = !!(S.att && S.att.gate && APP_BUILD && navigator.geolocation);   // the website (any device) stays open to all
+    var needN = APP_BUILD && !!S.notifOn && 'Notification' in window, needL = !!(S.b23old && S.att && S.att.gate && APP_BUILD && navigator.geolocation);   // the website (any device) stays open to all
     if (!needN && !needL) { S.gate = null; return Promise.resolve(); }
     return locState().then(function (ls) {
       var g = { n: needN ? notifState() : 'granted', l: needL ? ls : 'granted' };
@@ -9676,7 +9701,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       'The census opens as soon as they are allowed.</p>' +
       row(g.n === 'granted', 'Notifications', 'Reminders and death certificate alerts arrive like messages, even when the census is closed.', 'gate-n', g.n === 'denied',
         'Blocked earlier. Open the phone’s <b>Settings &rsaquo; Apps &rsaquo; ' + (APP_BUILD ? 'CEC Census' : 'Chrome') + ' &rsaquo; Notifications</b>, switch them on, then tap Check again.') +
-      (S.att && S.att.gate ? row(g.l === 'granted', 'Location', 'Used only to mark your attendance at SGHL. Nothing is tracked; outside the hospital nothing is saved.', 'gate-l', g.l === 'denied',
+      (S.b23old && S.att && S.att.gate ? row(g.l === 'granted', 'Location', 'Used only to mark your attendance at SGHL. Nothing is tracked; outside the hospital nothing is saved.', 'gate-l', g.l === 'denied',
         'Blocked earlier. Open the phone’s <b>Settings &rsaquo; Apps &rsaquo; ' + (APP_BUILD ? 'CEC Census' : 'Chrome') + ' &rsaquo; Permissions &rsaquo; Location</b>, choose Allow, then tap Check again.') : '') +
       (ios() && !(window.navigator.standalone) ? '<p class="small" style="margin:10px 0 0">iPhone: notifications work only when the census is added to the Home Screen (Share &rsaquo; Add to Home Screen) and opened from there.</p>' : '') +
       '<div class="sbtns" style="margin-top:12px"><button class="btn" data-act="gate-check">Check again</button><button class="btn" data-act="sign-out">Sign out</button></div></section></div>';
@@ -9688,7 +9713,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function gateAllowL() { getPos(false).then(function () { toast('Location allowed.'); gateCheck().then(render); attTick(true); }, function (e) { toast(errText(e)); gateCheck().then(render); }); }
   /* attendance: read the location (opening, coming back, at most every 30 minutes) only when it is already allowed (or compulsory) */
   function attTick(force) {
-    if (!S.me || gateExempt() || !S.att || !S.att.set || !navigator.geolocation || !(APP_BUILD || isPhoneUa()) || isOff()) return;
+    if (!S.b23old || !S.me || gateExempt() || !S.att || !S.att.set || !navigator.geolocation || !(APP_BUILD || isPhoneUa()) || isOff()) return;
     if (!force && Date.now() - (S.attAt || 0) < 30 * 60000) return;
     if (S.attBusy) return;
     locState().then(function (ls) {
@@ -9720,7 +9745,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     modal('Attendance', '<p style="margin:0"><b>' + h(CEC.shiftName(a.shift)) + ' shift, ' + h(CEC.dmy(a.censusDate)) + '</b></p><p style="margin:6px 0 0">Marked at <b>' + h(CEC.hm(a.first)) + '</b> at SGHL' +
       (a.last && CEC.hm(a.last) !== CEC.hm(a.first) ? '; last seen ' + h(CEC.hm(a.last)) : '') + '.</p>', [{ label: 'OK', cls: 'pri', value: true }]);
   }
-  function attLineHtml() { var a = attMine(); return a ? '<button class="attline" data-act="att-show">&#10003; Attendance marked ' + h(CEC.hm(a.first)) + '</button>' : ''; }
+  function attLineHtml() { var a = S.b23old ? attMine() : null; return a ? '<button class="attline" data-act="att-show">&#10003; Attendance marked ' + h(CEC.hm(a.first)) + '</button>' : ''; }
   /* the admin: hospital circle, GPS test, location switch, reminders and a test notification */
   function attOnlyHtml() {
     var A = S.att || {}, R = S.rem || {};
@@ -16946,7 +16971,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var WIPE_RE = /removed by the admin|account is not active|frozen by the admin|account period has ended/i;
   function wipePhone() {
     try {
-      var keep = { cec_api: 1, cec_ora: 1, cec_dev: 1, cec_desk: 1, cec_deskp: 1, cec_printid: 1, cec_counter: 1, cec_theme: 1, cec_theme_css: 1, cec_upd: 1, cec_sides: 1, cec_blankp: 1, cec_deskpaper: 1, cec_autonum: 1, cec_showpw: 1 }, ks = [];
+      var keep = { cec_api: 1, cec_ora: 1, cec_dev: 1, cec_desk: 1, cec_deskp: 1, cec_printid: 1, cec_counter: 1, cec_theme: 1, cec_theme_css: 1, cec_upd: 1, cec_sides: 1, cec_blankp: 1, cec_deskpaper: 1, cec_autonum: 1, cec_showpw: 1, cec_view23: 1 }, ks = [];
       for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i));
       ks.forEach(function (k) { if (/^cecr?_/.test(k) && !keep[String(k).replace(/^cecr_/, 'cec_')]) localStorage.removeItem(k); });
     } catch (e) { }
