@@ -44,7 +44,7 @@ function refreshOld(sc) {
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (/\.apk$/i.test(url.pathname) || /\/(downloads|\.well-known)\//.test(url.pathname)) return;   // Bruce 2.2: the Android apps and app links: never answered or kept here
+  if (/\.apk$/i.test(url.pathname) || /\/(downloads|sghl-hub|\.well-known)\//.test(url.pathname)) return;   // Bruce 2.2: the Android apps and app links: never answered or kept here
   if (SW_V8_OLD) {
     e.respondWith(fetch(req).then(function (res) {                 // newest version when online
       if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
