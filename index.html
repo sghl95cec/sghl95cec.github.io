@@ -82,7 +82,7 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--g6);box-shad
 .pr-no{font-weight:700;color:var(--g7);font-size:14px}
 .pr-t{font-size:11.5px;color:var(--mute)}
 .pr-m{min-width:0;flex:1}
-.pr-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-name{font-weight:600;overflow-wrap:anywhere}.pr-name>.muted{display:inline-block}.tk13 .pr-name>.muted{display:block}.tk13 .pr-l{min-width:0;width:auto;padding-right:2px}.tk13 .tick{max-width:144px;white-space:normal;text-align:left}.tk13 .tick>:first-child{flex-shrink:0}
 .pr-sub{font-size:13px;color:var(--mute);margin-top:1px}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;margin-right:4px;background:var(--seef1ef,#eef1ef);color:var(--s3d4741,#3d4741);letter-spacing:.02em}
 .tag.EMR{background:#fdeaea;color:#8c1d1d}.tag.BD{background:#000;color:#fff}.tag.OPD{background:#e6f0fb;color:#14497e}.tag.ETT,.tag.ECHO{background:#efe9fb;color:#4b2f8a}
@@ -1344,7 +1344,7 @@ input.wfsel{font:700 18px ui-monospace,Menlo,Consolas,monospace}
 .bzbtn{position:relative;color:transparent!important;cursor:progress}
 .bzbtn svg{visibility:hidden}
 .bzbtn::before{content:'';position:absolute;left:calc(50% - 46px);top:calc(50% - 8px);width:16px;height:16px;border-radius:50%;border:2px solid rgba(127,127,127,.35);border-top-color:var(--g7);box-sizing:border-box;animation:bzspin .8s linear infinite}
-.bzbtn::after{content:'Sending\2026';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:22px;color:var(--g9);font-weight:600;white-space:nowrap}
+.bzbtn:not(.bzs13)::after{content:'Wait\2026'!important}.bzbtn::after{content:'Sending\2026';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:22px;color:var(--g9);font-weight:600;white-space:nowrap}
 .btn.pri.bzbtn::after{color:#fff}
 .btn.pri.bzbtn::before{border-color:rgba(255,255,255,.35);border-top-color:#fff}
 @keyframes bzspin{to{transform:rotate(360deg)}}
@@ -2004,6 +2004,9 @@ html.gl23.g233.cu.cuhf.cusi #view{padding-top:284px!important}html.gl23.g233.cu.
 html.culow.cuhf #cuw[data-page=login] .hi{top:92px}html.culow.cuhf #cuw[data-page=login] .hi h1{font-size:25px}html.culow.cuhf #cuw[data-page=login].si .br{transform:translate(calc(50vw - 58px),-18px) scale(1.727)}html.gl23.g233.cu.culow.cuhf.cusi #view{padding-top:220px!important}html.gl23.g233.cu.culow.cuhf.cusi #view .card{padding:9px 14px!important;margin-bottom:8px!important}html.gl23.g233.cu.culow.cuhf.cusi #view :is(.btn,.in){min-height:44px;height:44px}html.gl23.g233.cu.culow.cuhf.cusi #view .btn{margin-top:4px}
 html.gl23.g233.cu .cus1 :is(#suName,#suLogin,#suCode,#suSms,#suTel){text-transform:none}
 html.gl23.g233.cu.culow.cuhf.cusi #view p.small{display:none}html.gl23.g233.cu.cuhf.cusi #view [data-act=bio-login]{width:100%}
+
+/* 1.3: the sticker gauge on Home is drawn in the page's own ink: in Dark it must turn light with the page (the coloured pictures beside it do not) */
+html.cudk body .stile .sti.sti22:has(> .stkdial){filter:none!important}
 </style><script>/* THE ONE PLACE FOR COLOURS. One line = one colour: its name on the button, then its shades. The first line is the one a new phone starts with.
    The load screen, the waves, Sign in, Sign up, every page, the colour button and the phone's own bars all read this table; add, change or remove a line and all of them follow.
    A third text, if a colour has one, holds the shades of its deep cards in the Dark look (only for a red: Dark cannot show a deep red exactly).
@@ -6369,7 +6372,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Cournand 1.2 (27-12-2026 04:00)';
+  var APP_VER = 'CEC Cournand 1.3 (27-12-2026 09:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -7509,7 +7512,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var UPD_KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEf9Oy8t1gWxQ7o3tGI37/Ercn7ibfqPejADCJf8bIIp7jGP8rbXmc3ksXHoW/uSqcgrpOItwyTEKUliFQzUT2qg==';
   /* The way back: pages of the hospital from before the signature, each known by its own SHA-256. When the server is put back to one of these versions the phones may go back too, also without an approval
      (such a server knows none). Every new version adds the page that was live before it, so going back always works. */
-  var UPD_OLD = { 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
+  var UPD_OLD = { 'CEC Cournand 1.2 (27-12-2026 04:00)': '638782629a9caa478cb428b1563f3d27f60b6af31a1a290ef8ad93e36e16775b', 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
   function updBack() { return Object.prototype.hasOwnProperty.call(UPD_OLD, S.serverVer) ? UPD_OLD[S.serverVer] : ''; }
   function updMay() { return S.updOk || updBack(); }
   var UV = { busy: false, shown: false, wait: 0, fail: 0 };
@@ -7779,7 +7782,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (deskDev()) { if (deskPerson() && !S.deskGone) { deskLock(msg); return; } store_('cec_desk', ''); store_('cec_deskp', ''); }   // V5.3 (item 81)
     S.gen = (S.gen || 0) + 1;                              // V4.6 (item 30): answers still on their way for this ID are dropped
     if (S.token && S.me && canTmp() && S.tmp && S.tmp.list && S.tmp.list.length) { try { call('apiTmpDel', [S.token, JSON.stringify({ dev: myDev(), all: true })]).then(null, function () { }); } catch (e) { } }   // 15-11-2026: documents kept for printing go for good
-    S.tmp = null; poForget();
+    S.tmp = null; poForget(); repForget13();
     if (S.token && S.me) { try { var wq = store_('cec_wifilog'); if (wq && wq.uid === S.me.id && wq.a && wq.a.length && !isOff()) call('apiWifiLog', [S.token, JSON.stringify(wq.a)]).then(null, function () { }); } catch (e) { } }
     wifiForget(); try { localStorage.removeItem(lsk('cec_wifilog')); } catch (e) { }
     backUnwatch();       // 24-11-2026 (V3.5): the Wi-Fi passwords never stay after signing out
@@ -8959,8 +8962,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function dbinLoad() {
     if (isOff() || S.dbinBusy || !isAdmin()) return;
     S.dbinBusy = true;
-    api('apiDashBin').then(function (r) { S.dbinBusy = false; S.dbin = { at: Date.now(), items: (r && r.items) || [], days: (r && r.days) || 7 }; if (S.view === 'shift' && !anyOverlay() && !typing()) render(); }, function () { S.dbinBusy = false; S.dbin = S.dbin || { at: Date.now(), items: [], days: 7 }; });
+    api('apiDashBin').then(function (r) { S.dbinBusy = false; S.dbin = { at: Date.now(), items: (r && r.items) || [], days: (r && r.days) || 7 }; dbinShow13(); }, function (e) { S.dbinBusy = false; S.dbin = S.dbin || { at: Date.now(), items: [], days: 7 }; toast(errText(e)); dbinShow13(); });
   }
+  function dbinShow13() { if (!S.dashBin || (S.view !== 'shift' && S.view !== 'pts')) return; if (anyOverlay() || typing()) return setTimeout(dbinShow13, 700); render(); }
   function dbinHtml() {
     var B = S.dbin; if (!B) return '<div class="empty"><span class="spin"></span>Reading the bin&hellip;</div>';
     var L = B.items, sel = S.binSel || {}, k = L.filter(function (x) { return sel[x.id]; }).length;
@@ -9206,7 +9210,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       html = '<div class="narrow">' + cenHead('Annual data') + '<section class="card"><label class="lb" for="rYear" style="margin-top:0">Year</label><select class="in" id="rYear">' + opts + '</select>';
       if (!yd) { if (!C.loading) setTimeout(function () { loadYear(yv); }, 0); return html + (waitBox('Loading ' + yv + '\u2026')) + '</section></div>'; }
       var ym = CEC.yearModel(yv, yd.rows, S.settings, currentCensus()), ye = ym.entries, mrows = ym.sections[0].t.rows;
-      return html + sumHtml(ye) + miniTable(['Month', 'Male', 'Female', 'Total'], mrows, ym.sections[0].t.total) + topDx(ye, 8) +
+      return html + sumHtml(ye.map(function (e) { return Object.assign({}, e, { cat: e._cat || e.cat }); })) + miniTable(['Month', 'Male', 'Female', 'Total'], mrows, ym.sections[0].t.total) + topDx(ye, 8) +
         '<button class="btn pri block" data-act="year-letter">Annual letter</button></section></div>';
     }
     return '';
@@ -11600,9 +11604,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function ecgRow(x, k) {
     var C = chkOf(typeof k === 'string' ? k : 'ecg'), e = x.e, done = C.done(e), fixed = false;   // 23-11-2026 (V3.2): a blood sugar reading is typed and changed on this page
-    return '<div class="prow qrow"><div class="pr-l"><div class="pr-t">' + CEC.hm(e.t) + '</div></div><div class="pr-m"><div class="pr-name">' + h(e.name || '(no name)') +
-      ' <span class="muted">&middot; ' + (e.opd ? 'OPD No. ' : 'MR ') + h(e.mr || '-') + (e.opd && e.ecgMr ? ' &middot; MR ' + h(e.ecgMr) : '') + '</span></div><div class="pr-sub">' + (CEC.sexWord(e.sex)) + (e.age !== '' && e.age != null ? ', ' + h(e.age) + ' y' : '') +
-      ' &middot; OPD' + (x.showSh ? ' &middot; ' + h(CEC.shiftName(x.sh.shift)) + ' shift' : '') + '</div>' +
+    return '<div class="prow qrow tk13"><div class="pr-l"><div class="pr-t">' + CEC.hm(e.t) + '</div></div><div class="pr-m"><div class="pr-name">' + h(e.name || '(no name)') +
+      ' <span class="muted">' + (e.opd ? 'OPD No. ' : 'MR ') + h(e.mr || '-') + (e.opd && e.ecgMr ? ' &middot; MR ' + h(e.ecgMr) : '') + '</span></div><div class="pr-sub">' + (CEC.sexWord(e.sex)) + (e.age !== '' && e.age != null ? ', ' + h(e.age) + ' y' : '') +
+      ' &middot; ' + h(catLabel(e)) + (x.showSh ? ' &middot; ' + h(CEC.shiftName(x.sh.shift)) + ' shift' : '') + '</div>' +
       (C.adv(e) && !done ? '<div class="pr-proc"><b class="advt">' + C.n + ' advised</b></div>' : '') + '</div>' +
       '<button class="tick' + (done ? ' on' : '') + (fixed ? ' fixed' : '') + '" data-act="' + C.tick + '" data-src="' + x.src + '" data-id="' + h(e.id) + '" aria-pressed="' + done + '"' + (fixed ? ' aria-disabled="true"' : '') + '>' +
       '<span class="box" aria-hidden="true">' + (done ? '&#10003;' : '') + '</span>' + (C.code === 'BSR' && e.rbs ? h(e.rbsT ? sugarTxt(e) : 'Blood sugar: ' + e.rbs) : C.code === 'ECG' && e.opd && e.ecgMr && (e.procs || []).indexOf('ECG') < 0 ? 'ECG: MR ' + h(e.ecgMr) : done ? C.n + ' done' : C.n + ' done?') + '</button></div>';
@@ -13215,7 +13219,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     'img-upload do-login rgb-pv rgb-dl rgb-pr dbin-undo dbin-undo-sel day-prev day-next ap-day att-month pk-share pk-msg pk-docs pk-pic pk-thanks pk-one pk-all pk-day sh-file ' +
     'cert-open cert-from-pt ett-open ec-open ec-appt dc-fix acct-shift lb-csv blank-dc dt-form last24 load-log pp-view').split(' ').forEach(function (a) { BUSY_ACTS[a] = 1; });   // V5.1.1 (item 64): + opening and viewing saved records, and the other files
   var BUSY_MODAL = /^(Preview|Download|Print|Print on paper|One side|Both sides|Test first \(2 sheets\)|One file|Two files|Save referral|Register and save|Open shift|Share)$/;   // popup buttons that start the work (Registers, Death register, both sides, the referral)
-  var BUSY_BG = /^api(StkSend|StkTake|StkDone|StkState|Unsigned|State|Beat|Ping|Nums|JobTake|DeskPaper|Notices|WifiLog|Wifi|EcgShifts|BdList|PettyQueue|Recent|Info|ReloadAt|Attend|PushSub|PushKey|ProcWait|DcOpen|Accounts|Renew|Dup23State|Trk23|MyCase|Cases|MyStage|PtsSearch)$/;   // background calls never hold it
+  var BUSY_BG = /^api(StkSend|StkTake|StkDone|StkState|Unsigned|State|Beat|Ping|Nums|JobTake|DeskPaper|Notices|WifiLog|Wifi|EcgShifts|BdList|PettyQueue|Recent|Info|ReloadAt|Attend|PushSub|PushKey|ProcWait|DcOpen|Accounts|Renew|Dup23State|Trk23|MyCase|Cases|MyStage|PtsSearch|RepSearch|BlcList|BlcCounts|BlNames)$/;   // background calls never hold it
   var BUSY_ECG = 'M0 24 L28 24 L34 20 L40 24 L50 24 L54 28 L60 4 L66 40 L71 24 L84 24 L92 18 L100 24 L110 24 L138 24 L144 20 L150 24 L160 24 L164 28 L170 4 L176 40 L181 24 L194 24 L202 18 L210 24 L220 24';
   function busyAllowed() { return !(window.__cecNoBusy && !window.__cecBusyTest); }
   /* V5.1.2 (item 66, his words 02-12-2026 06:59 "It is still there with no buffer screen": View / download photos of a paper death certificate
@@ -13321,7 +13325,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     S.busy = B; if (S.bzTap) S.bzTap.used = true;               // V5.1.2: one busy screen for one tap (a quick job that ended is not started again)
     B.later = function (fn, ms) { B.tm.push(setTimeout(function () { if (S.busy === B && !B.ended) fn(); }, ms)); };
     if (!B.off) { var x = busyEl(); x.className = 'bz shield'; x.innerHTML = ''; x.removeAttribute('role'); }
-    if (B.off) B.later(function () { if (el && el.isConnected) el.classList.add('bzbtn'); }, 150);   // V5.1.2: "Sending…" on the button only when the busy screen is off (the animation says it; item 61: no words)
+    if (B.off) B.later(function () { if (el && el.isConnected) { el.classList.toggle('bzs13', /print|share|send|save|sign|upload|(^|-)out$/.test(act || '')); el.classList.add('bzbtn'); } }, 150);   // V5.1.2: "Sending…" on the button only when the busy screen is off (the animation says it; item 61: no words)
     if (!B.off) B.later(function () { B.shownAt = Date.now(); busyPaint(B, 'busy'); }, c.ms);
     B.later(function () { if (!B.n && !B.any) busyEnd(); }, 400);   // nothing sent to the census and no result yet: a quick job on the phone
     B.later(function () { if (B.shownAt && !B.carry) busyPaint(B, 'slow'); }, 10000);
@@ -14568,8 +14572,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     }); }, function () { });
   }
   function bgf21Run(rid, L, st, g) {
-    return vidTk('vr', rid).then(function (t) {
-      var reqs = L.map(function (c) { var s = blSrv(rid, c.id) || c; return medBase() + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id) + '&k21=' + (s.fx === 1 ? 'f' : 'o') + '&o21=' + encodeURIComponent(location.origin); });
+    return Promise.all([vidTk('vr', rid), roadReady13()]).then(function (z) {
+      var t = z[0], reqs = L.map(function (c) { var s = blSrv(rid, c.id) || c; return medBase() + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id) + '&k21=' + (s.fx === 1 ? 'f' : 'o') + '&o21=' + encodeURIComponent(location.origin); });
       var tot = L.reduce(function (n, c) { var s = blSrv(rid, c.id) || c; return n + (+s.size || 0); }, 0), nm = ((BLD.nm || {})[rid]) || 'this patient';
       return navigator.serviceWorker.ready.then(function (reg) {
         return reg.backgroundFetch.fetch('bl21-' + rid + '-' + Date.now().toString(36), reqs, { title: 'B-Loops of ' + nm, downloadTotal: tot > 0 && tot < 4e9 ? tot : undefined });
@@ -14577,9 +14581,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
         return new Promise(function (ok, no) {
           var tick = function () {
             if (g !== BLC.gen) { try { bf.abort(); } catch (e) { } return ok(); }
-            if (bf.downloadTotal) st.i = Math.min(L.length - 1, Math.floor(L.length * bf.downloaded / bf.downloadTotal));
+            if (bf.downloadTotal) st.i = (st.b13 || 0) + Math.min(L.length - 1, Math.floor(L.length * bf.downloaded / bf.downloadTotal));
             blDlPaint(rid);
-            if (bf.result === 'success') return setTimeout(function () { blcSync21().then(function () { st.i = L.length; ok(); }); }, 1500);
+            if (bf.result === 'success') return setTimeout(function () { blcSync21().then(function () { st.i = (st.b13 || 0) + L.length; ok(); }); }, 1500);
             if (bf.result === 'failure') return no(new Error(bf.failureReason === 'quota-exceeded' ? 'The phone is full.' : 'The download stopped.'));
             setTimeout(tick, 1000);
           };
@@ -15248,7 +15252,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (R) html += '<div class="mrsum">' + (R.mr ? '<span>Last MR given: <b>' + h(R.mr) + '</b></span>' : '') + (R.opd ? '<span>Last OPD No. given: <b>' + h(R.opd) + '</b></span>' : '') +
       (R.dc ? '<span>Last Day Care No. given: <b>' + h(R.dc) + '</b></span>' : '') +   // 24-11-2026 (V3.3)
       (S.numsSaving ? '<span class="muted small"><span class="spin"></span>saving&hellip;</span>' : '') +
-      (canEnter() ? '<span><button class="lnk" data-act="nums-set">Set numbers</button></span>' : '') + '<span>Today: <b>' + R.rows.length + '</b></span></div>';
+      (canEnter() && S.mrSet !== false ? '<span><button class="lnk" data-act="nums-set">Set numbers</button></span>' : '') + '<span>Today: <b>' + R.rows.length + '</b></span></div>';
     return html + mrLiveHtml(R) + '</div>';
   }
   /* 23-11-2026 (V3.2): the live list of everyone registered today is back under the register parts (as before 19-11-2026): newest on top, what each came as. */
@@ -16447,7 +16451,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function closePaper() { S.pp = null; $('sheet').classList.add('hidden'); $('sheet').innerHTML = ''; document.body.style.overflow = ''; overlayClosed(); }
   /* Shows the certificate photo and, when they were taken with it, both CNIC photos, each with its own Download button. */
   function viewPaper(id) {
-    var p = (S.papers || []).filter(function (x) { return x.id === id; })[0] || {};
+    var p = (S.papers || []).filter(function (x) { return x.id === id; })[0] || (S.pp13 && S.pp13.id === id ? S.pp13 : {});
     var want = [{ w: '', t: 'Paper death certificate', b: 'Download certificate photo' }];
     if (p.hasCnic) want.push({ w: 'cnic', t: 'CNIC / B-form of the deceased', b: 'Download CNIC of deceased' });
     if (p.hasRCnic) want.push({ w: 'rcnic', t: 'CNIC of the receiver', b: 'Download CNIC of receiver' });
@@ -17349,7 +17353,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function vidRedraw() { if (S.ef && EW[S.ef.st] && (EW[S.ef.st].k === 'vid' || (!S.b233old && EW[S.ef.st].k === 'ppr'))) ewRender(); else render(); }
   function vidSheet(html) {
-    var d = document.createElement('div'); d.className = 'vidsheet';
+    busyEnd(); var d = document.createElement('div'); d.className = 'vidsheet';
     d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,' + ('.96') + ');display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px';   // 1.1.1; 1.1.2: darker, the words stay clear: buttons keep their own colours
     d.innerHTML = html; document.body.appendChild(d); return d;
   }
@@ -17627,14 +17631,14 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (!S.blAll && !S.blBusy && !S.blErr) {   // 1.1.6: after a refusal it waits for Try again (no endless asking)
       S.blBusy = true; S.blErr = '';
       vidTk('va', '').then(function (t) { return vidPost('/media/vid/all', t, ''); }).then(function (j) {
-        S.blAll = j.reps || {};
+        S.blAll = j.reps || {}; blNames13().then(function () { if (S.view === 'bloop' && !anyOverlay() && !typing()) render(); });
         return api('apiBlcCounts').then(function (c) { S.blCnt = c || {}; }, function () { S.blCnt = {}; });
       }).then(function () { S.blBusy = false; if (S.view === 'bloop') render(); }, function (e) { S.blBusy = false; S.blErr = errText(e); if (S.view === 'bloop') render(); });
     }
     var head = '<div class="narrow"><div class="listhead"><h3>B-Loop <span class="muted" style="font-weight:400">&middot; PACS</span></h3>' + (isEchoId() || isAide() ? '' : '<button class="btn sm" data-act="ap-type" data-v="ECHO">&lsaquo; Echo</button>') + '</div>';
     if (S.blErr && !S.blAll) return head + '<section class="card"><b>The B-Loop list could not be opened.</b><p class="muted small" style="margin:6px 0 10px">' + h(S.blErr) + (/not allowed|403/i.test(S.blErr) ? ' (the census server may not have the new B-Loop part yet)' : '') + '</p><button class="btn sm pri" data-act="bl-go">Try again</button></section></div>';
     if (!S.blAll) return head + '<section class="card">' + blLoading() + '</section></div>';
-    var rep = {}; ((S.echo && S.echo.list) || []).forEach(function (x) { rep[x.id] = x; });
+    var rep = Object.assign({}, S.blNm || {}); ((S.echo && S.echo.list) || []).forEach(function (x) { rep[x.id] = x; });
     var day = function (t) { return new Date(t + 5 * 3600000).toISOString().slice(0, 10); }, D = {}, F = {};
     Object.keys(S.blAll).forEach(function (rid) {
       (S.blAll[rid] || []).slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (c) { var k = day(c.at); D[k] = D[k] || {}; D[k][rid] = (D[k][rid] || 0) + 1; F[k + rid] = F[k + rid] || c.id; });
@@ -17686,8 +17690,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function blcClear() { BLC.gen++; BLC.have = {}; if (typeof BLD === 'object') { BLD.q = []; BLD.st = {}; BLD.on = ''; } BLC.mem = {}; BLC.ord = []; store_('cec_blc', []); try { if (window.caches) caches.delete('cec-bloop').then(null, function () { }); } catch (e) { } bgf21Stop(); }   // signing out: no patient video stays on the phone (2.1: nor one a background download brings later)
   function blFetch(url, o, size) {   // Bruce 1.3: through the direct road when it is on; a stop there = the same clip again through Tailscale
-    if (FAST_URL && String(url).indexOf(FAST_URL) === 0) return blFetch0(url, o, size).then(null, function (e) { if (!e || !e.net) throw e; fastBad(); return blFetch0(ORA_URL + String(url).slice(FAST_URL.length), o, size); });
-    return blFetch0(url, o, size);
+    var t0 = Date.now(), done = function (road) { return function (b) { blSpeed13(road, Date.now() - t0, b && b.size, true); return b; }; };
+    if (FAST_URL && String(url).indexOf(FAST_URL) === 0) return blFetch0(url, o, size).then(function (b) { FAST.n13 = 0; return done('direct road')(b); }, function (e) { if (!e || !e.net) throw e; blSpeed13('direct road', Date.now() - t0, size, false); FAST.n13 = (FAST.n13 || 0) + 1; fastBad(); t0 = Date.now(); return blFetch0(ORA_URL + String(url).slice(FAST_URL.length), o, size).then(done('Tailscale road')); });
+    return blFetch0(url, o, size).then(done('Tailscale road'));
   }
   function blFetch0(url, o, size) {   // the whole clip with its %; a road that sends nothing for 30 s is given up (Tap to try again)
     var ac = window.AbortController ? new AbortController() : null, tm = 0, kick = function () { clearTimeout(tm); tm = setTimeout(function () { if (ac) ac.abort(); }, 30000); };
@@ -17709,7 +17714,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var o = BLC.p[k] = { pct: 0 };
     o.pr = blcGet(k).then(function (b) { return b || srv ? b : blcGet(k2); }).then(function (b) {   // 1.1.11: to watch, the other copy on the phone does too
       if (b) return b;
-      return vidTk('vr', rid).then(function (t) { return blFetch(medBase() + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id), o, s.size); }).then(function (b2) { if (g === BLC.gen) blcPut(k, b2); return b2; });   // 1.1.11: not kept if the person signed out meanwhile
+      return Promise.all([vidTk('vr', rid), roadReady13()]).then(function (z) { var t = z[0]; return blFetch(medBase() + '/media/vid/get?t=' + encodeURIComponent(t) + '&v=' + encodeURIComponent(c.id), o, s.size); }).then(function (b2) { if (g === BLC.gen) blcPut(k, b2); return b2; });   // 1.1.11: not kept if the person signed out meanwhile
     }).then(function (b) { delete BLC.p[k]; return b; }, function (e) { delete BLC.p[k]; if (e && e.code === 403) VID.tk = {}; throw e; });
     return o.pr;
   }
@@ -17745,7 +17750,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function blDlBtn(rid, sid, nm) {   // Play when every B-Loop of this patient is on this phone; else the download circle (app style)
     var st = BLD.st[rid], att = ' data-v="' + h(rid) + '" data-s="' + h(sid || '') + '" data-n="' + h(nm || '') + '" data-bld="' + h(rid) + '"';
-    if (!st && blSaved(rid)) return '<button type="button" class="btn sm pri" data-act="bl-open"' + att + '>&#9654; Play</button>';
+    if (!st ? blSaved(rid) : !st.err && !st.wait && blAny13(rid)) return '<button type="button" class="btn sm pri" data-act="bl-open"' + att + '>&#9654; Play</button>';
     var pc = blDlPct(rid), run = st && !st.err && !st.wait;
     var ico = st && st.err ? '<path d="M24 12.5a8 8 0 1 0 1.6 7" stroke="#b42318" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M25 7.5v5.5h-5.5" stroke="#b42318" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
       : '<path d="M18 10.5v12m-5-5 5 5 5-5" stroke="#0b5d36" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -17785,8 +17790,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
     BLD.on = rid; st.wait = 0; st.err = ''; st.i = 0; blDlPaint(rid);
     vidLocal().then(function () { return vidLoad(rid, true); }).then(function (L0) {
       var L = (L0 || []).filter(function (c) { return !blHas(c.id); }); st.L = L; st.n = Math.max(1, L.length);
-      if (L.length && bgf21Ok()) return bgf21Run(rid, L, st, g);   // Bruce 2.1 (F4): goes on with the screen off
-      var one = function () { if (g !== BLC.gen || st.i >= L.length) return; return blGet(rid, L[st.i]).then(function () { st.i++; return one(); }); };
+      if (L.length && bgf21Ok()) return blFirst13(rid, L, st, g);   // Bruce 2.1 (F4): goes on with the screen off
+      var one = function () { if (g !== BLC.gen || st.i >= L.length) return; return blGet(rid, L[st.i]).then(function () { st.i++; if (st.i === 1) blDlPaint(rid); return one(); }); };
       return one();
     }).then(function () { if (BLD.st[rid] === st) delete BLD.st[rid]; }, function (e) { st.err = errText(e) || 'The download stopped.'; }).then(function () {
       if (g !== BLC.gen) return;   // signed out meanwhile
@@ -17982,7 +17987,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var railDraw = function () {
       var c = cur(), nc = C.c.filter(function (x) { return x.vid === c.id; }).length, ns = C.s[c.id] || 0;
       var btn = function (k, svg, n, lab) { return '<button type="button" data-bl="' + k + '" aria-label="' + lab + '" style="position:relative;width:50px;height:50px;border-radius:50%;' + GL + ';opacity:' + (n ? '1' : '.72') + ';display:flex;align-items:center;justify-content:center">' + svg + badge(n) + '</button>'; };
-      rail.innerHTML = btn('c', BL_SVG_C, nc, 'Comments') + btn('s', BL_SVG_S, ns, 'Share') + (S.b20old ? '' : btn('d', BL_SVG_D, 0, 'Download'));   // no second logo: it is on the clip; Bruce 2.0 (item 2): + Download
+      rail.innerHTML = btn('c', BL_SVG_C, nc, 'Comments') + (blOnly13() ? '' : btn('s', BL_SVG_S, ns, 'Share')) + (S.b20old || blOnly13() ? '' : btn('d', BL_SVG_D, 0, 'Download'));   // no second logo: it is on the clip; Bruce 2.0 (item 2): + Download
       d.querySelector('#blN').textContent = L.length > 1 ? (idx + 1) + ' of ' + L.length : '';
     };
     var prog = function () {
@@ -21736,7 +21741,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       function (e) { S.ettBusy = false; S.ettWait = { list: (S.ettWait && S.ettWait.list) || [], at: Date.now(), err: errText(e) }; if (S.view === 'appt') render(); });
   }
   function ettRepCardHtml() {                            // 23-11-2026 (V3.2)
-    if (!canClin()) return '';
+    if (!canClin() || !(ettEdOk() || S.me.seeRepT)) return '';
     return '<section class="card"><div class="ct">ETT reports</div><p class="muted small" style="margin:0 0 6px">The report of the treadmill test (AHA / ACC standards), signed by the HOD' + (canEttRep() ? '; made by doctors' : '') + '.</p>' +
       '<div class="sbtns"><button class="btn sm pri" data-act="go" data-v="ettrep">ETT reports</button></div></section>';
   }
@@ -21934,6 +21939,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (crnClick(act, v, id, el, ev)) return;
     if (act === 'po-more' || act === 'po-again') return poClick(act, v);
     if (act === 'ns-open') return nsOpen(id);
+    if (act === 'old-13') return oldOpen13(id);
     if (act === 'ns-clear') return nsClear(id);
     switch (act) {
       case 'auth-reg': S.auth = 'register'; render();
@@ -23848,7 +23854,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       }
       if (S.view === 'pack' && S.offEdit) { offClose(); histMove(1); return; }   // V4.8.0 (his words 01-12-2026 03:24): Back from the form goes to the pack page
       if (S.view === 'settings' && S.admSec === 'staff' && S.saW) { S.saW = null; render(); histMove(1); return; }   // V4.3 (item 11): Back from a person's log to the tiles
-      if (S.view === 'shift' && (S.dashBin || S.dselOn)) { S.dashBin = false; S.dselOn = false; S.dsel = {}; S.binSel = {}; render(); histMove(1); return; }   // V4.3 (item 10): Back closes the bin / Select first
+      if ((S.view === 'shift' || S.view === 'pts') && (S.dashBin || S.dselOn)) { S.dashBin = false; S.dselOn = false; S.dsel = {}; S.binSel = {}; render(); histMove(1); return; }   // V4.3 (item 10): Back closes the bin / Select first
       /* 4. the page before: V6.0 (item 86) from the census's own trail, whatever entry the browser or Google's frame landed on; the browser's
          entry only tells whether Home's base was reached (then the entries are made again at the next tap, and one more Back is caught) */
       var bst = st && st.v ? st : { v: 'home', base: 1 }, dest = trailPrev();
@@ -24464,9 +24470,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return false;
   }
   function crnNews() {
-    var a = [['Patient search', 'Finds every saved patient, not only the last 7 days.'], ['Registration', 'Clear buttons, the next numbers on every step, and no question for male or female. If a save fails, what you typed is kept.'], ['Signed off', 'A green mark under the time in the patient list.']];
-    if (canTmp()) a.push(['Print a document', 'Every copy prints complete, also when it is sent twice.']);
-    if (isAdmin()) a.push(['Label Maker', 'Asks if the 2nd sticker is the same or different, for example two drugs of a crash trolley.']); else if (S.me && S.me.approved && S.me.role !== 'student') a.push(['Letters', 'The photo of your letter is sent while you still type.']);
+    var a = [], rm = repMay13(); if (rm) a.push(['Search', 'Finds reports first. Then it asks if you want to look into the entry register too.']);
+    if (S.me && S.me.approved && S.me.role === 'doctor' && !isPrintId()) a.push(['B-Loops', 'Every doctor of CEC can watch them. Play is ready as soon as the first one is on the phone.']); else if (canEchoPr()) a.push(['B-Loops', 'Play is ready as soon as the first one is on the phone.']);
+    a.push(['Lists', 'Full names and MR numbers, and the right kind of patient in the ECG and Blood Sugar lists.']);
     return a;
   }
   /* ---------- joining SGHL Hub, prepared and switched off (hub.gs). The page is told S.state.hub only for the parts that are switched on;
@@ -24696,6 +24702,74 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function nsKey() { return S.me && S.token ? S.me.id + ':' + nsMine().length : ''; }   // the pages draw the line again only when this changed
   function nsBar() { S.nsB = nsKey(); return S.me && S.token ? nsMine().map(function (x) { return '<div class="qerr">Not saved yet: ' + h(x.e.name) + ' <button class="lnk" data-act="ns-open" data-id="' + h(x.cid) + '">Correct it</button></div>'; }).join('') : ''; }
+
+  /* ================= Cournand 1.3 ================= */
+  /* ---------- the search finds reports first: Echo, ETT, death certificates, old reports (the server keeps each kind's own rule, apiRepSearch) ---------- */
+  var RS13 = { R: {}, want: '', t: 0 };
+  function repMay13() { return !!S.me && !S.crnGate && !S.offHours && !isPrintId() && (canEchoPr() || ettEdOk() || !!S.me.seeRepT || canCert()); }
+  function repAsk13(q) {                                   // called at every drawing: asks once, after 0.5 s without a new letter
+    if (!poOk(q) || isOff()) return;
+    var r = RS13.R[q]; if (r && (r.busy || Date.now() - r.at < (r.err ? 60000 : 120000))) return;
+    if (RS13.want === q && RS13.t) return;
+    clearTimeout(RS13.t); RS13.want = q; RS13.t = setTimeout(function () { RS13.t = 0; if (RS13.want === q) repLoad13(q, 0); }, 500);
+  }
+  function repLoad13(q, skip) {
+    var r = RS13.R[q] = skip && RS13.R[q] ? RS13.R[q] : { l: [], at: 0 }, me = S.me && S.me.id; r.busy = 1; r.err = '';
+    api('apiRepSearch', q, skip || 0).then(function (a) { r.busy = 0; if (!S.me || S.me.id !== me) return; r.l = skip ? r.l.concat(a.l || []) : a.l || []; r.n = a.n || 0; r.over = a.over || 0; r.more = a.more || 0; r.at = Date.now(); },
+      function (e) { r.busy = 0; r.at = Date.now(); r.err = errText(e); });
+  }
+  function repForget13() { clearTimeout(RS13.t); RS13 = { R: {}, want: '', t: 0 }; S.pp13 = null; S.blNm = null; }
+  function repRow13(x, i) {
+    var K = { echo: ['Echo report', 'ECHO'], ett: ['ETT report', 'ETT'], cert: ['Death certificate', 'BD'], paper: ['Death certificate', 'BD'], oecho: ['Old echo report', 'ECHO'], oett: ['Old ETT report', 'ETT'] }[x.k] || ['Report', ''];
+    var d = /^\d{4}-\d\d-\d\d/.test(x.d || '') ? CEC.dmy(x.d.slice(0, 10)) : '', sub = [x.sex ? CEC.sexWord(x.sex) : '', x.age ? /^\d+$/.test(x.age) ? x.age + ' y' : x.age : ''].filter(Boolean).join(', '); if (x.how) sub = x.how + (sub ? ' \u00b7 ' + sub : '');
+    var st = x.k === 'paper' ? '<span class="tag">On paper</span>' : /^o/.test(x.k) ? '<span class="tag">Before the census</span>' : x.k === 'echo' || x.k === 'ett' ? sgBadge({ sgp: { st: x.st, sr: x.sr, h: x.h } }) : '';
+    return '<button type="button" class="prow r13" data-r13="' + i + '"><div class="pr-l"><div class="pr-t">' + (d ? h(d.slice(0, 5)) + '<br>' + h(d.slice(6)) : '') + '</div></div><div class="pr-m"><div class="pr-name">' + h(x.name || '(no name)') + (x.mr ? ' <span class="muted">&middot; MR ' + h(x.mr) + '</span>' : '') + '</div>' +
+      (sub ? '<div class="pr-sub">' + h(sub) + '</div>' : '') + '<div class="pr-proc"><span class="tag ' + K[1] + '">' + K[0] + '</span> ' + st + '</div></div></button>';
+  }
+  function repHtml13(q) {
+    var spin = '<span class="spin"></span>', no = function (t) { return '<h5>Reports</h5><p>' + t + '</p>'; };
+    if (!poOk(q)) return no('Type at least 3 letters or 4 digits.'); if (isOff()) return no('Reports need internet.');
+    repAsk13(q); var r = RS13.R[q];
+    if (!r || !r.at) return no(spin + 'Searching the reports\u2026');
+    if (r.err) return no('The reports could not be searched: ' + h(r.err) + '<br><button type="button" class="btn sm" data-r13a="1">Try again</button>');
+    return r.l.length ? '<h5>Reports (' + r.n + (r.over ? '+' : '') + ')</h5><div class="plist">' + r.l.map(repRow13).join('') + '</div>' + (r.more ? '<p>' + (r.busy ? spin + 'Reading\u2026' : '<button type="button" class="btn sm" data-r13m="' + r.more + '">Show more</button>') + '</p>' : r.over ? '<p>The first ' + r.l.length + ' are shown. Type more letters.</p>' : '') : no('No report with this name or number.');
+  }
+  function repOpen13(q, i) {                               // -> [act, id] of the report's own button
+    var x = ((RS13.R[q] || {}).l || [])[i]; if (!x) return null;
+    if (x.k === 'paper') S.pp13 = { id: x.id, hasCnic: !!x.c, hasRCnic: !!x.rc };
+    return [{ echo: 'ec-pv', ett: 'ett-view', cert: 'cert-pv', paper: 'pp-view', oecho: 'old-13', oett: 'old-13' }[x.k], x.id];
+  }
+  function oldOpen13(id) {                                 // an old report: its original pages, or its text when there are none
+    var go = function () { var o = oldGet(id); if (!o) return toast('This old report was not found.'); if ((o.files || []).length) return oldOrig(o, false); var b = document.createElement('button'); b.hidden = true; b.setAttribute('data-act', 'old-view'); b.setAttribute('data-id', id); $('view').appendChild(b); b.click(); b.remove(); };
+    if (oldGet(id)) return go(); ptoast('Opening\u2026');
+    api('apiOldList').then(function (l) { S.old = l || []; go(); }, function (e) { toast(errText(e)); });
+  }
+  /* ---------- B-Loops ---------- */
+  function blOnly13() { return !canEchoSee() && !isAdmin() && !isSigner(); }      // a doctor who only watches: no Share, no Download
+  function blNames13() {                                   // names for the B-Loops whose report is not in this ID's own list
+    var h0 = {}; ((S.echo && S.echo.list) || []).forEach(function (x) { h0[x.id] = 1; });
+    var L = Object.keys(S.blAll || {}).filter(function (k) { return !h0[k]; }); S.blNm = S.blNm || {};
+    return L.length ? api('apiBlNames', JSON.stringify(L.slice(0, 3000))).then(function (a) { (a || []).forEach(function (x) { S.blNm[x.id] = x; }); }, function () { }) : Promise.resolve();
+  }
+  /* The direct road again at the next clip (was: Tailscale for 10 minutes after one break or one slow answer, without a word). Two breaks one after the other: 10 minutes Tailscale, as before. */
+  function roadReady13() {
+    if (!fastOn() || (FAST.ok && Date.now() - FAST.bad > 600000)) return Promise.resolve();
+    if (FAST.n13 >= 2 && Date.now() - FAST.bad < 600000) return Promise.resolve();
+    if (!FAST.busy && FAST.at && Date.now() - FAST.at < 15000 && !(FAST.bad > FAST.at)) return Promise.resolve();      // just asked, no answer
+    var c = FAST.busy || fastCheck(true); return Promise.race([c, new Promise(function (ok) { setTimeout(ok, 2500); })]);
+  }
+  function blSpeed13(road, ms, size, ok) { try { trkSpeed('B-Loop 1 MB, ' + road, Math.round(ms / Math.max(0.2, (size || 1048576) / 1048576)), ok); } catch (e) { } }      // on the page Errors and speed: which road, how long for one MB
+  function blAny13(rid) { return ((S.blAll && S.blAll[rid]) || []).some(function (c) { return blHas(c.id); }); }
+  /* the first B-Loop comes by itself, so that Play is there at once; the others go on in the background as before. The screen goes off before that: all of them in the background. */
+  function blFirst13(rid, L, st, g) {
+    var gone = false, off = null, hid = new Promise(function (ok) { off = function () { if (document.hidden) { gone = true; ok('hid'); } }; document.addEventListener('visibilitychange', off); });
+    var one = blGet(rid, L[0]).then(function () { return 'ok'; }, function () { return 'no'; });
+    return Promise.race([one, hid]).then(function (r) {
+      document.removeEventListener('visibilitychange', off); if (g !== BLC.gen) return;
+      var rest = r === 'ok' ? L.slice(1) : L; st.b13 = L.length - rest.length; st.i = st.b13; if (r === 'ok') blDlPaint(rid);
+      return rest.length ? bgf21Run(rid, rest, st, g) : null;
+    });
+  }
 
   /* ---------------- start ---------------- */
   if (window.__cecTest) window.__cecS = S;                 // automated tests only
@@ -25074,6 +25148,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         '.fl button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}',
         '.fl button:active,.fl button.on{background:var(--t1)}', '.fl .fi{flex:none;width:30px;height:30px;display:grid;place-items:center}', '.fl .fi img,.fl .fi svg{width:28px;height:28px;display:block}',
         '.fl b{display:block;font-weight:600;overflow-wrap:anywhere}', '.fl small{display:block;color:var(--m);font-size:13px}', '.fl p{margin:16px 8px;color:var(--m)}', '.fl h5{margin:12px 8px 4px;font-size:13px;font-weight:600;color:var(--m)}', '.fl h5:first-child{margin-top:0}', '.fl button.prow{min-height:60px}', '.fl button.prow .chev{display:none}', '.fl .plist{margin:0 8px}', '.fl .plist .empty{padding:14px 0}', '.fl button.btn{display:block;text-align:center;min-height:44px}', '.fl button.btn.sm{display:inline-block;width:auto;margin:8px auto 0;padding:6px 14px}',
+        '.q13{margin:14px 8px 4px;padding:14px;border-radius:14px;background:var(--t1);text-align:center}.q13 b{font-size:16px}.q13 small{margin:2px 0 10px}.fl .q13 button.btn{display:block;width:100%;margin:0}.fl .plist p{margin:8px}',
         '@keyframes fndf{0%,60%{box-shadow:0 0 0 3px var(--a1)}100%{box-shadow:0 0 0 3px transparent}}.fndf{animation:fndf 1.8s ease-out 1;border-radius:14px}'].join(''); document.head.appendChild(st);
       var LENS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>';
       /* everyday words for a page whose name says it differently: [words of the page's name, words people type] */
@@ -25117,25 +25192,29 @@ if (typeof module !== 'undefined') module.exports = CEC;
         var a = row.cloneNode(false); closeModalBack(); menu(false); var tap = function (b) { b.hidden = true; $('view').appendChild(b); b.click(); b.remove(); };
         if (S.view !== 'pts') { var g = document.createElement('button'); g.setAttribute('data-act', 'go'); g.setAttribute('data-v', 'pts'); tap(g); } tap(a);
       }
+      function openRep(o) { closeModalBack(); menu(false); var b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.setAttribute('data-act', o[0]); b.setAttribute('data-id', o[1]); $('view').appendChild(b); b.click(); b.remove(); }
       function find() {
         if (S.crnGate) return;                                 // the ID is not open yet: nothing to search
         var L = options(), now = [], pt = people(), last = null, tick = 0; menu(false);
-        modal('Search', '<input class="in" id="fndQ" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="60" placeholder="' + (pt ? 'Patient, record, echo' : 'Type a few letters') + '" aria-label="Search"><div class="fl" id="fndL"></div>', [{ label: 'Close', value: null }]);
+        modal('Search', '<input class="in" id="fndQ" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="60" placeholder="' + (pt || repMay13() ? 'Patient, record, echo' : 'Type a few letters') + '" aria-label="Search"><div class="fl" id="fndL"></div>', [{ label: 'Close', value: null }]);
         var m = $('modal'), q = $('fndQ'), l = $('fndL'); m.querySelector('.mbox').classList.add('fbox');
         var draw = function () {
-          var t = plainT(q.value), raw = q.value.trim().toLowerCase(), P = '', O;
+          var t = plainT(q.value), raw = q.value.trim().toLowerCase(), P = '', R = '', O;
           now = !t ? L : L.map(function (o, i) { return { o: o, r: rank(o, t), i: i }; }).filter(function (x) { return x.r; }).sort(function (a, b) { return b.r - a.r || a.i - b.i; }).map(function (x) { return x.o; });
           O = now.map(function (o, i) { return '<button type="button" data-n="' + i + '"><span class="fi" aria-hidden="true">' + (o.i || LENS) + '</span><span><b>' + h(o.l) + '</b><small>' + h(o.g === 'Menu' || o.g === 'Home' ? o.s || '' : o.g + (o.s ? ': ' + o.s : '')) + '</small></span></button>'; }).join('');
-          if (pt && raw.length >= 2) {
+          var rp = repMay13();
+          if (rp && raw.length >= 2) R = repHtml13(poKey(raw)) + (pt && !l._e ? '<div class="q13"><b>Look in the entry register too?</b><small>Registered patients, with or without a report</small><button type="button" class="btn pri" data-e13="1">Yes, look there</button></div>' : '');      // 1.3: reports first, the entry register after a yes (until the search is closed)
+          if (pt && raw.length >= 2 && (!rp || l._e)) {
             if (canClin()) pts7Load(); var cut = Date.now() - 7 * 86400000, F = ptsAll().filter(function (x) { return ptsMatch(x, raw) && ((new Date(x.e.t).getTime() || 0) >= cut || x.src === 'work' || /^q-/.test(x.e.id)); });
-            P = '<h5>Patients' + (F.length ? ' (' + F.length + ')' : '') + '</h5>' + F.slice(0, 30).map(ptsRow).join('') + (F.length > 30 ? '<p>The first 30 are shown. Type more letters.</p>' : '') + (canClin() ? poHtml(poKey(raw), '', F) : F.length ? '' : '<p>No patient of this shift matches.</p>');
+            P = '<h5>' + (rp ? 'Entry register' : 'Patients') + (F.length ? ' (' + F.length + ')' : '') + '</h5>' + F.slice(0, 30).map(ptsRow).join('') + (F.length > 30 ? '<p>The first 30 are shown. Type more letters.</p>' : '') + (canClin() ? poHtml(poKey(raw), '', F) : F.length ? '' : '<p>No patient of this shift matches.</p>');
           }
+          P = R + P;
           O = O ? '<h5>Options</h5>' + O : P ? '' : '<p>No option with this name.</p>';
           var x = /\d{3}/.test(raw) ? P + O : O + P; if (x === last) return; var y = l.scrollTop, same = l._q === raw; last = x; l._q = raw; l.innerHTML = x; l.scrollTop = same ? y : 0; var f = t && l.querySelector('button'); if (f) f.classList.add('on');
         };
         q.addEventListener('input', function () { S.modDirty = false; clearTimeout(tick); tick = setTimeout(draw, 60); });
         q.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); draw(); var f = plainT(q.value) && l.querySelector('button'); if (f) f.click(); });
-        l.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); e.preventDefault(); if (/^po-/.test(b.getAttribute('data-act') || '')) { poClick(b.getAttribute('data-act'), b.getAttribute('data-v')); return draw(); } if (b.hasAttribute('data-n')) open_(now[+b.getAttribute('data-n')]); else openPt(b); });
+        l.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); e.preventDefault(); var k13 = poKey(q.value.trim().toLowerCase()); if (b.hasAttribute('data-e13')) { l._e = 1; return draw(); } if (b.hasAttribute('data-r13a')) { repLoad13(k13, 0); return draw(); } if (b.hasAttribute('data-r13m')) { repLoad13(k13, +b.getAttribute('data-r13m')); return draw(); } if (b.hasAttribute('data-r13')) { var o13 = repOpen13(k13, +b.getAttribute('data-r13')); if (o13) openRep(o13); return; } if (/^po-/.test(b.getAttribute('data-act') || '')) { poClick(b.getAttribute('data-act'), b.getAttribute('data-v')); return draw(); } if (b.hasAttribute('data-n')) open_(now[+b.getAttribute('data-n')]); else openPt(b); });
         var wait = setInterval(function () { if (!q.isConnected) return clearInterval(wait); if (q.value.trim().length >= 2) draw(); }, 700);          // the 7 days have been read, or a new patient came in
         draw(); q.focus();
       }
@@ -25144,7 +25223,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       var GLASS = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="10.4" cy="10.4" r="6.6" fill="var(--a2)" fill-opacity=".45" stroke="var(--d)" stroke-width="2"/><path d="M7 9.2a3.9 3.9 0 0 1 3-2.5" stroke="#fff" stroke-width="1.5"/><path d="M15.6 15.6L20.6 20.6" stroke="var(--d)" stroke-width="2.8"/></svg>';
       var draw0 = render; render = function () {
         draw0.apply(this, arguments);
-        var on = !!S.me && S.view === 'home' && !S.tEdit && !S.crnGate && !S.offHours && !regPerson() && !deskLocked(), b = $('cufs'), t = on ? words(people()) : '';
+        var on = !!S.me && S.view === 'home' && !S.tEdit && !S.crnGate && !S.offHours && !regPerson() && !deskLocked(), b = $('cufs'), t = on ? words(people() || repMay13()) : '';
         if (on && !b) { b = document.createElement('div'); b.id = 'cufs'; b.innerHTML = '<button type="button" data-act="find">' + GLASS + '<span></span></button>'; $('userbar').insertAdjacentElement('beforebegin', b); }
         if (b) { b.hidden = !on; if (on && b._t !== t) { b._t = t; b.querySelector('span').textContent = t; } }
       };
@@ -25160,3 +25239,4 @@ if (typeof module !== 'undefined') module.exports = CEC;
 </script>
 </body>
 </html>
+<!--SGHL1 kV8L5FGsaC4Rw9y1Q1DS6HSOwmzDFcX8kVaqA9+CEIja2lhPg6FFZC4qR1lt9hybfbzHbLzJYImjtnDwEWjN0w==-->
