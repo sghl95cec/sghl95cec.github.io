@@ -1,12 +1,14 @@
 {
- "seq": 17,
- "top": 17,
+ "seq": 19,
+ "top": 19,
  "retired": [],
  "before": {
-  "seq": 15,
-  "commit": "4dd165aa1f423d42745ab3c7ddc7b635b81ff95a",
+  "seq": 17,
+  "commit": "d739db4af1c5999ef1a90635d4543189ce65c3c5",
   "files": {
-   "index.html": true
+   "index.html": true,
+   "register/index.html": true,
+   "register/sw.js": true
   }
  }
 }
