@@ -2439,6 +2439,7 @@ var PDFGen = (function () {
         } else if (o.t === 'l') out += '<line x1="' + n2(o.x1) + '" y1="' + n2(o.y1) + '" x2="' + n2(o.x2) + '" y2="' + n2(o.y2) + '" stroke="' + gc(o.g) + '" stroke-width="' + n2(o.lw) + '"' + (o.d ? ' stroke-dasharray="' + o.d.map(n2).join(' ') + '"' : '') + '/>';
         else if (o.t === 'r') out += '<rect x="' + n2(o.x) + '" y="' + n2(o.y) + '" width="' + n2(o.w) + '" height="' + n2(o.h) + '" fill="' + (o.fill != null ? gc(o.fill) : 'none') + '"' +
           (o.stroke != null ? ' stroke="' + gc(o.stroke) + '" stroke-width="' + n2(o.lw) + '"' : '') + '/>';
+        else if (o.t === 'ur') out += '<path fill="#000" transform="translate(' + n2(o.x) + ' ' + n2(o.y) + ') scale(' + o.k.toFixed(5) + ') translate(15 396)" d="' + PDFGen.urD + '"/>';
         else if (o.t === 'qr') out += '<path fill="#000" shape-rendering="crispEdges" d="' + o.runs.map(function (r) { return 'M' + n2(o.x + r[0] * o.u) + ' ' + n2(o.y + r[1] * o.u) + 'h' + n2(r[2] * o.u) + 'v' + n2(o.u) + 'h-' + n2(r[2] * o.u) + 'z'; }).join('') + '"/>';   // V7.1 (item 131)
         else if (o.t === 'c') out += '<circle cx="' + n2(o.x) + '" cy="' + n2(o.y) + '" r="' + n2(o.r) + '" fill="none" stroke="' + gc(o.g) + '" stroke-width="' + n2(o.lw) + '"/>';
         else if (o.t === 'rr') out += '<rect x="' + n2(o.x) + '" y="' + n2(o.y) + '" width="' + n2(o.w) + '" height="' + n2(o.h) + '" rx="' + n2(o.r) + '" fill="none" stroke="#000" stroke-width="' + n2(o.lw) + '"/>';
@@ -5007,53 +5008,67 @@ var CEC = (function () {
   }
   var ECHO_FS_MIN = 6.5, ECHO_FS_MAX = 13, ECHO_GAP_MAX = 34, ECHO_ROW_GAP = 0.35, ECHO_LH = 13.4 / 10.5, ECHO_HK = 10 / 10.5;   // text sizes, space between parts, line spacing per pt, heading scale
   function echoUnit(v, u) { v = String(v == null ? '' : v).trim(); if (!v || /[a-z%²]/i.test(v)) return v; return v + (u === '%' ? '%' : ' ' + u); }   // "26" -> "26 mm", "55-60" -> "55-60%"
+  var UR_D = 'M-12 22 -13 16Q0 10 11 3Q22 -3 31 -10Q40 -16 47 -22Q54 -27 58 -32Q62 -37 62 -41Q62 -44 58 -50Q54 -55 44 -62Q35 -68 19 -75Q20 -80 24 -88Q26 -95 30 -103Q34 -111 37 -118Q40 -124 43 -128H46Q56 -122 64 -114Q72 -106 76 -95Q81 -84 81 -70Q81 -58 78 -46Q74 -34 69 -24Q63 -13 57 -6Q51 1 46 4Q40 7 24 12Q9 17 -12 22ZM148 0Q132 0 123 -15Q114 -29 114 -58Q114 -70 114 -81Q115 -93 115 -105Q116 -117 117 -129Q118 -140 118 -150Q120 -172 124 -190Q128 -208 134 -222L140 -221Q139 -213 138 -203Q136 -192 135 -180Q134 -168 133 -155Q132 -142 132 -130Q132 -118 132 -107Q132 -95 133 -84Q134 -73 138 -65Q141 -58 147 -55Q152 -51 161 -51Q166 -51 169 -46Q172 -40 172 -30Q172 -19 168 -12Q165 -6 159 -3Q154 0 148 0ZM162 92Q157 86 153 83Q150 80 147 77Q144 74 140 72V70Q142 67 145 63Q148 59 152 55Q156 51 159 48Q162 45 163 44H166Q176 50 181 56Q186 61 186 66Q186 72 180 79Q174 85 164 92ZM148 0Q144 0 140 -5Q138 -10 138 -22Q138 -31 140 -38Q144 -44 149 -48Q154 -51 161 -51Q170 -51 178 -57Q186 -62 191 -74L198 -72Q195 -57 191 -44Q186 -31 180 -21Q174 -11 166 -6Q158 0 148 0ZM199 -244 194 -247Q201 -262 210 -273Q219 -283 229 -283Q236 -283 248 -280Q259 -278 277 -278Q294 -278 307 -281Q319 -284 330 -293L334 -290Q323 -275 310 -266Q298 -258 284 -254Q271 -250 258 -250Q246 -250 238 -252Q230 -253 224 -254Q219 -255 214 -255Q209 -255 206 -252Q203 -250 199 -244ZM239 -25 233 -27Q234 -32 236 -45Q237 -58 238 -81L241 -148Q242 -162 243 -171Q244 -181 246 -190Q248 -198 252 -208Q256 -218 262 -232L268 -230Q266 -224 265 -212Q263 -199 262 -176L258 -104Q256 -84 252 -64Q247 -44 239 -25ZM460 -124Q454 -129 450 -132Q447 -136 444 -138Q441 -141 437 -143V-146Q439 -148 442 -152Q445 -156 449 -160Q453 -164 456 -167Q459 -170 460 -172H463Q469 -168 473 -164Q478 -161 480 -158Q483 -162 486 -166Q490 -169 493 -172Q496 -175 498 -176H500Q510 -170 515 -164Q521 -159 521 -154Q521 -148 514 -141Q508 -134 499 -128H496Q492 -133 488 -136Q484 -140 481 -142Q476 -134 462 -124ZM421 6Q404 6 389 4Q374 1 363 -5Q352 -11 345 -21Q339 -32 339 -47Q339 -66 346 -90L355 -89Q354 -87 354 -84Q354 -82 354 -78Q354 -59 371 -52Q380 -48 396 -46Q411 -45 432 -45Q452 -45 472 -47Q493 -50 512 -54Q532 -58 548 -63Q564 -68 576 -74Q585 -80 592 -86Q600 -92 605 -99Q610 -107 614 -115L621 -114L618 -105Q623 -101 631 -100Q639 -98 649 -98Q654 -98 656 -93Q658 -89 658 -81Q658 -72 656 -67Q653 -62 649 -59Q645 -57 641 -57Q628 -57 620 -64Q613 -70 610 -81Q603 -64 593 -51Q582 -39 568 -31Q554 -22 534 -16Q523 -10 509 -6Q496 -2 481 0Q466 3 451 5Q436 6 421 6ZM650 -223Q644 -228 640 -232Q637 -235 634 -238Q631 -240 627 -243V-245Q629 -248 632 -252Q635 -256 639 -260Q643 -264 646 -267Q649 -270 650 -271H653Q659 -267 663 -264Q668 -260 670 -257Q673 -261 676 -265Q680 -269 683 -272Q686 -274 688 -276H690Q700 -269 705 -264Q711 -259 711 -253Q711 -247 704 -241Q698 -234 689 -228H686Q682 -232 678 -236Q674 -239 671 -242Q666 -233 652 -223ZM641 -57Q632 -57 632 -74Q632 -84 636 -91Q641 -98 649 -98Q656 -98 664 -100Q672 -102 676 -107Q682 -112 682 -121Q682 -124 681 -127Q680 -130 679 -132Q676 -130 670 -128Q664 -126 657 -126Q651 -126 646 -129Q640 -131 636 -136Q632 -141 632 -148Q632 -153 634 -158Q636 -164 638 -169L647 -185Q650 -192 655 -195Q660 -199 666 -199Q677 -199 684 -192Q691 -185 695 -174Q698 -164 698 -152Q698 -135 694 -118Q689 -101 681 -86Q672 -72 663 -65Q653 -57 641 -57ZM777 0Q757 0 748 -14Q739 -28 739 -58Q739 -69 739 -80Q740 -90 740 -101Q741 -112 742 -123Q742 -134 744 -146Q744 -161 746 -174Q748 -186 751 -198Q754 -210 759 -221L765 -220Q764 -213 762 -201Q761 -189 760 -174Q758 -159 758 -142Q757 -124 757 -106Q757 -94 758 -84Q760 -74 763 -66Q767 -59 773 -55Q780 -51 789 -51Q795 -51 797 -46Q800 -40 800 -30Q800 -20 797 -14Q794 -7 789 -4Q784 0 777 0ZM806 72Q801 66 797 63Q794 59 791 57Q788 54 784 52V49Q786 47 789 43Q792 39 796 35Q800 31 803 28Q806 25 807 24H810Q816 28 820 31Q824 34 827 37Q832 31 837 26Q842 20 844 19H847Q857 26 862 31Q868 36 868 42Q868 47 861 54Q855 60 846 67H844Q838 62 835 59Q832 56 828 53Q823 61 808 72ZM777 0Q772 0 770 -3Q768 -6 767 -11Q766 -16 766 -22Q766 -33 769 -39Q773 -46 778 -48Q784 -51 789 -51Q798 -51 805 -55Q812 -60 817 -67L822 -74Q825 -78 828 -80Q830 -82 834 -82Q836 -82 838 -81Q841 -80 843 -80Q846 -78 848 -78Q851 -77 854 -77Q858 -77 860 -72Q863 -68 863 -60Q863 -48 858 -42Q852 -36 845 -36Q840 -36 836 -38Q832 -40 826 -44Q824 -46 822 -46Q820 -46 818 -42Q816 -38 812 -31Q808 -24 805 -18Q801 -12 796 -8Q792 -4 788 -2Q782 0 777 0ZM845 -36Q842 -36 839 -40Q836 -44 836 -53Q836 -62 839 -67Q842 -72 846 -74Q850 -77 854 -77Q870 -77 873 -100Q874 -110 875 -127Q876 -144 876 -168Q876 -178 877 -185Q877 -193 878 -200Q880 -207 881 -215Q883 -223 886 -232Q890 -241 894 -252L900 -250Q899 -242 898 -231Q896 -219 896 -203L892 -145Q892 -130 890 -117Q888 -104 885 -93Q882 -82 878 -70Q871 -53 863 -45Q855 -36 845 -36ZM1033 90Q1014 90 1001 84Q989 78 981 69Q974 59 970 47Q967 35 967 23Q967 -3 974 -28Q981 -54 994 -79L1002 -76Q995 -61 991 -46Q987 -32 987 -16Q987 -1 992 9Q996 20 1005 25Q1013 31 1023 34Q1034 36 1045 36Q1064 36 1079 31Q1094 26 1104 17Q1114 9 1120 0Q1128 -9 1131 -20Q1134 -30 1136 -44Q1138 -58 1138 -74Q1140 -110 1141 -135Q1142 -160 1142 -176Q1143 -192 1144 -201Q1144 -214 1146 -224Q1147 -233 1149 -242Q1151 -250 1154 -259Q1158 -268 1163 -282L1169 -280Q1168 -274 1166 -264Q1165 -252 1164 -235Q1162 -218 1162 -193Q1161 -178 1161 -166Q1160 -155 1160 -145Q1160 -134 1159 -125Q1158 -115 1158 -104Q1156 -84 1154 -67Q1152 -50 1149 -36Q1146 -22 1141 -8Q1136 5 1130 19Q1120 40 1106 56Q1092 72 1073 81Q1055 90 1033 90ZM1247 0Q1228 0 1218 -14Q1209 -28 1209 -58Q1209 -69 1210 -80Q1210 -90 1211 -101Q1212 -112 1212 -123Q1213 -134 1214 -146Q1215 -161 1217 -174Q1218 -186 1221 -198Q1224 -210 1229 -221L1236 -220Q1234 -213 1233 -201Q1231 -189 1230 -174Q1229 -159 1228 -142Q1227 -124 1227 -106Q1227 -94 1229 -84Q1230 -74 1234 -66Q1238 -59 1244 -55Q1250 -51 1260 -51Q1265 -51 1268 -46Q1270 -40 1270 -30Q1270 -20 1268 -14Q1264 -7 1259 -4Q1254 0 1247 0ZM1270 -122Q1265 -127 1261 -130Q1258 -133 1254 -136Q1252 -138 1248 -141V-144Q1250 -146 1253 -150Q1256 -154 1260 -158Q1264 -162 1267 -165Q1270 -168 1271 -169H1274Q1280 -165 1284 -162Q1288 -158 1290 -156Q1294 -160 1297 -163Q1301 -167 1304 -170Q1307 -173 1308 -174H1310Q1321 -167 1326 -162Q1332 -157 1332 -151Q1332 -146 1325 -139Q1318 -132 1310 -126H1307Q1302 -131 1299 -134Q1295 -137 1292 -140Q1287 -132 1272 -122ZM1247 0Q1243 0 1241 -3Q1238 -6 1237 -11Q1236 -16 1236 -22Q1236 -33 1240 -39Q1243 -46 1249 -48Q1254 -51 1260 -51Q1269 -51 1276 -55Q1282 -60 1288 -67L1293 -74Q1296 -78 1298 -80Q1301 -82 1304 -82Q1306 -82 1309 -81Q1311 -80 1314 -80Q1316 -78 1319 -78Q1322 -77 1324 -77Q1328 -77 1331 -72Q1333 -68 1333 -60Q1333 -48 1328 -42Q1323 -36 1316 -36Q1311 -36 1306 -38Q1302 -40 1297 -44Q1295 -46 1293 -46Q1291 -46 1288 -42Q1286 -38 1283 -31Q1279 -24 1275 -18Q1271 -12 1267 -8Q1263 -4 1258 -2Q1253 0 1247 0ZM1357 50Q1352 45 1348 42Q1344 38 1342 36Q1339 33 1335 31V28Q1337 26 1340 22Q1343 18 1347 14Q1350 10 1354 7Q1357 4 1358 3H1361Q1367 7 1371 10Q1375 13 1378 16Q1381 12 1385 8Q1388 4 1391 2Q1394 -1 1395 -2H1398Q1408 4 1413 10Q1418 15 1418 20Q1418 26 1412 33Q1406 40 1396 46H1394Q1393 44 1391 42Q1389 41 1386 38Q1384 36 1379 32Q1374 40 1360 50ZM1376 85Q1373 82 1369 78Q1366 76 1363 73Q1360 70 1356 68V66Q1360 61 1364 57Q1368 52 1372 49Q1376 45 1378 44H1380Q1387 48 1392 54Q1398 59 1398 64Q1398 68 1393 73Q1389 78 1378 85ZM1316 -36Q1312 -36 1309 -40Q1307 -44 1307 -53Q1307 -62 1311 -70Q1316 -77 1324 -77Q1332 -77 1337 -80Q1342 -83 1344 -88Q1347 -93 1348 -98Q1348 -105 1351 -113Q1353 -122 1356 -131Q1360 -139 1363 -145L1369 -144Q1368 -142 1368 -139Q1368 -136 1368 -130Q1368 -120 1373 -114Q1378 -108 1387 -108Q1398 -108 1398 -86Q1398 -76 1394 -69Q1390 -63 1385 -60Q1380 -57 1374 -57Q1366 -57 1359 -62Q1353 -67 1350 -75Q1348 -66 1343 -57Q1339 -48 1332 -42Q1325 -36 1316 -36ZM1374 -57Q1370 -57 1366 -62Q1364 -67 1364 -79Q1364 -89 1367 -96Q1370 -102 1375 -105Q1380 -108 1387 -108Q1395 -108 1401 -110Q1408 -112 1413 -117Q1416 -119 1419 -122Q1421 -126 1424 -130Q1429 -138 1436 -138Q1438 -138 1441 -137Q1444 -136 1446 -135Q1452 -132 1458 -132Q1467 -132 1472 -138Q1478 -144 1482 -152L1487 -152Q1492 -145 1500 -145Q1508 -145 1513 -150Q1518 -156 1519 -164L1525 -164Q1526 -163 1526 -161Q1530 -158 1536 -158Q1540 -158 1542 -153Q1544 -149 1544 -142Q1544 -130 1539 -124Q1534 -118 1527 -118Q1524 -118 1521 -118Q1518 -120 1514 -122Q1510 -113 1503 -109Q1497 -106 1491 -106Q1483 -106 1476 -112Q1470 -102 1462 -98Q1455 -93 1448 -93Q1439 -93 1432 -98Q1426 -102 1423 -102Q1421 -102 1419 -100Q1418 -98 1415 -94Q1412 -90 1408 -83Q1404 -75 1399 -69Q1394 -64 1388 -60Q1382 -57 1374 -57ZM1610 -54Q1601 -54 1596 -61Q1592 -67 1592 -78Q1592 -86 1594 -96Q1596 -107 1600 -118Q1604 -129 1609 -138L1617 -136Q1616 -132 1614 -126Q1612 -120 1611 -114Q1610 -107 1610 -101Q1610 -95 1611 -91Q1612 -88 1615 -87L1622 -99Q1623 -100 1625 -100Q1631 -100 1633 -96Q1636 -92 1636 -84Q1636 -78 1633 -71Q1630 -64 1624 -59Q1618 -54 1610 -54ZM1527 -118Q1523 -118 1520 -122Q1518 -126 1518 -134Q1518 -146 1523 -152Q1528 -158 1536 -158Q1548 -158 1557 -163Q1566 -169 1575 -182Q1578 -186 1580 -188Q1581 -191 1583 -194Q1585 -197 1587 -200Q1592 -207 1600 -207Q1603 -207 1606 -206Q1609 -205 1612 -202Q1616 -200 1618 -198Q1621 -197 1624 -196L1629 -211Q1631 -212 1633 -212Q1640 -212 1642 -207Q1646 -202 1646 -196Q1646 -184 1642 -176Q1638 -167 1632 -162Q1625 -158 1617 -158Q1612 -158 1607 -159Q1602 -161 1598 -164Q1589 -171 1586 -171Q1583 -171 1580 -166Q1576 -162 1571 -154Q1565 -143 1558 -135Q1552 -126 1545 -122Q1538 -118 1527 -118ZM1840 -124Q1833 -124 1826 -124Q1819 -124 1814 -125L1814 -130Q1818 -131 1822 -132Q1827 -132 1830 -133Q1834 -137 1836 -140Q1838 -142 1840 -145Q1840 -147 1841 -149Q1841 -151 1842 -154Q1842 -159 1842 -165Q1842 -171 1843 -177Q1843 -183 1844 -188Q1844 -191 1844 -194Q1845 -196 1846 -199Q1847 -202 1849 -206Q1850 -210 1853 -214L1857 -213Q1856 -210 1855 -201Q1854 -192 1853 -175Q1853 -172 1852 -168Q1851 -164 1849 -158V-156Q1855 -164 1861 -168Q1868 -172 1875 -172Q1880 -172 1882 -169Q1885 -166 1885 -163Q1885 -157 1882 -150Q1879 -143 1873 -137Q1870 -134 1867 -132Q1864 -129 1860 -128Q1855 -126 1850 -125Q1845 -124 1840 -124ZM1842 -136Q1848 -137 1854 -139Q1860 -141 1865 -143Q1869 -146 1872 -148Q1874 -150 1874 -152Q1874 -154 1872 -155Q1870 -156 1868 -156Q1863 -156 1858 -153Q1853 -150 1847 -142Q1846 -141 1844 -139Q1843 -138 1842 -136ZM1789 6Q1772 6 1757 4Q1742 1 1731 -5Q1720 -11 1713 -21Q1707 -32 1707 -47Q1707 -66 1714 -90L1723 -89Q1722 -87 1722 -84Q1722 -82 1722 -78Q1722 -59 1739 -52Q1748 -48 1764 -46Q1779 -45 1800 -45Q1820 -45 1840 -47Q1861 -50 1880 -54Q1900 -58 1916 -63Q1932 -68 1944 -74Q1953 -80 1960 -86Q1968 -92 1973 -99Q1978 -107 1982 -115L1989 -114L1986 -105Q1991 -101 1999 -100Q2007 -98 2017 -98Q2022 -98 2024 -93Q2026 -89 2026 -81Q2026 -72 2024 -67Q2021 -62 2017 -59Q2013 -57 2009 -57Q1996 -57 1988 -64Q1981 -70 1978 -81Q1971 -64 1961 -51Q1950 -39 1936 -31Q1922 -22 1902 -16Q1891 -10 1877 -6Q1864 -2 1849 0Q1834 3 1819 5Q1804 6 1789 6ZM2022 -175Q2017 -181 2013 -184Q2010 -188 2007 -190Q2004 -192 2000 -195V-197Q2002 -200 2005 -204Q2008 -208 2012 -212Q2016 -216 2019 -219Q2022 -222 2023 -223H2026Q2036 -216 2042 -211Q2046 -206 2046 -200Q2046 -195 2040 -188Q2034 -182 2024 -175ZM2008 -57Q2005 -57 2002 -61Q2001 -63 2000 -66Q2000 -70 2000 -74Q2000 -86 2005 -92Q2010 -98 2017 -98Q2028 -98 2039 -104Q2049 -110 2058 -122Q2059 -124 2060 -126Q2061 -127 2063 -130Q2064 -132 2066 -135Q2069 -139 2071 -141Q2074 -142 2077 -142Q2079 -142 2081 -142Q2083 -141 2086 -140Q2089 -138 2092 -137Q2095 -136 2098 -136Q2101 -136 2104 -133Q2107 -130 2107 -120Q2107 -108 2102 -102Q2096 -96 2090 -96Q2081 -96 2074 -100Q2067 -104 2064 -104Q2061 -104 2055 -93Q2046 -79 2036 -69Q2030 -63 2023 -60Q2016 -57 2008 -57ZM2090 -96Q2085 -96 2083 -100Q2082 -102 2081 -106Q2080 -109 2080 -112Q2080 -124 2086 -130Q2091 -136 2098 -136Q2107 -136 2116 -140Q2125 -143 2132 -150Q2136 -154 2141 -160Q2146 -165 2150 -172Q2156 -181 2163 -185Q2170 -188 2178 -188Q2184 -188 2192 -186Q2199 -184 2205 -180Q2210 -177 2210 -172Q2210 -168 2208 -162Q2206 -156 2202 -151Q2198 -145 2193 -142Q2188 -138 2184 -138Q2179 -138 2170 -143Q2166 -145 2162 -146Q2159 -147 2156 -147Q2151 -147 2146 -144Q2142 -141 2136 -134Q2134 -130 2130 -125Q2126 -120 2123 -116Q2119 -112 2116 -108Q2110 -102 2104 -99Q2098 -96 2090 -96ZM2213 -306Q2208 -312 2204 -315Q2200 -318 2197 -321Q2194 -324 2191 -326V-328Q2192 -331 2196 -335Q2199 -339 2202 -343Q2206 -347 2209 -350Q2212 -353 2214 -354H2216Q2227 -347 2232 -342Q2237 -337 2237 -332Q2237 -326 2231 -319Q2224 -313 2215 -306ZM2196 -166Q2188 -166 2181 -168Q2173 -169 2168 -173Q2164 -176 2164 -182Q2164 -191 2169 -203Q2175 -215 2186 -229Q2198 -244 2212 -256Q2226 -268 2242 -276L2244 -273Q2244 -271 2242 -265Q2240 -260 2237 -253Q2234 -246 2232 -241Q2229 -236 2228 -234Q2216 -232 2207 -228Q2199 -224 2194 -220Q2188 -214 2185 -209Q2182 -204 2182 -199Q2182 -196 2186 -193Q2189 -190 2197 -187Q2210 -181 2210 -172Q2210 -170 2206 -168Q2202 -166 2196 -166ZM2244 16 2243 10Q2250 6 2259 -1Q2268 -8 2278 -16Q2288 -24 2298 -32Q2307 -41 2314 -48Q2322 -56 2326 -62Q2330 -68 2333 -74Q2336 -80 2339 -86Q2342 -92 2345 -99Q2348 -107 2352 -116L2360 -115Q2356 -99 2351 -83Q2346 -66 2340 -52Q2334 -37 2326 -25Q2320 -13 2313 -7Q2310 -5 2305 -3Q2299 0 2291 2Q2284 5 2275 8Q2266 10 2258 13Q2250 15 2244 16ZM2376 22 2375 16Q2386 9 2399 1Q2412 -7 2424 -15Q2437 -24 2444 -34Q2452 -43 2454 -52Q2448 -50 2444 -49Q2439 -48 2432 -48Q2426 -48 2420 -51Q2414 -53 2411 -58Q2407 -63 2407 -70Q2407 -74 2409 -80Q2410 -85 2413 -92L2422 -111Q2430 -125 2443 -125Q2452 -125 2458 -118Q2464 -111 2467 -100Q2470 -89 2470 -75Q2470 -64 2467 -53Q2465 -42 2461 -32Q2456 -22 2452 -14Q2447 -6 2443 -3Q2440 0 2432 3Q2424 7 2414 11Q2404 14 2394 17Q2384 20 2376 22ZM2456 -51Q2453 -51 2453 -54Q2453 -54 2453 -56Q2454 -57 2455 -60Q2461 -71 2464 -82Q2467 -93 2468 -102L2470 -168Q2470 -177 2472 -185Q2473 -192 2475 -200Q2477 -206 2480 -214Q2486 -234 2496 -248Q2506 -263 2518 -275Q2526 -282 2536 -291Q2546 -300 2558 -311Q2570 -322 2578 -328Q2585 -335 2591 -340Q2596 -345 2600 -348Q2604 -352 2608 -356Q2611 -359 2614 -362Q2617 -366 2620 -369L2624 -368Q2623 -364 2622 -357Q2620 -351 2617 -344Q2615 -338 2612 -332Q2609 -325 2606 -320Q2598 -311 2584 -300Q2572 -288 2556 -275Q2546 -266 2537 -258Q2527 -250 2519 -243Q2512 -236 2506 -229Q2500 -223 2496 -219Q2494 -215 2492 -211Q2490 -206 2490 -202Q2489 -190 2488 -177Q2487 -164 2486 -149Q2486 -129 2483 -113Q2481 -96 2477 -83Q2474 -71 2471 -65Q2468 -58 2464 -56Q2459 -51 2456 -51ZM2519 -291 2514 -294Q2516 -300 2521 -307Q2527 -314 2536 -323Q2545 -331 2554 -340Q2564 -348 2574 -358Q2580 -363 2584 -367Q2587 -370 2590 -372Q2592 -375 2595 -378Q2598 -380 2602 -385Q2605 -388 2607 -390Q2609 -392 2612 -394L2615 -393Q2612 -384 2611 -380Q2609 -376 2606 -372Q2600 -366 2596 -361Q2591 -357 2586 -352Q2582 -348 2576 -343Q2570 -338 2563 -332Q2543 -314 2532 -304Q2520 -293 2519 -291ZM2568 11Q2566 11 2565 11Q2563 11 2561 11L2562 4Q2576 0 2588 -4Q2600 -8 2610 -13L2615 -28Q2627 -66 2640 -82Q2654 -99 2668 -99Q2675 -99 2679 -96Q2684 -93 2686 -88Q2688 -84 2688 -78Q2693 -81 2698 -83Q2704 -84 2708 -84Q2720 -84 2726 -78Q2732 -72 2732 -63Q2732 -49 2720 -29Q2707 -9 2683 -2Q2662 3 2646 4Q2638 5 2629 6Q2620 7 2609 8Q2598 10 2588 10Q2578 11 2568 11ZM2624 -17Q2635 -22 2644 -27Q2652 -32 2659 -37Q2665 -42 2668 -48Q2672 -53 2672 -56Q2672 -59 2668 -62Q2665 -66 2659 -66Q2652 -66 2646 -61Q2642 -57 2636 -47Q2632 -38 2626 -21Q2625 -20 2625 -19Q2625 -18 2624 -17ZM2660 -13Q2676 -16 2687 -20Q2698 -24 2704 -30Q2708 -34 2710 -38Q2712 -41 2712 -44Q2712 -50 2707 -52Q2702 -54 2697 -54Q2693 -54 2689 -54Q2685 -53 2682 -51Q2679 -40 2673 -30Q2667 -20 2660 -13ZM2720 12 2718 6Q2736 -4 2752 -14Q2768 -25 2780 -37Q2792 -48 2798 -60Q2802 -69 2806 -83Q2810 -96 2814 -115L2823 -113Q2822 -103 2821 -97Q2820 -91 2820 -88Q2819 -85 2819 -84Q2819 -67 2827 -59Q2836 -51 2847 -51Q2853 -51 2856 -46Q2858 -40 2858 -30Q2858 -21 2855 -14Q2852 -7 2847 -4Q2842 0 2835 0Q2824 0 2817 -6Q2810 -12 2807 -21Q2804 -30 2804 -40H2803Q2800 -32 2796 -25Q2792 -17 2788 -11Q2784 -5 2780 -2Q2777 0 2770 2Q2763 4 2754 6Q2746 8 2737 10Q2728 11 2720 12ZM2880 -124Q2874 -130 2871 -133Q2867 -136 2864 -139Q2861 -142 2858 -144V-146Q2859 -149 2862 -153Q2866 -157 2869 -161Q2873 -165 2876 -168Q2879 -171 2881 -172H2883Q2894 -165 2899 -160Q2904 -155 2904 -150Q2904 -144 2898 -137Q2891 -131 2882 -124ZM2835 0Q2831 0 2828 -3Q2826 -6 2825 -11Q2824 -16 2824 -22Q2824 -33 2828 -39Q2831 -46 2836 -48Q2842 -51 2848 -51Q2857 -51 2863 -55Q2870 -60 2875 -67L2881 -74Q2884 -78 2886 -80Q2888 -82 2892 -82Q2894 -82 2896 -81Q2899 -80 2901 -80Q2904 -78 2907 -78Q2909 -77 2912 -77Q2916 -77 2919 -72Q2921 -68 2921 -60Q2921 -48 2916 -42Q2910 -36 2904 -36Q2898 -36 2894 -38Q2890 -40 2885 -44Q2882 -46 2880 -46Q2878 -46 2876 -42Q2874 -38 2870 -31Q2867 -24 2863 -18Q2859 -12 2854 -8Q2851 -4 2846 -2Q2841 0 2835 0ZM2904 -36Q2899 -36 2897 -41Q2894 -46 2894 -53Q2894 -65 2900 -71Q2905 -77 2912 -77Q2923 -77 2934 -83Q2944 -89 2953 -101Q2955 -104 2956 -106Q2958 -108 2959 -111Q2961 -113 2963 -116Q2965 -118 2967 -120Q2969 -120 2972 -120Q2975 -120 2980 -118Q2983 -117 2986 -116Q2988 -116 2991 -116Q2999 -116 3004 -120Q3010 -125 3015 -134L3018 -134Q3020 -132 3024 -132Q3028 -131 3032 -131Q3039 -131 3044 -138Q3050 -144 3052 -156L3061 -155Q3057 -133 3051 -119Q3046 -105 3038 -99Q3031 -93 3022 -93Q3019 -93 3016 -94Q3013 -94 3009 -95Q3003 -84 2995 -80Q2988 -75 2982 -75Q2974 -75 2968 -80Q2962 -84 2959 -84Q2956 -84 2950 -72Q2945 -64 2940 -58Q2936 -52 2931 -48Q2925 -42 2918 -39Q2912 -36 2904 -36Z';
+  PDFGen.urD = UR_D;
+  function URDU(d, x, y, h) {
+    var s = h / 490, H = d.H, X = function (v) { return n2_(x + (v + 15) * s); }, Y = function (v) { return n2_(H - (y + (v + 396) * s)); }, o = [], cx = 0, cy = 0, re = /([MLQZHV])|(-?[\d.]+)/g, t, c = '', a = [];
+    function n2_(v) { return (Math.round(v * 1000) / 1000).toString(); }
+    while ((t = re.exec(UR_D))) {
+      if (t[1]) { c = t[1]; a = []; if (c === 'Z') o.push('h'); continue; }
+      a.push(+t[2]);
+      if (c === 'H') { cx = a[0]; a = []; o.push(X(cx) + ' ' + Y(cy) + ' l'); }
+      else if (c === 'V') { cy = a[0]; a = []; o.push(X(cx) + ' ' + Y(cy) + ' l'); }
+      else if (c === 'M' && a.length === 2) { o.push(X(a[0]) + ' ' + Y(a[1]) + ' m'); cx = a[0]; cy = a[1]; a = []; c = 'L'; }
+      else if (c === 'L' && a.length === 2) { o.push(X(a[0]) + ' ' + Y(a[1]) + ' l'); cx = a[0]; cy = a[1]; a = []; }
+      else if (c === 'Q' && a.length === 4) { o.push(X(cx + 2 / 3 * (a[0] - cx)) + ' ' + Y(cy + 2 / 3 * (a[1] - cy)) + ' ' + X(a[2] + 2 / 3 * (a[0] - a[2])) + ' ' + Y(a[3] + 2 / 3 * (a[1] - a[3])) + ' ' + X(a[2]) + ' ' + Y(a[3]) + ' c'); cx = a[2]; cy = a[3]; a = []; }
+    }
+    d.op('q 0 g ' + o.join(' ') + ' f Q');
+    d.sv({ t: 'ur', x: x, y: y, k: s });          // the same name for the screen and the Print desk
+  }
   function echoBuild(r, st, logo, Lx, rows, prov, F) {
     var P = PDFGen, d = new P.Doc(), L = 50, R = 545, W = R - L, m = r.m || {}, fail = false;
     d.title = 'Echo report' + (r.name ? ' - ' + UP(r.name) : '');
     if (logo) d.setImage(logo.bytes, logo.w, logo.h);
-    function frame() { d.rect(22, 22, d.W - 44, d.H - 44, null, 0, 1.6); d.rect(25.5, 25.5, d.W - 51, d.H - 51, null, 0, 0.5); }
-    function U(x, y, s, f, size) { var w = d.text(x, y, s, f, size); d.line(x, y + 1.6, x + w, y + 1.6, 0.6); return w; }
+    function frame() { return; d.rect(22, 22, d.W - 44, d.H - 44, null, 0, 1.6); d.rect(25.5, 25.5, d.W - 51, d.H - 51, null, 0, 0.5); }
+    function U(x, y, s, f, size) { return d.text(x, y, s, f, size); }
     var HT = 38, K = ECHO_HK;
     function hy(v) { return HT + (v - HT) * K; }      // a heading position, the heading drawn K smaller from its top
-    function heading() {                              // the hospital heading (page 1, and again on a page 2)
-      frame();
-      if (logo) { var lh0 = Math.min(56, 54 * logo.h / logo.w) * K, lw0 = lh0 * logo.w / logo.h; d.image(73 - lw0 / 2, HT, lw0, lh0); }   // the logo in proportion (17-11-2026), above the double line
-      /* 19-11-2026: CARDIAC EMERGENCY CENTRE large and bold; the hospital and the phone / email lines smaller, in dark grey */
-      var cx = QR_ON && RC_V63 && codeOf(r) ? 301.8 : 324, h1 = 'SINDH GOVERNMENT HOSPITAL LIAQUATABAD, KARACHI', t1 = 10.5 * K, cec = 'CARDIAC EMERGENCY CENTRE (CEC)', t2 = 19.5 * K;   // V7.1 (item 131): with the QR on the right, the heading sits midway between the logo and the QR
-      while (P.width(h1, 'B', t1) > 400 * K) t1 -= 0.25;
-      while (P.width(cec, 'B', t2) > 415 * K) t2 -= 0.25;
-      d.text(cx, hy(52), h1, 'B', t1, 'center', 0.22, 0.4);
-      d.textS(cx - P.width(cec, 'B', t2) / 2, hy(74.5), cec, 'B', t2, 0.5);
-      d.text(cx, hy(90), 'Phone No. ' + (st.phone || '021-99334317') + '    |    Email: ' + (st.email || 'sghlliaquatabad10no@gmail.com'), 'R', 8.5 * K, 'center', 0.22);
-      d.line(44, hy(100), 551, hy(100), 1.6); d.line(44, hy(103.5), 551, hy(103.5), 0.5);
+    function heading() {
+      if (logo) { var lh0 = 54, lw0 = lh0 * logo.w / logo.h; d.image(L, 26, lw0, lh0); }
+      URDU(d, 104, 25, 24);
+      d.text(105, 61, 'Sindh Government Hospital Liaquatabad', 'HB', 11.5);
+      d.text(104.5, 83, 'Cardiac Emergency Centre (CEC)', 'HB', 22);
+      d.line(L, 93, R, 93, 1.2);
+      d.text(318, 104.5, 'Liaquatabad No. 10, Karachi, Pakistan', 'R', 9.5);
+      d.text(318, 115.5, 'Telephone: ' + (st.phone || '021-99334317'), 'R', 9.5);
+      d.text(318, 126.5, 'Email: ' + (st.email || 'sghlliaquatabad10no@gmail.com'), 'R', 9.5);
+      d.line(L, 132.5, R, 132.5, 1.2);
     }
-    var DY = hy(100) - 100;                           // the parts below the heading move up by what it saved
-    heading();
-    d.rect(162, 112 + DY, 271, 27, null, 0, 1.2); d.rect(165, 115 + DY, 265, 21, null, 0, 0.5);
-    d.text(297.6, 130 + DY, 'ECHOCARDIOGRAPHY REPORT', 'HB', 12, 'center', 0, 2.4);
-    var date = r.date ? dmy(r.date).replace(/-/g, '/') : '', age = String(r.age || '').trim();
-    var y = 160 + DY;
-    d.text(L, y, 'Name:', 'B', 10); (function () { var n22 = window.CEC_SO22 !== false, WN = n22 ? R - L - 36 : 214, nm = UP(r.name || ''), so = n22 && r.so ? UP(r.so) : '', z = 10.5; if (!so) return d.text(L + 36, y, P.fit(nm, 'B', 10.5, n22 ? WN : 200), 'B', 10.5); while (z > 8 && P.width(nm + '  ' + so, 'B', z) > WN - 6) z -= 0.25; var aw = WN - 11, nw = P.width(nm, 'B', z), sw = P.width(so, 'B', z), n1 = P.fit(nm, 'B', z, nw + sw <= aw ? nw + 1 : Math.min(nw + 1, Math.max(aw * 0.6, aw - Math.min(sw, aw * 0.3)))); d.text(L + 36, y, n1, 'B', z); var w1 = P.width(n1, 'B', z) + 5; if (w1 < WN - 14) d.text(L + 36 + w1, y, P.fit(so, 'B', z, WN - 3 - w1), 'B', z); })();   // Bruce 2.2: + S/O (its own text: the HOD's change check skips it)
-    if (window.CEC_SO22 !== false) { d.text(L, 130 + DY, 'Date:', 'B', 10); d.text(L + 30, 130 + DY, date, 'B', 10.5); }   // Bruce 2.2: the Date beside the title; the Name line runs to Age
-    else { d.text(300, y, 'Date:', 'B', 10); d.text(330, y, date, 'B', 10.5); }
-    var NA22 = window.CEC_SO22 !== false, ageT = age ? age + (/^\d+$/.test(age) ? ' yrs' : '') : '';   // Bruce 2.2 (his words: "Make full name above with everything else fit below"): Age goes down beside Gender
-    if (!NA22) { d.text(430, y, 'Age:', 'B', 10); d.text(456, y, ageT, 'B', 10.5); }
-    y += 17;
-    if (window.CEC_CN21 !== false) { d.text(L, y, 'Contact No.:', 'B', 10); d.text(L + 63, y, P.fit(r.mob || '-', 'B', 10.5, NA22 ? 140 : 220), 'B', 10.5); }   // Bruce 2.1.1 (his answers 15-12-2026): the patient's number in place of the Ref Physician
-    else { d.text(L, y, 'Ref Physician:', 'B', 10); d.text(L + 70, y, P.fit(r.ref || '', 'B', 10.5, NA22 ? 133 : 220), 'B', 10.5); }
-    if (NA22) {
-      if (r.mr) { d.text(262, y, 'MR No.:', 'B', 10); d.text(304, y, P.fit(UP(r.mr), 'B', 10.5, 74), 'B', 10.5); }
-      d.text(386, y, 'Age:', 'B', 10); d.text(411, y, P.fit(ageT, 'B', 10.5, 52), 'B', 10.5);
-      if (r.sex) { var gw22 = sexWord(r.sex), gx22 = Math.min(468, R - 39 - P.width(gw22, 'B', 10.5)); d.text(gx22, y, 'Gender:', 'B', 10); d.text(gx22 + 39, y, gw22, 'B', 10.5); }
-    } else {
-    if (r.mr) { d.text(300, y, 'MR No.:', 'B', 10); d.text(342, y, P.fit(UP(r.mr), 'B', 10.5, 120), 'B', 10.5); }
-    if (r.sex) { d.text(430, y, 'Gender:', 'B', 10); d.text(470, y, sexWord(r.sex), 'B', 10.5); }
+    var DY = 26; heading();
+    var date = r.date ? dmy(r.date) : '', age = String(r.age || '').trim(), ageT = age ? age + (/^\d+$/.test(age) ? ' yrs' : '') : '';
+    d.text(L + 1, 149, 'ECHOCARDIOGRAPHY REPORT', 'B', 14);
+    var kx = 280, vx = 345, y = 148, VW = R - vx, so = r.so ? UP(r.so) : '', sm = /^([SDW]\/O)\s+(.*)$/.exec(so);
+    function kv(k, v, f) {                            // a long name goes on in a second line, it is not cut
+      var z = 11; f = f || 'R'; d.text(kx, y, k + ':', 'R', 11);
+      while (z > 9.5 && P.width(v, f, z) > VW) z -= 0.25;
+      var l = P.width(v, f, z) > VW ? P.wrap(v, f, z, VW) : [v]; if (l.length > 2) l = [l[0], l.slice(1).join(' ')];
+      l.forEach(function (t, i) { if (i) y += 11; d.text(vx, y, P.fit(t, f, z, VW), f, z); }); y += 14;
     }
-    y += 19;
-    U(L, y, 'M. Mode 2/D', 'B', 10);
-    y += 17;
-    U(L, y, 'Measurements', 'R', 9.5); d.text(R, y, 'Figures in brackets are normal values', 'R', 9.5, 'right');
-    /* the measurement table, as on the CEC's report; 19-11-2026: every value with its unit (mm, %) */
+    function sh(x, v, w) { var z = 10.5; while (z > 6.5 && P.width(v, 'H', z) > w) z -= 0.25; d.text(x, y, P.fit(v, 'H', z, w), 'H', z); }   // made smaller before it is cut
+    d.text(kx, y, 'MR No.:', 'R', 11); sh(vx, UP(r.mr || '-'), 46);
+    d.text(vx + 49, y, 'Age:', 'R', 11); sh(vx + 73, ageT, 36);
+    if (r.sex) { d.text(vx + 114, y, 'Gender:', 'R', 11); sh(vx + 153, sexWord(r.sex), 47); }
+    y += 14;
+    kv('Name', UP(r.name || ''));
+    if (sm) kv(sm[1], sm[2]); else if (so) kv('S/O', so);
+    kv('Contact No.', r.mob || '-', 'H');
+    y += 0;
+    var bt = y - 5, bh = 31, bx = 455;
+    d.rect(L, bt, W, bh, null, 0, 1.2); d.line(bx, bt, bx, bt + bh, 1.2);
+    d.text(L + 6, bt + 12, 'Examination:', 'R', 11); d.text(L + 21, bt + 25.5, 'ECHOCARDIOGRAPHY - M. MODE 2/D', 'R', 11);
+    d.text((bx + R) / 2, bt + 12, 'Date', 'R', 11, 'center'); d.text((bx + R) / 2, bt + 25.5, date, 'H', 10.5, 'center');
+    y = bt + bh + 15;
+    d.text(L + 2, y, 'Measurements:', 'R', 11); d.text(R, y, 'Figures in brackets are normal values', 'R', 9.5, 'right');
     var ty = y + 6, rh = 15, c1 = 158, c2 = 345, mv = function (k) { return String(m[k] || '').trim(); };
     d.line(L, ty, R, ty, 0.9);
     for (var ri = 1; ri <= 5; ri++) d.line(ri <= 2 ? c1 : L, ty + ri * rh, R, ty + ri * rh, ri === 5 ? 0.9 : 0.5);
@@ -5069,9 +5084,9 @@ var CEC = (function () {
     cell(c2, ty + 4 * rh, 'Right Atrium (<44 mm)', echoUnit(mv('ra'), 'mm'), c2 + 140);   // V3.7: the free cell beside Left Atrium (the report does not grow)
     cell(L, ty + 5 * rh, 'Right Ventricle (<25 mm)', echoUnit(mv('rv'), 'mm'), L + 108);
     cell(c2, ty + 5 * rh, 'Aortic (<40 mm)', echoUnit(mv('ao'), 'mm'), c2 + 140);
-    y = ty + 5 * rh + 22;
+    y = ty + 5 * rh + 17;
     /* The written parts, all in F.fs. One page: the signatures as low as the border allows. */
-    var FS = F.fs, SIGN_ONE = d.H - 48, SIGN_LAST = d.H - 60, PAGE_END = d.H - 62, SGAP = 26;   // SGAP: the findings end this far above the signatures
+    var FS = F.fs, SIGN_ONE = d.H - 52, SIGN_LAST = d.H - 60, PAGE_END = d.H - 62, SGAP = 26;   // SGAP: the findings end this far above the signatures
     function lhOf(s) { return s * (ECHO_LH - Math.max(0, 10 - s) * 0.03); }   // small text (a long report): lines a little closer
     function linesOf(arr, f, s, ind) { var n = 0; arr.forEach(function (t) { n += P.wrap(t, f || 'R', s, W - (ind || 0)).length; }); return n; }
     function patientLine() {                          // a page 2 (a very long report only): who the report is for
@@ -5084,19 +5099,19 @@ var CEC = (function () {
     }
     function newPage() { d.addPage(); heading(); y = patientLine(); }
     function room(hh) { if (F.mode === 'flow' && y + hh > PAGE_END) newPage(); }
-    function head(t, s) { room(lhOf(s) * 2 + 4); U(L, y, t, 'B', s + 0.5); y += lhOf(s) + 3; }
+    function head(t, s) { room(lhOf(s) * 2 + 4); d.text(L + 2, y, t, /FINAL/.test(t) ? 'B' : 'R', s + 0.5); y += lhOf(s) + 0.5; }
     function para(arr, f, numbered, s) {
       arr.forEach(function (t, i) {
-        var ind = numbered ? 18 : 0, ws = P.wrap(t, f || 'R', s, W - ind);
+        var ind = numbered ? 18 : 0, ws = P.wrap(t, f || 'R', s, W - ind - 6);
         room(ws.length * lhOf(s));
-        if (numbered) d.text(L + 2, y, (i + 1) + '.', f || 'R', s);
-        ws.forEach(function (w) { d.text(L + ind, y, w, f || 'R', s); y += lhOf(s); });
+        if (numbered) d.text(L + 6, y, (i + 1) + '.', f || 'R', s);
+        ws.forEach(function (w) { d.text(L + 6 + ind, y, w, f || 'R', s); y += lhOf(s); });
       });
     }
     function cols(arr, s) {                           // "E = 1.05 m/s|A = 1.20 m/s": two columns
       arr.forEach(function (t) {
         var p = t.split('|');
-        if (p.length > 1) { d.text(L, y, p[0], 'R', s); d.text(L + 170, y, p[1], 'R', s); } else P.wrap(t, 'R', s, W).forEach(function (w, k) { if (k) y += lhOf(s); d.text(L, y, w, 'R', s); });
+        if (p.length > 1) { d.text(L + 6, y, p[0], 'R', s); d.text(L + 170, y, p[1], 'R', s); } else P.wrap(t, 'R', s, W).forEach(function (w, k) { if (k) y += lhOf(s); d.text(L + 6, y, w, 'R', s); });
         y += lhOf(s);
       });
     }
@@ -5116,16 +5131,16 @@ var CEC = (function () {
       var LB = Math.min(FS * 9.5, Math.max.apply(null, rows.map(function (x) { return P.width(x.l + ':', 'B', FS); })) + 10);
       rows.forEach(function (x, i) {
         if (i) gapRow();
-        var ws = P.wrap(x.t.join(' '), 'R', FS, W - LB);
+        var ws = P.wrap(x.t.join(' '), 'R', FS, W - LB - 6);
         room(ws.length * lhF);
-        d.text(L, y, x.l + ':', 'B', FS);
-        ws.forEach(function (w) { d.text(L + LB, y, w, 'R', FS); y += lhF; });
+        d.text(L + 6, y, x.l + ':', 'R', FS);
+        ws.forEach(function (w) { d.text(L + 6 + LB, y, w, 'R', FS); y += lhF; });
         y += 2;
       });
       y += 4;
     }
-    gapBefore(); head('Doppler:', FS); room(lhF); d.text(L, y, 'Flow Abnormality (Color Flow Mapping)', 'R', FS - 0.5); y += lhF;
-    para(Lx.dp, 'B', false, FS); y += 6;
+    gapBefore(); head('Doppler:', FS); room(lhF); d.text(L + 6, y, 'Flow Abnormality (Color Flow Mapping)', 'R', FS - 0.5); y += lhF;
+    para(Lx.dp, 'R', false, FS); y += 6;
     if (Lx.ifl.length) { gapBefore(); room(lhF + 4 + linesOf(Lx.ifl, 'R', FS) * lhF); head('Mitral Inflow Show', FS); cols(Lx.ifl, FS); y += 4; }
     if (Lx.rv.length) { gapBefore(); room(lhF + 4 + linesOf(Lx.rv, 'R', FS) * lhF); head('Estimation RV/MPA Pressure (mmHg)', FS); cols(Lx.rv, FS); y += 6; }
     if (Lx.fin.length || prov) {
@@ -5143,7 +5158,7 @@ var CEC = (function () {
     for (var pi = 0; pi < np; pi++) {
       d.usePage(pi);
       readerFoot(d, r, pi, np, 265, d.H - 28.5, 7, d.H - 31, 9);   // V6.2 (items 107, 108): the reader's line (with the page number); before: 'Page x of n' at H - 31
-      if (RC_V63) { var ecd = codeOf(r); codeV(d, ecd, 38, 168.5 + DY); codeH(d, ecd, 73, hy(103.5) + 8.5); codeQr(d, ecd, 551 - 42, Math.round(HT + 28 * K - 21), 42); }   // V6.3 (item 113); V7.1 (item 131): the QR, top right
+      if (RC_V63) { var ecd = codeOf(r); codeV(d, ecd, 38, 156); codeH(d, ecd, L + (logo ? 27 * logo.w / logo.h : 22), 88); codeQr(d, ecd, R - 46, 32, 46); }   // V6.3 (item 113); V7.1 (item 131): the QR, top right
       if (DEMO.on) d.mark(0, 0, d.W, d.H, [786]);
     }
     d.usePage(np - 1);
@@ -6372,7 +6387,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Cournand 1.4 (27-12-2026 12:00)';
+  var APP_VER = 'CEC Cournand 1.5 (27-12-2026 18:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -7512,7 +7527,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var UPD_KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEf9Oy8t1gWxQ7o3tGI37/Ercn7ibfqPejADCJf8bIIp7jGP8rbXmc3ksXHoW/uSqcgrpOItwyTEKUliFQzUT2qg==';
   /* The way back: pages of the hospital from before the signature, each known by its own SHA-256. When the server is put back to one of these versions the phones may go back too, also without an approval
      (such a server knows none). Every new version adds the page that was live before it, so going back always works. */
-  var UPD_OLD = { 'CEC Cournand 1.3 (27-12-2026 09:00)': 'dd65a74446a7004f0bbc9966533547fe41ea5ae969c47c7ee2d04352963a3878', 'CEC Cournand 1.2 (27-12-2026 04:00)': '638782629a9caa478cb428b1563f3d27f60b6af31a1a290ef8ad93e36e16775b', 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
+  var UPD_OLD = { 'CEC Cournand 1.4 (27-12-2026 12:00)': 'af6546f7ac570998429ed0a1cddcb1a9fbce687b4ec638e5ab2ba3508ea7a690', 'CEC Cournand 1.3 (27-12-2026 09:00)': 'dd65a74446a7004f0bbc9966533547fe41ea5ae969c47c7ee2d04352963a3878', 'CEC Cournand 1.2 (27-12-2026 04:00)': '638782629a9caa478cb428b1563f3d27f60b6af31a1a290ef8ad93e36e16775b', 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
   function updBack() { return Object.prototype.hasOwnProperty.call(UPD_OLD, S.serverVer) ? UPD_OLD[S.serverVer] : ''; }
   function updMay() { return S.updOk || updBack(); }
   var UV = { busy: false, shown: false, wait: 0, fail: 0 };
@@ -14920,8 +14935,41 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return Promise.resolve(CEC.svgOf('echoPdf', [echoDated(r), S.settings, logoBytes()]));
   }
   function sgTexts(root) { return Array.prototype.map.call((root || document).querySelectorAll('text'), function (t) { return String(t.textContent || '').trim(); }).filter(Boolean); }
+  /* Cournand 1.5: an Echo report changed after it was signed. Its body is compared word by word, in order: a new word, or the place where a word is gone, turns its
+     line red. The patient's details are compared by their values. So a report signed in the old look (lines cut differently) shows only what was really changed. */
+  function sgMark15(els, signed) {
+    var tx = function (t) { return String(t.textContent || '').trim(); }, n = 0, red = function (t) { if (!t.classList.contains('sgchg')) { t.classList.add('sgchg'); n++; } };
+    var norm = function (s) { return s.replace(/(\d)\/(\d\d)\/(\d{4})/g, '$1-$2-$3').replace(/\byrs\b/g, 'years'); }, ws = function (s) { return norm(s).split(/\s+/).filter(Boolean).map(function (w) { return w.replace(/:$/, ''); }).filter(Boolean); };
+    var at = function (L) { for (var i = 0; i < L.length; i++) if (/^Measurements:?$/.test(L[i])) return i; return -1; };
+    var old = signed.split('\u0001').map(function (t) { return t.trim(); }).filter(Boolean), nu = els.map(tx), a0 = at(old), b0 = at(nu); if (a0 < 0 || b0 < 0) return -1;
+    /* the heading, the code and the patient's line that stand again on every further page are not the report's words */
+    var body = function (L, a) { var o = [], pl = 0; for (var i = a; i < L.length; i++) { var t = L[i];
+      if (/^(Page \d+ of \d+|CEC-[A-Z0-9]+|SINDH GOVERNMENT HOSPITAL LIAQUATABAD.*|CARDIAC EMERGENCY CENTRE \(CEC\)|Liaquatabad No\. 10, Karachi, Pakistan|Phone No\. .*|Telephone: .*|Email: .*)$/i.test(t)) continue;
+      if (t === 'Name:') pl = 1; if (pl) { if (pl === 2) pl = 0; else if (t === 'Date:') pl = 2; continue; } o.push(i); } return o; };
+    var bag = {}, cut = [], og = []; old.slice(0, a0).forEach(function (t) { t = norm(t); bag[t] = 1; if (/(…|\.\.\.?)$/.test(t)) cut.push(t.replace(/(…|\.\.\.?)$/, '').trim()); });
+    old.slice(0, a0).concat(['Date']).forEach(function (t) { if (/:$/.test(t) || t === 'Date') { bag[norm(og.join(' '))] = 1; og = []; } else og.push(t); });   // a long name in two lines
+    var i, j, h0 = nu.indexOf('Examination:'), h1 = nu.indexOf('ECHOCARDIOGRAPHY REPORT'), grp = [], skip = false;
+    var done = function () { if (!grp.length) return; var v = norm(grp.map(function (k) { return nu[k]; }).join(' ')); if (!skip && !bag[v] && !cut.some(function (c) { return c.length > 5 && v.indexOf(c) === 0; })) grp.forEach(function (k) { red(els[k]); }); grp = []; };
+    for (i = h1 + 1; i < b0; i++) {                         // name, age, MR No., gender and the date, each value whole (a long name has two lines); not the Contact No. and S/O (looked up, not signed)
+      if (/:$/.test(nu[i]) || nu[i] === 'Date') { done(); skip = nu[i] === 'Contact No.:' || /^[SDW]\/O:$/.test(nu[i]); continue; }
+      if (i > h0 && /^ECHOCARDIOGRAPHY/.test(nu[i])) continue;
+      if (nu[i] === '-') continue; grp.push(i);
+    }
+    done();
+    var A = [], B = [], E = []; body(old, a0).forEach(function (k) { A = A.concat(ws(old[k])); }); body(nu, b0).forEach(function (k) { ws(nu[k]).forEach(function (w) { B.push(w); E.push(els[k]); }); });
+    var N = A.length, M = B.length, T = []; for (i = 0; i <= N; i++) T.push(new Uint16Array(M + 1));
+    for (i = N - 1; i >= 0; i--) for (j = M - 1; j >= 0; j--) T[i][j] = A[i] === B[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+    i = j = 0; var gone = 0, came = 0, close = function () { if (gone && !came) { if (j > 0) red(E[j - 1]); if (j < M) red(E[j]); } gone = came = 0; };
+    while (i < N || j < M) {
+      if (i < N && j < M && A[i] === B[j]) { close(); i++; j++; }
+      else if (j < M && (i >= N || T[i][j + 1] >= T[i + 1][j])) { red(E[j]); came = 1; j++; }
+      else { gone = 1; i++; }
+    }
+    close(); return n;
+  }
   function sgMark(root, signed) {                           // the words that are not in the version she signed: red and blinking
-    var bag = {}, n = 0;
+    var bag = {}, n = 0, e15 = Array.prototype.filter.call(root.querySelectorAll('text'), function (t) { return String(t.textContent || '').trim(); });
+    if (signed && e15.some(function (t) { return String(t.textContent).trim() === 'Examination:'; })) { var n15 = sgMark15(e15, String(signed)); if (n15 >= 0) return n15; }
     String(signed || '').split('\u0001').forEach(function (t) { t = t.trim(); if (t) bag[t] = (bag[t] || 0) + 1; });
     var cn = 0; Array.prototype.forEach.call(root.querySelectorAll('text'), function (t) { var k = String(t.textContent || '').trim(); if (!k) return; if (k === 'Contact No.:' || /^[SDW]\/O:$/.test(k)) { cn = 2; } if (/^[SDW]\/O ./.test(k)) { if (bag[k]) bag[k]--; return; } if (cn > 0) { cn--; if (bag[k]) bag[k]--; return; } if (bag[k]) bag[k]--; else { t.classList.add('sgchg'); n++; } });   // 2.1.1: the Contact No. line (label and number) is not a change
     return n;
@@ -24498,7 +24546,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var a = [], rm = repMay13(); if (rm) a.push(['Search', 'Finds reports first. Then it asks if you want to look into the entry register too.']);
     if (S.me && S.me.approved && S.me.role === 'doctor' && !isPrintId()) a.push(['B-Loops', 'Every doctor of CEC can watch them. Play is ready as soon as the first one is on the phone.']); else if (canEchoPr()) a.push(['B-Loops', 'Play is ready as soon as the first one is on the phone.']);
     a.push(['Lists', 'Full names and MR numbers, and the right kind of patient in the ECG and Blood Sugar lists.']);
-    if (!isPrintId()) a.unshift(['Codes', 'A forgotten password: the code now comes by e-mail. No e-mail? Ask for an SMS.']);
+    if (!isPrintId()) a.unshift(['Echo report', 'New look, like the ultrasound report.'], ['Codes', 'A forgotten password: the code now comes by e-mail. No e-mail? Ask for an SMS.']);
     return a;
   }
   /* ---------- joining SGHL Hub, prepared and switched off (hub.gs). The page is told S.state.hub only for the parts that are switched on;
@@ -25266,4 +25314,4 @@ if (typeof module !== 'undefined') module.exports = CEC;
 </script>
 </body>
 </html>
-<!--SGHL1 s/y99EzOm/kquqZDT8vb644p+p54UBijr7ISB6X+g4MlTDgogi+mx5QmHiEyqj4okoDf3lSQ6PtFhX2QkT8tow==-->
+<!--SGHL1 Lt9waHexc4W3ZgRJ0WF0UTDdCrfmNooayaNPGVSBdAVtflu3AOLxI3VjqPoYJFwMYQzNFSPiNXy43XtAKTDx4Q==-->
