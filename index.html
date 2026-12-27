@@ -6372,7 +6372,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;   // V4.7.4: the real clock (a practice sign-in's Practice clock shifts Date)
   function rNow() { return window.__cecRealDate.now(); }
   /* 14-11-2026: the version of this page (Index.html / phone app) and of the server (Code.gs). Both come from the same build, so they must be the same. */
-  var APP_VER = 'CEC Cournand 1.3 (27-12-2026 09:00)';
+  var APP_VER = 'CEC Cournand 1.4 (27-12-2026 12:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }   // the build time, in time order
   /* 18-11-2026 (night): shown as "CEC V2.1" (versions before V2.1 were named by their date) */
@@ -7512,7 +7512,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var UPD_KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEf9Oy8t1gWxQ7o3tGI37/Ercn7ibfqPejADCJf8bIIp7jGP8rbXmc3ksXHoW/uSqcgrpOItwyTEKUliFQzUT2qg==';
   /* The way back: pages of the hospital from before the signature, each known by its own SHA-256. When the server is put back to one of these versions the phones may go back too, also without an approval
      (such a server knows none). Every new version adds the page that was live before it, so going back always works. */
-  var UPD_OLD = { 'CEC Cournand 1.2 (27-12-2026 04:00)': '638782629a9caa478cb428b1563f3d27f60b6af31a1a290ef8ad93e36e16775b', 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
+  var UPD_OLD = { 'CEC Cournand 1.3 (27-12-2026 09:00)': 'dd65a74446a7004f0bbc9966533547fe41ea5ae969c47c7ee2d04352963a3878', 'CEC Cournand 1.2 (27-12-2026 04:00)': '638782629a9caa478cb428b1563f3d27f60b6af31a1a290ef8ad93e36e16775b', 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
   function updBack() { return Object.prototype.hasOwnProperty.call(UPD_OLD, S.serverVer) ? UPD_OLD[S.serverVer] : ''; }
   function updMay() { return S.updOk || updBack(); }
   var UV = { busy: false, shown: false, wait: 0, fail: 0 };
@@ -24064,7 +24064,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function crnContactHtml(out) {
     var me = S.me, c = S.ct = S.ct || {}, step = me.mailOk ? 2 : 1;
     var top = '<p class="small" style="margin:0 0 4px"><b>Step ' + step + ' of 3.</b> ' + (step === 1 ? 'Your e-mail address, for a new password if you forget it.' : 'Your mobile number, for the codes by SMS.') + ' This is asked once.</p>';
-    if (c.code) return crnCard('Enter the code', top + '<p class="small">A 6-digit code was sent to <b>' + h(c.to) + '</b>. It works for ' + S.crnGate.min + ' minutes.</p>' + crnIn('ctCode', 'Code', 'inputmode="numeric" maxlength="6" autocomplete="one-time-code"') + crnBtn('ct-ok', 'Confirm', 'pri block') + crnBtn('ct-back', 'Change it or send again') + out);
+    if (c.code) return crnCard('Enter the code', top + '<p class="small">A 6-digit code was sent to <b>' + h(c.to) + '</b>. It works for ' + S.crnGate.min + ' minutes.</p>' + crnIn('ctCode', 'Code', 'inputmode="numeric" maxlength="6" autocomplete="one-time-code"') + crnBtn('ct-ok', 'Confirm', 'pri block') + crnBtn('ct-back', 'Change it or send again') + (c.code === 'tel' ? crnBtn('ct-later', 'No SMS came: go on, check it later') : '') + out);
     return crnCard('Link your e-mail and mobile number', top + (step === 1 ? crnIn('ctMail', 'E-mail address', 'type="email" autocapitalize="none" autocomplete="email" value="' + h(c.mail || me.email || '') + '"') : crnIn('ctTel', 'Mobile number', 'type="tel" inputmode="numeric" autocomplete="tel" placeholder="03001234567" value="' + h(c.tel || '') + '"')) +
       (c.pw ? '' : crnIn('ctPw', 'Your password', 'type="password" autocomplete="current-password"')) + crnBtn('ct-send', step === 1 ? 'Send me the code' : 'Next', 'pri block') + out);
   }
@@ -24124,7 +24124,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     modal(tel ? 'Mobile number' : 'E-mail address', (tel ? crnIn('chTo', 'New mobile number', 'type="tel" inputmode="numeric" placeholder="03001234567"') : crnIn('chTo', 'New e-mail address', 'type="email" autocapitalize="none"')) + crnIn('chPw', 'Your password', 'type="password" autocomplete="current-password"'), [{ label: 'Cancel', value: null }, { label: 'Send the code', cls: 'pri', value: 'form' }]).then(function (v) {
       if (!v || !v.chTo) return;
       return api(tel ? 'apiMyTel' : 'apiMyMail', v.chPw, v.chTo.trim()).then(function (r) {
-        if (tel && !r.sms) { toast('Saved. The SMS phone is not on just now, so it was not checked.'); return crnTake(r.me); }
+        if (tel && !r.sms) { toast(r.smsMax ? 'Saved, not checked: the 3 SMS codes of today are used.' : 'Saved. The SMS phone is not on just now, so it was not checked.'); return crnTake(r.me); }
         return modal('Enter the code', '<p class="small">Sent to <b>' + h(v.chTo) + '</b>.</p>' + crnIn('chC', 'Code', 'inputmode="numeric" maxlength="6" autocomplete="one-time-code"'), [{ label: 'Cancel', value: null }, { label: 'Confirm', cls: 'pri', value: 'form' }]).then(function (w) {
           if (!w) return; return api(tel ? 'apiMyTelOk' : 'apiMyMailOk', w.chC).then(function (x) { crnAskKeep(x); toast(x.pending ? 'Your first phone is asked now.' : 'Saved.'); return crnTake(x.me); });
         });
@@ -24157,19 +24157,42 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var f = S.fg || {};
     if (!f.sent && !f.fresh && store_('crn_ask')) f.pending = 1;
     if (f.pending) return crnAskHtml(crnBtn('auth-login', 'Back to sign in') + (S.ask && S.ask.st !== 'wait' ? crnBtn('ask-new', 'Ask for a new password instead') : ''));
-    if (f.sent) {
-      var left = Math.ceil((f.at + 60000 - Date.now()) / 1000);
-      if (f.by === 'sms' && left > 0) setTimeout(function () { if (S.auth === 'forgot' && S.fg === f && $('fgMailBox')) $('fgMailBox').innerHTML = crnBtn('fg-mail', 'Send it by e-mail instead'); }, left * 1000 + 100);
-      return crnCard('Enter the code', '<p class="small" style="margin:4px 0 0">A 6-digit code was sent by <b>' + (f.by === 'sms' ? 'SMS to the mobile number' : 'e-mail to the address') + '</b> linked to this ID. It works for 5 minutes.</p>' + crnIn('fgCode', 'Code', 'inputmode="numeric" maxlength="6" autocomplete="one-time-code"') + crnBtn('fg-code', 'Set my new password', 'pri block') +
-        (f.by === 'sms' ? '<div id="fgMailBox">' + (left > 0 ? '<p class="muted small">No SMS after a minute? Then it can be sent by e-mail.</p>' : crnBtn('fg-mail', 'Send it by e-mail instead')) + '</div>' : '') + '<p class="muted small">Nothing linked to your ID yet? Tell the admin, who can approve the new password.</p>' + crnBtn('auth-login', 'Back to sign in'));
-    }
+    if (f.sent) return fgSent14(f);
     return crnCard('Forgot password', '<p class="muted small" style="margin:0">Choose a new password. It works after you enter the code that is sent to you.</p>' + crnIn('fgId', 'Login ID', 'autocapitalize="none" autocomplete="username" value="' + h(f.login || '') + '"') +
       crnIn('fgPw', 'New password', 'type="password" autocomplete="new-password"', '(at least 8 characters, letters and numbers)') + crnIn('fgPw2', 'Repeat new password', 'type="password" autocomplete="new-password"') + crnBtn('fg-send', 'Send the code', 'pri block') + crnBtn('auth-login', 'Back to sign in'));
   }
-  function forgotSend(mail) {
+  function fgSent14(f) {
+    var left = Math.ceil((f.at + 60000 - Date.now()) / 1000), sms = f.by === 'sms';
+    if (!sms || f.full) fgWatch14(f, left);
+    return crnCard('Enter the code', '<p class="small" style="margin:4px 0 0">A 6-digit code was sent by <b>' + (sms ? 'SMS to the mobile number' : 'e-mail to the address') + '</b> linked to this ID. It works for 5 minutes.</p>' +
+      (f.full && !sms ? '<p class="small"><b>The e-mails of today are used up, so no code can come by e-mail.</b> Ask for the SMS, or ask the admin.</p>' : f.full ? '<p class="muted small">It came by SMS because the e-mails of today are used up.</p>' : sms ? '<p class="muted small">The code in the e-mail works too, if it comes now.</p>' : '<p class="muted small">Look in the Spam folder too.</p>') +
+      crnIn('fgCode', 'Code', 'inputmode="numeric" maxlength="6" autocomplete="one-time-code"') + crnBtn('fg-code', 'Set my new password', 'pri block') + '<div id="fgMailBox">' + fgBox14(f, left) + '</div>' +
+      '<p class="muted small">Nothing linked to your ID yet? Tell the admin, who can approve the new password.</p>' + crnBtn('auth-login', 'Back to sign in'));
+  }
+  function fgBox14(f, left) {      // the way that is open now: SMS goes from the hospital's phone, so it is offered only while that phone is there
+    if (f.max) return '<p class="muted small">The 2 SMS of today are used. ' + (f.full ? 'Please ask the admin.' : 'The code comes by e-mail.') + '</p>' + (f.full ? '' : crnBtn('fg-mail', 'Send the e-mail again'));
+    if (f.by === 'sms') return f.full ? '' : crnBtn('fg-mail', 'Send it by e-mail again');
+    if (left > 0 && !f.full) return '<p class="muted small">No e-mail after a minute? Then it can be sent by SMS.</p>';
+    return f.on ? crnBtn('fg-sms', 'No e-mail came: send it by SMS') : '<p class="muted small">SMS is not possible just now. ' + (f.full ? '' : 'Please wait for the e-mail. ') + 'The button for SMS comes here by itself when it is possible again.</p>' + (f.full ? '' : crnBtn('fg-mail', 'Send the e-mail again'));
+  }
+  function fgWatch14(f, left) {      // looks every 20 seconds, for 10 minutes, if the SMS phone is there
+    if (f.t) return; var n = 0, here = function () { return S.fg === f && S.auth === 'forgot' && f.sent; };
+    var tick = function () {
+      if (!here() || f.pending || n++ > 30) { f.t = 0; return; }
+      call('apiSignupLists', []).then(function (r) { f.on = !!(r && r.sms); }, function () { }).then(function () { if (here() && $('fgMailBox') && f.by !== 'sms') { var x = fgBox14(f, Math.ceil((f.at + 60000 - Date.now()) / 1000)); if ($('fgMailBox')._x !== x) { $('fgMailBox')._x = x; $('fgMailBox').innerHTML = x; } } });
+      f.t = setTimeout(tick, 20000);
+    };
+    f.t = setTimeout(tick, Math.max(1, Math.min(left, 60)) * 1000 + 100);
+  }
+  function forgotSend(by) {      // '' = the first time: by e-mail
     var f = S.fg = S.fg || {};
-    if (!mail) { f.login = crnVal('fgId'); f.pw = $('fgPw').value; if (!f.login) return toast('Enter your login ID'); if (pwProblem(f.pw)) return toast(pwProblem(f.pw)); if (f.pw !== $('fgPw2').value) return toast('The two passwords do not match'); }
-    crnWork(mail ? 'fg-mail' : 'fg-send', call(mail ? 'apiForgotMail' : 'apiForgot', [f.login, f.pw])).then(function (r) { if (!r) return; f.sent = true; f.at = Date.now(); f.by = !mail && r.sms ? 'sms' : 'mail'; render(); });
+    if (!by) { f.login = crnVal('fgId'); f.pw = $('fgPw').value; if (!f.login) return toast('Enter your login ID'); if (pwProblem(f.pw)) return toast(pwProblem(f.pw)); if (f.pw !== $('fgPw2').value) return toast('The two passwords do not match'); }
+    crnWork(by ? 'fg-' + by : 'fg-send', call('apiForgotMail', [f.login, f.pw].concat(by === 'sms' ? ['sms'] : []))).then(function (r) {
+      if (!r) return; f.on = !!r.smsOn; f.full = !!r.mailFull; f.max = !!r.smsMax;
+      if (by === 'sms' && !r.sms) { toast(r.smsMax ? 'The 2 SMS of today are used.' : 'SMS is not possible just now.'); return render(); }
+      if (by === 'mail') { f.max = false; toast('The e-mail is sent again.'); }
+      f.sent = true; f.at = Date.now(); f.by = r.sms ? 'sms' : 'mail'; render();
+    });
   }
   function forgotCode() {
     var c = crnVal('fgCode').replace(/\D/g, ''), f = S.fg; if (c.length !== 6) return toast('Enter the 6-digit code');
@@ -24433,7 +24456,9 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'ct-ok': crnContactOk(); return true;
       case 'ct-back': S.ct.code = ''; render(); return true;
       case 'my-mail': case 'my-tel': crnChange(act === 'my-tel'); return true;
-      case 'fg-mail': forgotSend(true); return true;
+      case 'fg-mail': forgotSend('mail'); return true;
+      case 'fg-sms': forgotSend('sms'); return true;
+      case 'ct-later': crnWork('ct-later', api('apiMyTelOk', 'later')).then(function (r) { if (!r) return; S.ct = { pw: S.ct.pw }; crnTake(r.me); toast('You can check your number later, in your account.'); }); return true;
       case 'bk-open': crnUnlock().then(function (k) { if (k) { S.bk = null; render(); } }).then(null, say); return true;
       case 'bio-login': { var bb = store_('crn_bio'); if (bb && bb.l) doLogin(bb); return true; }
       case 'bio-on': crnBioAsk(); return true;
@@ -24473,6 +24498,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var a = [], rm = repMay13(); if (rm) a.push(['Search', 'Finds reports first. Then it asks if you want to look into the entry register too.']);
     if (S.me && S.me.approved && S.me.role === 'doctor' && !isPrintId()) a.push(['B-Loops', 'Every doctor of CEC can watch them. Play is ready as soon as the first one is on the phone.']); else if (canEchoPr()) a.push(['B-Loops', 'Play is ready as soon as the first one is on the phone.']);
     a.push(['Lists', 'Full names and MR numbers, and the right kind of patient in the ECG and Blood Sugar lists.']);
+    if (!isPrintId()) a.unshift(['Codes', 'A forgotten password: the code now comes by e-mail. No e-mail? Ask for an SMS.']);
     return a;
   }
   /* ---------- joining SGHL Hub, prepared and switched off (hub.gs). The page is told S.state.hub only for the parts that are switched on;
@@ -24917,7 +24943,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     /* one form as in 3.4 (Hammad, 25-12-2026: Census's own way of working), then the code from the e-mail. S.su: sent = the code is on its way, step 3 = the code by SMS */
     function suHtml() {
       var u = S.su = S.su || {}, H = '<section class="card narrow cus1">'; lists();
-      if (u.step === 3) return H + '<div class="ct">Check your mobile number</div><p class="muted small" style="margin:0">A 6-digit code was sent by SMS to <b>' + h(u.tel) + '</b>.</p>' + fld('suSms', '6-digit code', CODE_AT) + '<button class="btn pri block" data-su="sms">Make my ID</button><button class="btn block" data-su="back">Change the number</button></section>';
+      if (u.step === 3) return H + '<div class="ct">Check your mobile number</div><p class="muted small" style="margin:0">A 6-digit code was sent by SMS to <b>' + h(u.tel) + '</b>.</p>' + fld('suSms', '6-digit code', CODE_AT) + '<button class="btn pri block" data-su="sms">Make my ID</button><button class="btn block" data-su="later">No SMS came: go on, check it later</button><button class="btn block" data-su="back">Change the number</button></section>';
       if (u.sent) return H + '<div class="ct">Enter the code</div><p class="muted small" style="margin:0">A 6-digit code was sent to <b>' + h(u.mail) + '</b>. It works for 5 minutes.</p>' + fld('suCode', '6-digit code', CODE_AT) + '<button class="btn pri block" data-su="code">Make my ID</button><button class="btn block" data-su="back">Change it or send again</button></section>';
       return H + '<div class="ct">Sign up</div><p class="muted small" style="margin:0">A new ID opens only after you send a signed and stamped application and the admin approves it.</p>' +
         fld('suName', 'Full name', 'autocapitalize="words" autocomplete="name" placeholder="e.g. Dr. Sana Ahmed"', u.name) +
@@ -25085,7 +25111,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     function suWait(b, p) { if (b) b.disabled = true; var f = function () { if (b && b.isConnected) b.disabled = false; }; p.then(f, f); return p; }      // one tap, one request
     function suSend(b) {
       var u = S.su, pw = u.pw;
-      suWait(b, call('apiRegister', [JSON.stringify({ name: u.name, login: u.login, password: pw, role: u.role, post: u.post || '', dept: u.dept, email: u.mail, mailProof: u.proof || '', phone: u.tel.replace(/[\s-]/g, ''), dv: dv(), app: /SGHLApp\//.test(navigator.userAgent) ? 'hub' : APP_BUILD })])).then(function (r) { S.ct = { pw: pw, nw: 1 }; if (r && r.sms === false) return newId(r); suGo({ step: 3 }); }, function (e) { suGo({ sent: false }); suBad(e); });
+      suWait(b, call('apiRegister', [JSON.stringify({ name: u.name, login: u.login, password: pw, role: u.role, post: u.post || '', dept: u.dept, email: u.mail, mailProof: u.proof || '', phone: u.tel.replace(/[\s-]/g, ''), dv: dv(), app: /SGHLApp\//.test(navigator.userAgent) ? 'hub' : APP_BUILD })])).then(function (r) { S.ct = { pw: pw, nw: 1 }; if (r && r.sms === false) return newId(r); S.suReg = r; suGo({ step: 3 }); }, function (e) { suGo({ sent: false }); suBad(e); });
     }
     function suBad(e) { toast(errText(e)); }
     function pick(b) { [].forEach.call(b.parentNode.children, function (x) { x.className = x === b ? 'on' : ''; x.setAttribute('aria-pressed', x === b); }); }
@@ -25121,6 +25147,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
         suWait(b, call('apiMailCode', [u.mail])).then(function () { suGo({ sent: true }); }, suBad);
       }
       else if (k === 'code') { if ((c = suSix('suCode'))) suWait(b, call('apiMailCheck', [u.mail, c])).then(function (r) { u.proof = r && r.proof || ''; u.okMail = u.mail; suSend($('view').querySelector('[data-su=code]')); }, suBad); }
+      else if (k === 'later') { if (S.suReg) { c = S.suReg; S.suReg = null; newId(c); toast('You can check your number later, in your account.'); } }      // 1.4: the SMS phone can be away
       else if (k === 'sms') { if ((c = suSix('suSms'))) call('apiPhoneCheck', [u.login, c]).then(newId, suBad); }
     });
 
@@ -25239,4 +25266,4 @@ if (typeof module !== 'undefined') module.exports = CEC;
 </script>
 </body>
 </html>
-<!--SGHL1 kV8L5FGsaC4Rw9y1Q1DS6HSOwmzDFcX8kVaqA9+CEIja2lhPg6FFZC4qR1lt9hybfbzHbLzJYImjtnDwEWjN0w==-->
+<!--SGHL1 s/y99EzOm/kquqZDT8vb644p+p54UBijr7ISB6X+g4MlTDgogi+mx5QmHiEyqj4okoDf3lSQ6PtFhX2QkT8tow==-->
