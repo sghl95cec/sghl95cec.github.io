@@ -6467,7 +6467,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   window.__cecRealDate = window.__cecRealDate || window.Date;
   function rNow() { return window.__cecRealDate.now(); }
 
-  var APP_VER = 'CEC Cournand 1.7 (27-12-2026 23:45)';
+  var APP_VER = 'CEC Cournand 1.8 (30-12-2026 01:00)';
   function verSame() { return S.serverVer === APP_VER; }
   function verKey(v) { var m = /(\d\d)-(\d\d)-(\d{4}) (\d\d:\d\d)/.exec(String(v || '')); return m ? m[3] + m[2] + m[1] + m[4] : ''; }
 
@@ -7597,7 +7597,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   var UPD_KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEf9Oy8t1gWxQ7o3tGI37/Ercn7ibfqPejADCJf8bIIp7jGP8rbXmc3ksXHoW/uSqcgrpOItwyTEKUliFQzUT2qg==';
 
 
-  var UPD_OLD = { 'CEC Cournand 1.6 (27-12-2026 21:00)': '6623272e7afa00c72cee4682570eb181f2efa8f992fa4658d5429f74dfee7567', 'CEC Cournand 1.5 (27-12-2026 18:00)': 'af742dc3e482904c97a69f95db269b79a0582f4768ab4dcd14d9f7e1ad412183', 'CEC Cournand 1.4 (27-12-2026 12:00)': 'af6546f7ac570998429ed0a1cddcb1a9fbce687b4ec638e5ab2ba3508ea7a690', 'CEC Cournand 1.3 (27-12-2026 09:00)': 'dd65a74446a7004f0bbc9966533547fe41ea5ae969c47c7ee2d04352963a3878', 'CEC Cournand 1.2 (27-12-2026 04:00)': '638782629a9caa478cb428b1563f3d27f60b6af31a1a290ef8ad93e36e16775b', 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
+  var UPD_OLD = { 'CEC Cournand 1.7 (27-12-2026 23:45)': '5ac35648d8cfbd3c7518fdf4a9dcfe777bed4917bc3629d8353166e3f5eca635', 'CEC Cournand 1.6 (27-12-2026 21:00)': '6623272e7afa00c72cee4682570eb181f2efa8f992fa4658d5429f74dfee7567', 'CEC Cournand 1.5 (27-12-2026 18:00)': 'af742dc3e482904c97a69f95db269b79a0582f4768ab4dcd14d9f7e1ad412183', 'CEC Cournand 1.4 (27-12-2026 12:00)': 'af6546f7ac570998429ed0a1cddcb1a9fbce687b4ec638e5ab2ba3508ea7a690', 'CEC Cournand 1.3 (27-12-2026 09:00)': 'dd65a74446a7004f0bbc9966533547fe41ea5ae969c47c7ee2d04352963a3878', 'CEC Cournand 1.2 (27-12-2026 04:00)': '638782629a9caa478cb428b1563f3d27f60b6af31a1a290ef8ad93e36e16775b', 'CEC Cournand 1.0 (25-12-2026 23:50)': '9026e82c852adf051a018789caa34d11315e9fcd1b9e296d7e936e7a7bcb7479', 'CEC Bruce 3.4 (23-12-2026 23:20)': '2a9d8736bc5fdbfdbc4edd72119ec855cb43c7280f09884dfc7e6289c9701efd' };
   function updBack() { return Object.prototype.hasOwnProperty.call(UPD_OLD, S.serverVer) ? UPD_OLD[S.serverVer] : ''; }
   function updMay() { return S.updOk || updBack(); }
   var UV = { busy: false, shown: false, wait: 0, fail: 0 };
@@ -9873,7 +9873,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       return out;
     };
     if (k === 'req') return (cut('Password reset requests') + cut('Account requests')) || '<section class="card"><p class="muted small">No requests waiting.</p></section>';
-    if (k === 'users') return cut('Users \\(');
+    if (k === 'users') return cut('Users \\(') + rmHtml();
     if (k === 'titles') return cut('Titles');
     return '';
   }
@@ -11240,7 +11240,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var ask = function () { clearTimeout(tm); api('apiStkState', ask1).then(got, function () { clearTimeout(tm); if (Date.now() < lim) tm = setTimeout(ask, held ? 10000 : stkGap(id, 1500)); else { free(); end('maybe'); } }); };
     var send = function () {
       if (old() >= STK_LIFE) return end(tried ? 'maybe' : 'late');
-      api('apiStkSend', JSON.stringify(Object.assign({ id: id, age: old() }, s, by ? {} : { q: 1 }))).then(got, function (x) {
+      api('apiStkSend', JSON.stringify(Object.assign({ id: id, age: old() }, s, by ? { old: 1 } : { q: 1 }))).then(got, function (x) {
         if (!transient(x)) { toast(errText(x)); return end('no'); }
         tried = true; setTimeout(send, 1500);
       });
@@ -11307,6 +11307,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
 
 
   function stkApp() { if (!appOn() || !APQ.mark.dev) return false; var v = String(APQ.mark.v).split('.'); return +v[0] * 100 + (+v[1] || 0) >= 208; }
+  function stkApp9() { var v = String(APQ.mark.v).split('.'); return +v[0] * 100 + (+v[1] || 0) >= 209; }
   function stkAppPrint(job) {
     return job.arrayBuffer().then(function (b) { return new Promise(function (ok) {
       var id = 's' + (++APQ.n) + '-' + Date.now().toString(36), end = function (st, why) { clearTimeout(t); APQ.q = APQ.q.filter(function (x) { return x.id !== id; }); delete APQ.w[id]; STK.why = why || ''; ok(st); };
@@ -11412,6 +11413,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     return { bits: o, sh: own - want || 0 };
   }
   function stkJob(s, s2, v) {
+    if (s.z) return szJob(s, s2, v);
     var r = stkRow(s, s2, v);
     return new Blob(['\r\nSIZE 104 mm,25 mm\r\nGAP 3 mm,0 mm\r\nDENSITY ' + Math.round(stkCal(v).k * .75) + '\r\nDIRECTION 0\r\nREFERENCE 0,0\r\nSHIFT ' + r.sh + '\r\nSET TEAR ON\r\nCLS\r\nBITMAP 0,0,104,200,0,', r.bits, '\r\nPRINT 1,1\r\n']);
   }
@@ -11458,7 +11460,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     a = a || stkA(); STK.why = ''; STK.ill = 0;
     return stkFonts().then(function () {
       var job = stkJob(s, s2, v);
-      if (a.usb) { var go = function () { return stkDeskHere() && stkApp() ? stkAppPrint(job) : stkUsbPrint(job); }; return STK.usbQ = (STK.usbQ || Promise.resolve()).then(go, go); }
+      if (a.usb) { var go = function () { if (s.z && stkDeskHere() && stkApp() && !stkApp9()) { STK.why = 'The CEC Printer program on this computer is too old for this sticker size. Update it.'; return Promise.resolve('no'); } return stkDeskHere() && stkApp() ? stkAppPrint(job) : stkUsbPrint(job); }; return STK.usbQ = (STK.usbQ || Promise.resolve()).then(go, go); }
       return (a.web ? stkFetch(80, null, 2500, a) : Promise.resolve({ ok: true })).then(function (up) {
         if (!up.ok) return 'no';
         return stkFetch(9100, new Blob([job, STK_ASK]), a.q ? 4000 : 10000, a).then(function (r) { return r.cut ? (a.q && a.web ? 'sent' : 'maybe') : r.ms > 4500 && !a.web ? 'no' : 'sent'; });
@@ -11511,7 +11513,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       if (desk) { stkMiss(can === 0 ? a.ip || 'usb' : ''); stkWay(can === 0 ? 'none' : a.usb ? 'usb' : 'net'); }
       if (can === null) { gap = 60000; return; }
       if (can === 0 && !desk) { STK.fail = (STK.fail || 0) + 1; }
-      return api('apiStkTake', dev, can, 35, a.usb ? 1 : 0).then(function (r) {
+      return api('apiStkTake', dev, can, a.usb && desk && stkApp() && !stkApp9() ? 35 : 36, a.usb ? 1 : 0).then(function (r) {
         r = r || {}; stkRoll(r.roll); gap = Math.max(+r.gap || 1000, ORA.side !== 'ORA' ? 5000 : 0);
         if (can === 0 && !desk && !a.usb) { gap = isDemo() ? 10000 : Math.min(600000, 60000 * STK.fail); STK.pv = null; }
         else if (can !== 0) STK.fail = 0;
@@ -22643,7 +22645,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'dbin-undo-sel': { var bids = Object.keys(S.binSel || {}).filter(function (k) { return S.binSel[k]; }); if (!bids.length) break;
         api('apiBinRestoreMany', JSON.stringify({ ids: bids })).then(function (r) { dbinDone(r, r.n); }, function (e) { toast(errText(e)); }); break; }
       case 'rn-row': { var rsh = [S.work, S.prevShift, S.detail, S.open].filter(function (x) { return x && x.id === el.getAttribute('data-src'); })[0] || erShift(el.getAttribute('data-src')), re2 = rsh && rsh.entries.filter(function (x) { return x.id === id; })[0]; if (re2) renameAsk(rsh, re2); break; }
-      case 'adm-sec': S.admSec = v; if ((v === 'req' || v === 'users' || v === 'stand')) S.users = null; render(); window.scrollTo(0, 0); if (v === 'space') spaceLoad(); if (v === 'trk23') trk23Load(); break;
+      case 'adm-sec': S.admSec = v; if ((v === 'req' || v === 'users' || v === 'stand')) S.users = null; if (v === 'users') rmNew(); render(); window.scrollTo(0, 0); if (v === 'space') spaceLoad(); if (v === 'trk23') trk23Load(); break;
       case 'trk-fix': trk23Act({ act: 'fix', key: v }); break;
       case 'trk-open': trk23Act({ act: 'open', key: v }); break;
       case 'trk-sw': trk23Act({ act: 'sw', on: v === 'on' }); break;
@@ -23143,8 +23145,8 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'u-del': {
         var ud = (S.users || []).filter(function (x) { return x.id === id; })[0];
         if (!ud) break;
-        confirmBox('Remove this ID?', '<b>' + h(ud.name) + '</b> (login ID ' + h(ud.login) + ') can no longer sign in and is signed out at once. <b>Nothing they entered is removed</b>: patients, slips, certificates, appointments and the activity log keep their name. To work here again they register again.', 'Remove ID', true)
-          .then(function (ok) { if (ok) api('apiDeleteUser', id).then(function () { toast('ID removed: ' + ud.name + '. Their entries are kept.'); S.users = null; render(); }, function (e) { toast(errText(e)); }); });
+        confirmBox('Remove this ID?', '<b>' + h(ud.name) + '</b> (login ID ' + h(ud.login) + ') can no longer sign in and is signed out at once. <b>Nothing they entered is removed</b>: patients, slips, certificates, appointments and the activity log keep their name. To let them back, use <b>Removed IDs</b> below the list of users.', 'Remove ID', true)
+          .then(function (ok) { if (ok) api('apiDeleteUser', id).then(function () { toast('ID removed: ' + ud.name + '. Their entries are kept.'); rmNew(); S.users = null; render(); }, function (e) { toast(errText(e)); }); });
         break;
       }
       case 'u-edit': { var u = (S.users || []).filter(function (x) { return x.id === id; })[0]; if (u) editUser(u); break; }
@@ -24443,7 +24445,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     if (C.err) return '<section class="card"><p class="small">' + h(C.err) + '</p>' + crnBtn('case-load', 'Try again', 'sm') + '</section>';
     var kv = function (k, v) { return v ? '<div class="small"><span class="muted">' + k + ':</span> ' + h(v) + '</div>' : ''; };
     return (C.cases.some(function (c) { return c.kind !== 'self'; }) ? '' : '<section class="card"><p style="margin:0">Nothing is waiting.</p></section>') + C.cases.map(function (c) {
-      var ok = c.kind === 'closed' ? [['open', 'Unfreeze the ID', 'pri']] : [['refuse', c.kind === 'new' ? 'Refuse' : 'Freeze the ID', ''], ['approve', 'Approve', 'pri']]; if ((c.kind === 'move' && (!c.photo || c.hod)) || c.kind === 'change' || c.kind === 'self') ok.pop();
+      var ok = c.kind === 'closed' ? [['open', 'Unfreeze the ID', 'pri']] : [['refuse', c.kind === 'new' ? 'Refuse' : 'Freeze the ID', ''], ['approve', 'Approve', 'pri']]; if ((c.kind === 'move' && (!c.photo || c.hod)) || c.kind === 'self') ok.pop(); if (c.kind === 'change') ok[1][1] = 'Allow';
       return '<section class="card" data-case="' + h(c.id) + '"><div class="ct">' + (c.again ? 'Access again' : CASE_T[c.kind]) + '</div><div><b>' + h(c.name) + '</b> <span class="muted small">' + h(c.user) + ' &middot; ' + h(c.post || c.role) + '</span></div>' +
         kv('What', c.text) + kv('Wants a new', c.what) + kv('Reason', c.why) + kv('Approved by the HOD', c.hod) + (c.until ? kv('Can answer until', crnWhen(c.until)) : '') + kv('From', c.from) + kv('First phone', c.first) + (c.kind === 'move' ? kv('From', c.old) + kv('To', c.dept) : kv('Department', c.dept)) + kv('Roll number', c.role === 'Student' && c.svc) + kv('Signed by', c.by) + kv('Until', c.end && CEC.dmy(c.end)) + kv('Mobile', c.tel && c.tel + (c.telOk ? ' (checked by SMS)' : ' (not checked by SMS)')) + kv('E-mail', c.email) + (c.due ? kv('Letter due', crnWhen(c.due)) : '') +
         (c.steps && c.steps.length ? '<details class="small" style="margin-top:6px"><summary>What happened</summary>' + c.steps.map(function (s) { return '<div>' + h(crnWhen(s.at)) + ' &middot; ' + h(s.text) + '</div>'; }).join('') + '</details>' : '') +
@@ -24460,7 +24462,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
     var c = ((S.cases || {}).cases || []).filter(function (x) { return x.id === id; })[0]; if (!c) return;
     if (act === 'approve' && c.photo && !(S.casePic || {})[id]) { toast('Look at the letter first.'); return crnCasePic(id); }
     var ask = act === 'refuse' ? modal(c.kind === 'new' ? 'Refuse?' : 'Freeze the ID?', '<p class="small">' + (c.kind === 'new' ? 'The person sees the reason and can send a new photo.' : 'The ID of <b>' + h(c.name) + '</b> is frozen until you unfreeze it.') + '</p>' + crnIn('cwhy', 'Reason', 'maxlength="200"'), [{ label: 'Back', value: null }, { label: c.kind === 'new' ? 'Refuse' : 'Freeze', cls: c.kind === 'new' ? 'danf' : 'danf hold', value: 'form' }])
-      : confirmBox(act === 'open' ? 'Unfreeze the ID?' : 'Approve?', '<b>' + h(c.name) + '</b> (' + h(c.user) + '): ' + (act === 'open' ? 'unfreeze it only after you spoke to the person.' : { 'new': c.again ? 'the new ' + h(c.what) + ' works from now, and that phone becomes the first phone.' : 'the ID opens now.', move: 'the change of department is accepted.' }[c.kind]), act === 'open' ? 'Unfreeze' : 'Approve');
+      : confirmBox(act === 'open' ? 'Unfreeze the ID?' : c.kind === 'change' ? 'Allow?' : 'Approve?', '<b>' + h(c.name) + '</b> (' + h(c.user) + '): ' + (act === 'open' ? 'unfreeze it only after you spoke to the person.' : { 'new': c.again ? 'the new ' + h(c.what) + ' works from now, and that phone becomes the first phone.' : 'the ID opens now.', move: 'the change of department is accepted.', change: 'the new ' + h(c.what) + ' works from now, and the phone that asked becomes the first phone. Allow it only after you spoke to the person.' }[c.kind]), act === 'open' ? 'Unfreeze' : c.kind === 'change' ? 'Allow' : 'Approve');
     ask.then(function (v) { if (!v) return; return api('apiCaseDo', JSON.stringify({ id: id, rev: c.rev, act: act, why: v.cwhy || '' })).then(function () { toast('Done.'); S.cases = null; S.users = null; render(); }); }).then(null, function (e) { toast(errText(e)); S.cases = null; render(); });
   }
   setInterval(function () { if (S.me && S.me.admin && !S.me.demo && !S.crnGate && !document.hidden && !isOff() && S.tfa && S.tfa.on && $('modal').classList.contains('hidden')) crnCases(); }, 60000);
@@ -24524,17 +24526,17 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function lblTwo(on) { lblRead(); if (on) { LB.o = lblKeep(); lblPut({ tab: 'drug', thr: 140, fit: 'in' }); LB.side = 1; } else { if (LB.side === 0) LB.o = null; else { lblPut(LB.o); LB.o = null; } LB.side = 0; } render(); }
   function lblTurn(k) { if (!LB.o || +k === LB.side) return; lblRead(); var o = LB.o; LB.o = lblKeep(); lblPut(o); LB.side = +k; render(); }
   function lblLack(q) { return q.tab === 'drug' ? (!String(q.n || '').trim() || !q.x ? 'Enter the drug and its expiry date' : '') : q.tab === 'text' ? (String(q.t || '').trim() ? '' : 'Type the text first') : q.img ? '' : 'Choose a picture first'; }
-  function lblCount() { return LB.o ? LB.rows + ' + ' + LB.rows : String(LB.rows * 2); }
+  function lblCount() { return LB.o ? LB.rows + ' + ' + LB.rows : String(LB.rows * szN()); }
   function lblLoad() { if (LB.b) return; LB.b = 1; api('apiLbl', '{"act":"list"}').then(function (r) { LB.b = 0; LB.r = r; lblSide(); }, function (e) { LB.b = 0; LB.r = { err: errText(e) }; lblSide(); }); }
   function lblHtml() {
     if (!lblMay()) return '<section class="card">The Label Maker is for the admin.</section>';
     var t = function (k, l) { return '<button type="button" data-act="lb-tab" data-v="' + k + '" class="' + (LB.tab === k ? 'on' : '') + '">' + l + '</button>'; }, d = LB.tab;
-    return '<div class="narrow"><div class="listhead"><h3>Label Maker</h3></div><section class="card">' + (LB.o ? '<div class="seg" style="margin-bottom:10px">' + ['Left label', 'Right label'].map(function (l, i) { return '<button type="button" data-act="lb-side" data-v="' + i + '" class="' + (LB.side === i ? 'on' : '') + '">' + l + '</button>'; }).join('') + '</div>' : '') + '<div class="seg">' + t('drug', 'Drug') + t('picture', 'Picture') + t('text', 'Text') + '</div>' +
+    return '<div class="narrow"><div class="listhead"><h3>Label Maker</h3></div><section class="card">' + szRowHtml() + (LB.o ? '<div class="seg" style="margin-bottom:10px">' + ['Left label', 'Right label'].map(function (l, i) { return '<button type="button" data-act="lb-side" data-v="' + i + '" class="' + (LB.side === i ? 'on' : '') + '">' + l + '</button>'; }).join('') + '</div>' : '') + '<div class="seg">' + t('drug', 'Drug') + t('picture', 'Picture') + t('text', 'Text') + '</div>' +
       (d === 'drug' ? crnIn('lbN', 'Drug name', 'list="lbKn" maxlength="60" autocomplete="off" style="text-transform:uppercase" value="' + h(LB.n || '') + '"') + '<datalist id="lbKn"></datalist><div class="row2"><div>' + crnIn('lbS', 'Strength', 'maxlength="40" autocomplete="off" placeholder="1 mg/ml" value="' + h(LB.s || '') + '"') + '</div><div>' + crnIn('lbX', 'Expiry', 'type="date" min="' + pkToday() + '" value="' + h(LB.x || '') + '"') + '</div></div>' :
         d === 'text' ? '<label class="lb" for="lbT">Text</label><textarea class="in" id="lbT" style="text-transform:none" rows="4" maxlength="160">' + h(LB.t || '') + '</textarea>' :
           '<label class="lb" for="lbP">Picture</label><input class="in" type="file" accept="image/*" id="lbP"><label class="lb" for="lbD">Darkness</label><input type="range" id="lbD" min="60" max="220" value="' + LB.thr + '" style="width:100%"><div class="seg">' + [['in', 'Whole picture'], ['fill', 'Fill the sticker'], ['photo', 'Photo']].map(function (x) { return '<button type="button" data-act="lb-fit" data-v="' + x[0] + '" class="' + (LB.fit === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>') +
-      '<div class="lb" style="margin-top:12px">As it prints</div>' + (LB.o ? '<div style="display:flex;gap:6px">' + [0, 1].map(function (i) { return '<canvas ' + (i === LB.side ? 'id="lbC"' : 'id="lbC2" data-act="lb-side" data-v="' + i + '"') + ' width="400" height="200" style="display:block;flex:1 1 0;min-width:0;width:50%;box-sizing:border-box;border-radius:8px;border:' + (i === LB.side ? '2px solid var(--d,#0e6238)' : '1px solid var(--line,#cfd8d2)') + ';background:#fff"></canvas>'; }).join('') + '</div>' : '<canvas id="lbC" width="400" height="200" style="display:block;width:100%;max-width:400px;margin:0 auto;border-radius:10px;border:1px solid var(--line,var(--scfd8d2,#cfd8d2));background:#fff"></canvas>') +
-      '<button type="button" class="btn block" data-act="lb-two" data-v="' + (LB.o ? '' : '1') + '" style="margin-top:10px">' + (LB.o ? 'Remove this label' : '+ Add a second label') + '</button>' +
+      '<div class="lb" style="margin-top:12px">As it prints</div>' + (LB.o ? '<div style="display:flex;gap:6px">' + [0, 1].map(function (i) { return '<canvas ' + (i === LB.side ? 'id="lbC"' : 'id="lbC2" data-act="lb-side" data-v="' + i + '"') + ' width="' + szW() + '" height="' + szH() + '" style="display:block;flex:1 1 0;min-width:0;width:50%;box-sizing:border-box;border-radius:8px;border:' + (i === LB.side ? '2px solid var(--d,#0e6238)' : '1px solid var(--line,#cfd8d2)') + ';background:#fff"></canvas>'; }).join('') + '</div>' : '<canvas id="lbC" width="' + szW() + '" height="' + szH() + '" style="display:block;width:100%;max-width:400px;margin:0 auto;border-radius:10px;border:1px solid var(--line,var(--scfd8d2,#cfd8d2));background:#fff"></canvas>') +
+      (szN() !== 2 ? '' : '<button type="button" class="btn block" data-act="lb-two" data-v="' + (LB.o ? '' : '1') + '" style="margin-top:10px">' + (LB.o ? 'Remove this label' : '+ Add a second label') + '</button>') +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px"><span>Stickers</span><div style="display:flex;align-items:center;gap:12px"><button type="button" class="btn sm" data-act="lb-n" data-v="-1" aria-label="Fewer">&minus;</button><b id="lbRows" style="min-width:32px;text-align:center;white-space:nowrap">' + lblCount() + '</b><button type="button" class="btn sm" data-act="lb-n" data-v="1" aria-label="More">+</button></div></div>' + crnBtn('lb-go', 'Print', 'pri block') + '</section><div id="lbSide"></div></div>';
   }
   function lblAfter() { if (!lblMay()) return; if (!LB.r) lblLoad(); lblSide(); lblPaint(); }
@@ -24547,7 +24549,7 @@ if (typeof module !== 'undefined') module.exports = CEC;
   function lblRead() { if ($('lbN')) { LB.n = $('lbN').value; LB.s = $('lbS').value; LB.x = $('lbX').value; } if ($('lbT')) LB.t = $('lbT').value; if ($('lbD')) LB.thr = +$('lbD').value; }
   function lblPaint() { lblDraw($('lbC'), LB); if (LB.o) lblDraw($('lbC2'), LB.o); }
   function lblDraw(c, LB) {
-    if (!c) return; stkFonts().then(function () {
+    if (szZ()) return szDraw(c, LB); if (!c) return; stkFonts().then(function () {
       if (!c.isConnected) return; var x = c.getContext('2d', { willReadFrequently: true }), B = 'CecStkB'; x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 200); x.fillStyle = '#000'; x.textAlign = 'center'; x.imageSmoothingEnabled = true;
       var fz = function (t, z, w) { x.font = z + 'px ' + B; var m = x.measureText(t).width; return m > w ? z * w / m : z; }, put = function (t, y, z) { x.font = z + 'px ' + B; x.fillText(t, 200, y); };
       var wrap = function (t, z, w) { x.font = z + 'px ' + B; var o = [], l = ''; t.split(/\s+/).forEach(function (p) { var n = l ? l + ' ' + p : p; if (l && x.measureText(n).width > w) { o.push(l); l = p; } else l = n; }); if (l) o.push(l); return o; };
@@ -24571,19 +24573,109 @@ if (typeof module !== 'undefined') module.exports = CEC;
   }
   function lblGo(same) {
     lblRead(); var L = LB.o ? LB.side ? [LB.o, LB] : [LB, LB.o] : [LB], bad = -1, m = ''; L.forEach(function (q, i) { if (bad < 0 && (m = lblLack(q))) bad = i; }); if (bad >= 0) { m = lblLack(L[bad]); if (LB.o) lblTurn(bad); return toast(m + (LB.o ? ' (' + (bad ? 'right' : 'left') + ' label).' : '.')); }
-    if (L.some(function (q) { return !q.bits; })) return;
-    if (!LB.o && !same) return modal('2nd sticker', '<p>Two stickers print side by side. Should the 2nd one be the same or different?</p>', [{ label: 'Different', value: 'd' }, { label: 'Same', cls: 'pri', value: 's' }]).then(function (y) {
+    if (L.some(function (q) { return !q.bits || q.bits.length !== szW() * szH() / 8; })) return;
+    var pale = L.map(function (q) { return q.bits.every(function (b) { return !b; }); }).indexOf(true); if (pale >= 0) { if (LB.o) lblTurn(pale); return toast(L[pale].tab === 'picture' ? 'This picture is too pale: nothing would be printed. Move Darkness to the right, or choose Photo.' : 'This label is empty: nothing would be printed.'); }
+    if (!LB.o && !same && szN() === 2) return modal('2nd sticker', '<p>Two stickers print side by side. Should the 2nd one be the same or different?</p>', [{ label: 'Different', value: 'd' }, { label: 'Same', cls: 'pri', value: 's' }]).then(function (y) {
       if (y === 's') lblGo(true); else if (y === 'd') { lblTwo(true); var n = $('lbN'); if (n) n.focus(); }
     });
-    var one = function (q) { return { bits: b64(q.bits), what: q.tab, drug: q.tab === 'drug' ? { n: q.n, s: q.s, x: q.x } : undefined }; }, d = Object.assign({ id: 'lb-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), rows: LB.rows }, one(L[0])); if (L[1]) d.two = one(L[1]);
-    crnWork('lb-go', api('apiLblSend', JSON.stringify(d))).then(function (r) { if (!r) return; if (d.two && !r.two) toast('The server printed the left label only. Reload the page.'); else toast(LB.rows * 2 + ' stickers sent to the printer.'); LB.r = null; lblLoad(); });
+    var one = function (q) { return { bits: b64(q.bits), what: q.tab, drug: q.tab === 'drug' ? { n: q.n, s: q.s, x: q.x } : undefined }; }, d = Object.assign({ id: 'lb-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), rows: LB.rows }, one(L[0])); if (szZ()) d.z = szZ(); if (L[1]) d.two = one(L[1]);
+    crnWork('lb-go', api('apiLblSend', JSON.stringify(d))).then(function (r) { if (!r) return; if (d.two && !r.two) toast('The server printed the left label only. Reload the page.'); else toast(LB.rows * szN() + ' sticker' + (LB.rows * szN() === 1 ? '' : 's') + ' sent to the printer.'); LB.r = null; lblLoad(); });
   }
   document.addEventListener('input', function (ev) { if (/^lb[NSXTD]$/.test((ev.target && ev.target.id) || '')) { if (ev.target.id === 'lbN' && LB.r && !$('lbS').value) { var kn = (LB.r.known || []).filter(function (q) { return q.n === ev.target.value.toUpperCase(); })[0]; if (kn) $('lbS').value = kn.s; } lblRead(); clearTimeout(LB.tm); LB.tm = setTimeout(lblPaint, 60); } });
   document.addEventListener('change', function (ev) { if (!ev.target || ev.target.id !== 'lbP' || !ev.target.files[0]) return; var u = URL.createObjectURL(ev.target.files[0]), im = new Image(); im.onload = function () { var k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, im.naturalWidth * k); c.height = Math.max(1, im.naturalHeight * k); var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); LB.img = c; lblPaint(); }; im.onerror = function () { URL.revokeObjectURL(u); toast('This picture could not be opened.'); }; im.src = u; });
 
+
+  var SZ_L = [[50, 25, 2, 2], [58, 40, 1, 0], [100, 150, 1, 0], [100, 100, 1, 0], [100, 50, 1, 0], [75, 50, 1, 0], [50, 30, 2, 2], [40, 30, 2, 2], [38, 25, 2, 2], [30, 20, 3, 2], [25, 15, 3, 2]], SZ = { pick: 0 };
+  function szZ() { return (S.stk && !S.stk.demo && S.stk.roll) || null; }
+  function szN() { var z = szZ(); return z ? z.n : 2; }
+  function szW() { var z = szZ(); return z ? z.w * 8 : 400; }
+  function szH() { var z = szZ(); return z ? z.h * 8 : 200; }
+  function szT(z) { return z ? z.w + ' &times; ' + z.h + ' mm, ' + z.n + ' in a row' : '50 &times; 25 mm, 2 in a row'; }
+  function szIx(z) { if (!z) return 0; for (var i = 1; i < SZ_L.length; i++) if (SZ_L[i][0] === z.w && SZ_L[i][1] === z.h && SZ_L[i][2] === z.n && SZ_L[i][3] === z.g) return i; return SZ_L.length; }
+  function szRowHtml() {
+    var z = szZ(); return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px"><span>Sticker size<br><b>' + szT(z) + '</b></span><button type="button" class="btn sm" data-act="sz-open">Change</button></div>' +
+      (z ? '<div class="warn small" style="margin:0 0 14px">Another roll is in the printer. Patient stickers are not printed until the patient roll is back.<br><button type="button" class="btn sm" data-act="sz-back" style="margin-top:8px">Patient roll is back</button></div>' : '');
+  }
+  function szPickHtml() {
+    var own = SZ_L.length, b = function (i, t, s) { return '<button type="button" data-act="sz-pick" data-v="' + i + '" aria-pressed="' + (SZ.pick === i) + '" class="' + (SZ.pick === i ? 'on' : '') + '" style="padding:7px 4px;line-height:1.25">' + t + '<small style="display:block;font-weight:500">' + s + '</small></button>'; };
+    var f = function (k, l) { return '<div><label class="lb" for="sz-' + k + '">' + l + '</label><input class="in" id="sz-' + k + '" inputmode="numeric" maxlength="3" autocomplete="off" value="' + h(SZ.own[k]) + '"></div>'; };
+    return '<div class="seg" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + SZ_L.map(function (x, i) { return b(i, x[0] + ' &times; ' + x[1] + ' mm', x[2] + ' in a row' + (i ? '' : ', patient roll')); }).join('') + b(own, 'My own size', 'type it below') + '</div>' +
+      (SZ.pick === own ? '<div class="row2" style="margin-top:6px">' + f('w', 'Width (mm)') + f('h', 'Height (mm)') + '</div><div class="row2">' + f('n', 'In a row') + f('g', 'Space between (mm)') + '</div><p class="small muted" style="margin:10px 0 0">One row can be up to 104 mm wide.</p>' : '');
+  }
+  function szOpen(again) {
+    if (!lblMay()) return; lblRead(); if (!again) { var z = szZ(); SZ.pick = szIx(z); SZ.own = z ? { w: z.w, h: z.h, n: z.n, g: z.g } : { w: '', h: '', n: 1, g: 2 }; }
+    modal('Sticker size', '<p class="small muted" style="margin:0 0 8px">Choose the roll that is in the printer.</p><div id="szBox">' + szPickHtml() + '</div>', [{ label: 'Cancel', value: null }, { label: 'Use this size', value: 'ok', cls: 'pri' }]).then(function (y) {
+      if (!y) return; var x = SZ_L[SZ.pick], o = x ? { w: x[0], h: x[1], n: x[2], g: x[3] } : {}, bad = '';
+      if (!x) ['w', 'h', 'n', 'g'].forEach(function (k) { var t = String(SZ.own[k]).trim(); if (!/^\d{1,3}$/.test(t)) bad = 'Type whole numbers only, for example 60 and 35.'; o[k] = +t; });
+      if (!bad && (o.w < 15 || o.w > 104 || o.h < 10 || o.h > 150)) bad = 'Width 15 to 104 mm, height 10 to 150 mm.';
+      if (!bad && (o.n < 1 || o.n > 4 || o.g > 10)) bad = '1 to 4 stickers in a row, 0 to 10 mm between them.';
+      if (!bad && o.w * o.n + o.g * (o.n - 1) > 104) bad = 'This row is ' + (o.w * o.n + o.g * (o.n - 1)) + ' mm wide. The printer takes up to 104 mm.';
+      if (bad) { toast(bad); return szOpen(1); } szSet(o);
+    });
+  }
+  function szSet(o) {
+    lblRead(); api('apiLblSize', JSON.stringify(o)).then(function (r) {
+      S.stk = r; if (szN() !== 2 && LB.o) { if (LB.side) lblPut(LB.o); LB.o = null; LB.side = 0; } LB.bits = null; if (LB.o) LB.o.bits = null; toast('Sticker size: ' + szT(szZ()).replace(/&times;/g, 'x') + '.'); render();
+    }, function (x) { toast('Not changed: ' + errText(x)); });
+  }
+  document.addEventListener('input', function (ev) { var m = /^sz-([whng])$/.exec((ev.target && ev.target.id) || ''); if (m && SZ.own) SZ.own[m[1]] = ev.target.value; }, true);
+
+  function szDraw(c, q) {
+    if (!c) return; stkFonts().then(function () {
+      if (!c.isConnected) return; var W = c.width, H = c.height, x = c.getContext('2d', { willReadFrequently: true }), B = 'CecStkB', C = W / 2; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.textAlign = 'center';
+      var wd = function (t, z) { x.font = z + 'px ' + B; return x.measureText(t).width; }, fz = function (t, z, w) { var m = wd(t, z); return m > w ? z * w / m : z; }, put = function (t, y, z) { x.font = z + 'px ' + B; x.fillText(t, C, y); };
+      var wrap = function (t, z, w) { var o = [], l = ''; t.split(/\s+/).forEach(function (p) { var n = l ? l + ' ' + p : p; if (l && wd(n, z) > w) { o.push(l); l = p; } else l = n; }); if (l) o.push(l); return o; };
+      if (q.tab === 'drug') {
+        var R = Math.min(H, W * .75), k = R / 200, m = Math.max(8, Math.round(W * .035)), I = W - 2 * m, y0 = (H - R) / 2, n = String(q.n || 'DRUG NAME').trim().toUpperCase(), s = String(q.s || '').trim().toUpperCase();
+        var hN = (s ? 88 : 122) * k, one = fz(n, 58 * k, I), L = [n], z = one, two = null, best = 1e9;
+        n.split(/\s+/).forEach(function (p, i, a) { if (!i) return; var t = [a.slice(0, i).join(' '), a.slice(i).join(' ')], w = Math.max(wd(t[0], 10), wd(t[1], 10)); if (w < best) { best = w; two = t; } });
+        if (two) { var z2 = Math.min(44 * k, fz(two[0], 44 * k, I), fz(two[1], 44 * k, I)); if (z2 > one) { z = z2; L = two; } }
+        var y = y0 + 14 * k + (hN - L.length * z * .98) / 2 + z * .8; L.forEach(function (t) { put(t, y, z); y += z * .98; });
+        if (s) put(s, y0 + 126 * k, fz(s, 32 * k, I));
+        var bt = Math.round(y0 + 142 * k), bh = Math.round(44 * k), ex = 'EXP ' + (q.x ? q.x.split('-').reverse().join('-') : 'DD-MM-YYYY'); x.fillRect(m, bt, I, bh); x.fillStyle = '#fff'; var ez = fz(ex, 36 * k, I * .94); put(ex, bt + bh / 2 + ez * .36, ez); x.fillStyle = '#000';
+      } else if (q.tab === 'text') {
+        var tx = String(q.t || 'Your text').replace(/\r/g, ''), iw = W * .92, ih = H * .88, zz = Math.floor(ih), ls; for (; zz > 10; zz -= 2) { ls = []; tx.split('\n').forEach(function (p) { ls = ls.concat(p.trim() ? wrap(p.trim(), zz, iw) : ['']); }); if (ls.length * zz * 1.08 <= ih && ls.every(function (t) { return wd(t, zz) <= iw; })) break; }
+        var y2 = H / 2 - ls.length * zz * 1.08 / 2 + zz * .86; ls.forEach(function (t) { put(t, y2, zz); y2 += zz * 1.08; });
+      } else if (q.img) { var im = q.img, f = q.fit === 'in', kk = (f ? Math.min : Math.max)((f ? W * .93 : W) / im.width, (f ? H * .88 : H) / im.height), w = im.width * kk, hh = im.height * kk; x.drawImage(im, C - w / 2, H / 2 - hh / 2, w, hh); }
+
+      var D = x.getImageData(0, 0, W, H), p = D.data, N = W * H, g = new Float32Array(N), i, ph = q.tab === 'picture' && q.fit === 'photo', T = q.tab === 'picture' ? q.thr : 150, o = new Uint8Array(N / 8); for (i = 0; i < N; i++) g[i] = p[i * 4] * .3 + p[i * 4 + 1] * .59 + p[i * 4 + 2] * .11 + (ph ? 140 - T : 0);
+      for (i = 0; i < N; i++) { var bk = g[i] < (ph ? 128 : T), er = g[i] - (bk ? 0 : 255); if (ph) { if ((i + 1) % W) g[i + 1] += er * 7 / 16; if (i < N - W) { if (i % W) g[i + W - 1] += er * 3 / 16; g[i + W] += er * 5 / 16; if ((i + 1) % W) g[i + W + 1] += er / 16; } } if (bk) o[i >> 3] |= 128 >> (i & 7); p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = bk ? 0 : 255; p[i * 4 + 3] = 255; }
+      q.bits = o; x.putImageData(D, 0, 0); c.setAttribute('data-ready', q.tab);
+    });
+  }
+
+  function szRow(L, z, v) {
+    v = stkCal(v); var W = STK_W, H = z.h * 8, w = z.w * 8, g = z.g * 8, all = w * z.n + g * (z.n - 1), x0 = Math.round((W - all) / 2) + v.x * 4, dy = v.d * 4, o = new Uint8Array(W * H / 8).fill(255), low = -1, top = H, a = L.map(function (b) { return fromB64(b); }), i, x, y;
+    var on = function (b, x, y) { return b[(y * w + x) >> 3] & (128 >> (x & 7)); };
+    a.forEach(function (b) { for (y = 0; y < H; y++) for (x = 0; x < z.w; x++) if (b[y * z.w + x]) { if (y < top) top = y; if (y > low) low = y; break; } });
+    var own = low < 0 ? 0 : dy > 0 ? Math.min(dy, H - 1 - low) : -Math.min(-dy, top);
+    for (i = 0; i < z.n; i++) { var b = a[i % a.length], sx = x0 + i * (w + g); for (y = top; y <= low; y++) for (x = 0; x < w; x++) if (on(b, x, y)) { var px = sx + x; if (px < 0 || px >= W) continue; var q = W * H - 1 - ((y + own) * W + px); o[q >> 3] &= ~(128 >> (q & 7)); } }
+    return { bits: o, sh: own - dy || 0 };
+  }
+  function szJob(s, s2, v) {
+    var z = s.z, r = szRow(s2 && s2.lb && z.n === 2 ? [s.lb, s2.lb] : [s.lb], z, v);
+    return new Blob(['\r\nSIZE 104 mm,' + z.h + ' mm\r\nGAP 3 mm,0 mm\r\nDENSITY ' + Math.round(stkCal(v).k * .75) + '\r\nDIRECTION 0\r\nREFERENCE 0,0\r\nSHIFT ' + r.sh + '\r\nSET TEAR ON\r\nCLS\r\nBITMAP 0,0,104,' + z.h * 8 + ',0,', r.bits, '\r\nPRINT 1,1\r\n']);
+  }
+
+
+  function rmNew() { S.rm = null; S.rmN = (S.rmN || 0) + 1; }
+  function rmLoad() { var n = (S.rmN || 0) + 1, got = function (r) { if (S.rmB !== n) return; S.rmB = 0; S.rm = r; rmPaint(); }; if (S.rmB === n) return; S.rmB = n; api('apiRemoved').then(got, function (e) { got({ err: errText(e) }); }); }
+  function rmPaint() { var b = $('rmBox'); if (b) b.innerHTML = rmIn(); }
+  function rmIn() {
+    var L = S.rm; if (!L) return '<p class="muted small" style="margin:0">Loading&hellip;</p>'; if (L.err) return '<p class="small" style="margin:0">' + h(L.err) + '</p>'; if (!L.length) return '<p class="muted small" style="margin:0">No removed IDs.</p>';
+    return '<p class="muted small" style="margin:0 0 8px">Allow back gives the person the same ID again. They choose a new password with a code by e-mail.</p>' + L.map(function (x) {
+      return '<div class="urow"><div><b>' + h(x.name) + '</b> &middot; ' + h(x.role) + '<div class="muted small">Login ID ' + h(x.login) + ' &middot; removed ' + h(fmtTime(x.at)) + (x.fz ? ' &middot; <b>was frozen</b>' : '') + '</div></div>' + crnBtn('rm-back', 'Allow back', 'sm pri', x.login) + '</div>'; }).join('');
+  }
+  function rmHtml() { if (!S.rm || S.rm.err) setTimeout(rmLoad, 0); return '<section class="card"><div class="ct">Removed IDs</div><div id="rmBox">' + rmIn() + '</div></section>'; }
+  function rmBack(login) {
+    var x = (S.rm && S.rm.length ? S.rm : []).filter(function (y) { return y.login === login; })[0]; if (!x) return;
+    confirmBox(x.fz ? 'This ID was frozen. Allow back?' : 'Allow back?', (x.fz ? '<div class="warn small" style="margin:0 0 10px">It was frozen before it was removed: ' + h(x.fz) + ' Allow it only after you spoke to the person.</div>' : '') + '<b>' + h(x.name) + '</b> (' + h(x.login) + ') gets the same ID again' + (x.wait ? '. No approval is on record, so the application is still needed.' : ', and can ' + (x.ed ? 'add and edit patients.' : x.en ? 'add patients.' : 'sign in. Give the rights with Change.')) + '<br><br>' + (x.mail ? 'They choose "Forgot password"; the code goes to ' + h(x.mail) + '.' : 'No e-mail address is known: they choose "Forgot password", and you approve the new password here.'), 'Allow back').then(function (y) {
+      if (y) return api('apiAllowBack', login, x.fz ? 1 : 0).then(function (r) { toast(x.name + ' is allowed back.'); rmNew(); S.users = null; render(); }); }).then(null, function (e) { toast(errText(e)); });
+  }
+
   (function () { var st = document.createElement('style'); st.id = 'cssCrn'; st.textContent = '.po12h{margin:14px 4px 6px;font-size:14px;font-weight:700}.po12{margin:10px 4px 0}.sh-head.rcl8{justify-content:flex-start!important;gap:12px}.rcl8 h3{flex:1!important;text-align:left!important;line-height:20px}.rcl8 h3 small{display:block;font-size:13.5px;line-height:17px;font-weight:500;opacity:.8}.rcl8>span{display:none!important}#rcV .board.rcnb{flex:none;margin:10px 0 0;padding:5px;border-radius:15px}.rcnb .nbt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 9px}.rcnb .bdtl{min-height:0}.rcnb .bdtl span{font-size:12px;letter-spacing:.08em;white-space:nowrap!important}#rcV .rcnb .bdd{margin:0;gap:3px}#rcV .rcnb .bdd span{flex:0 0 23px;width:23px;height:29px;line-height:28px;font-size:20px}.rcnb .bdg:not(.one) .nbt{flex-direction:column;gap:2px;padding:3px 4px}#rcV .rcnb .bdg:not(.one) .bdd span{flex-basis:18px;width:18px;height:24px;line-height:23px;font-size:16px}.rcp{margin:9px 2px 10px}.rckb .board.rcnb{margin-top:6px!important}.rctip{display:none;margin:7px 2px 0;font-size:13.5px;line-height:18px;opacity:.8}.rckb .rctip{display:block}#rcB.cho{flex:1 1 auto}#rcB.cho .rca{order:-1;flex:1 1 0}#rcB.cho .rco{margin:auto 0 0}html #sheet #rcV .rco button,html #sheet #rcV .rco button.bd{border-radius:22px!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important}html #sheet #rcV .rco button{background:linear-gradient(rgba(255,255,255,.17),rgba(255,255,255,0)),var(--d,var(--s0e6238,#0e6238))!important;box-shadow:0 7px 14px -6px rgba(10,24,56,.6)!important}html #sheet #rcV .rco button.bd{background:linear-gradient(150deg,#c23a33,#9c211c)!important;box-shadow:0 7px 14px -6px rgba(80,10,10,.6)!important}html #sheet #rcV .rco button::after{display:none!important}html #sheet #rcV .rco button:active{transform:translateY(2px)!important;box-shadow:none!important}html #sheet #rcV .rco.ty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}html #sheet #rcV .rco.ty button{flex-direction:row;justify-content:flex-start;gap:10px;min-width:0;height:auto;min-height:58px;padding:5px 11px;font-size:16px;line-height:19px;text-align:left}html #sheet #rcV .rco.ty button.bd{grid-column:1/-1;justify-content:center}html #sheet #rcV .rco.ty button img{display:block!important;flex:none;box-sizing:border-box;width:40px;height:40px;padding:4px;border-radius:12px;background:#fff!important}html #sheet #rcV .rco.th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}html #sheet #rcV .rco.th button{flex-direction:column;justify-content:center;gap:6px;min-width:0;height:auto;min-height:80px;padding:7px 4px;font-size:15px;line-height:18px;text-align:center}html #sheet #rcV .rco.th button em{display:grid!important;width:54px;height:40px;border-radius:13px;background:#fff!important;color:var(--d,var(--s0e6238,#0e6238))!important;font-size:16px}html #sheet #rcV .rctk{min-height:48px;margin:9px 0 0;padding:0 15px!important;border-radius:18px!important;border:1px solid rgba(255,255,255,.7)!important;background:rgba(255,255,255,.66)!important;color:var(--k,var(--s24352c,#24352c))!important;box-shadow:none!important;font-size:16px;font-weight:600!important;justify-content:flex-start}html #sheet #rcV .rctk i{width:24px;height:24px;border-radius:8px;background:#fff!important;border:2px solid var(--mute,var(--s5a655e,#5a655e))!important}html #sheet #rcV .rctk.on i{background:var(--d,var(--s0e6238,#0e6238))!important;border-color:var(--d,var(--s0e6238,#0e6238))!important;color:#fff!important}.rckb #rcV .rctk{margin:auto 0 0}.rckb #rcV .rco.th+.rctk{margin:8px 0 0}html.cudk #sheet #rcV .rco button{filter:invert(1) hue-rotate(180deg) brightness(1.1)!important;background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,.12)),var(--d,var(--s0e6238,#0e6238))!important;border-color:rgba(255,255,255,.38)!important;color:#fff!important;box-shadow:none!important}html.cudk #sheet #rcV .rco button.bd{background:linear-gradient(150deg,#cf433b,#a3241e)!important;color:#fff!important}html.cudk #sheet #rcV .rco button em{background:#fff!important;color:#0f2a56!important}html.cudk #sheet #rcV .rctk{filter:none!important;background:rgba(255,255,255,.66)!important;color:var(--k)!important;border-color:rgba(255,255,255,.7)!important;box-shadow:none!important}html #sheet #rcV .rca button:not(.f):not(.l){flex:1 1 auto}html #sheet #rcV .rcl .rr b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}html.cudk #sheet #rcV .rco button img{filter:none!important}html #sheet.rcsm #rcV .rco.ty button{min-height:46px;font-size:15px;line-height:17px;gap:8px;padding:3px 9px}html #sheet.rcsm #rcV .rco.ty button img{width:34px;height:34px;padding:3px}html #sheet.rcsm #rcV .rco.ty{gap:7px}html #sheet.rcsm #rcV .rco.th button{min-height:70px}.rcxs .sh-head.rch{min-height:46px;padding:4px 12px!important}.rcxs .sh-head.rch .rcbk{height:36px}.rcxs .rcl8 h3{font-size:15.5px!important;line-height:18px}.rcxs .rcl8 h3 small{font-size:12px;line-height:14px}.rcxs #rcV .board.rcnb{margin-top:4px!important;padding:3px}.rcxs .rcnb .nbt{padding:1px 8px}#sheet.rcxs #rcV .rcnb .bdd span{height:22px;line-height:21px;font-size:15px;flex-basis:18px;width:18px}.rcxs .rcnb .bdg:not(.one) .nbt{gap:0}.rcxs .rcnb .bdg:not(.one) .bdtl span{font-size:10px;line-height:12px}#sheet.rcxs #rcV .rcnb .bdg:not(.one) .bdd span{height:18px;line-height:17px;font-size:13.5px;flex-basis:15px;width:15px}#sheet.rcxs .rcp{margin:5px 2px}.rcxs .rcq{padding:7px 13px;border-radius:16px}.rcxs .rcq h4{font-size:18px;line-height:23px}.rcxs .rci{height:46px;margin-top:6px}.rcxs .rci.off{line-height:42px}.rcxs .rca{margin:4px 0!important}.rcxs #rcV{padding-bottom:6px}html #sheet.rcxs #rcV .rco.ty{gap:6px}html #sheet.rcxs #rcV .rco.ty button{min-height:39px;padding:2px 8px;border-radius:15px!important;line-height:15px}html #sheet.rcxs #rcV .rco.ty button img{width:29px;height:29px;border-radius:9px}html #sheet.rcxs #rcV[data-n="6"] .rco.ty button,html #sheet.rcxs #rcV[data-n="7"] .rco.ty button{min-height:33px}html #sheet.rcxs #rcV[data-n="6"] .rco.ty button img,html #sheet.rcxs #rcV[data-n="7"] .rco.ty button img{width:26px;height:26px}html #sheet.rcxs #rcV .rco.th button{min-height:58px;gap:3px;padding:4px}html #sheet.rcxs #rcV .rco.th button em{height:28px;border-radius:10px}html #sheet.rcxs #rcV .rctk{min-height:38px}.rcxs #rcV .rco.th+.rctk{margin-top:6px}@media (max-width:345px){#sheet #rcV .rcnb .bdg:not(.one) .bdd span{flex-basis:15px;width:15px}html #sheet #rcV .rco.ty button,html #sheet.rckb #rcV .rco.ty button{font-size:14px;line-height:16px;gap:7px;padding-left:8px}html #sheet #rcV .rco.th button{font-size:13.5px}.rcnb .bdtl span{letter-spacing:.04em;font-size:11px}}.sx11{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.sx11 b{font-size:15px;min-width:0}.sx11 b.no{font-weight:500;font-size:13px;color:var(--mute)}.sx11 button{display:flex;align-items:center;gap:7px;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line,var(--scfd8d2,#cfd8d2));background:#fff;color:inherit;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.sx11 i{width:18px;height:18px;border-radius:5px;border:2px solid var(--mute,var(--s5a655e,#5a655e));box-sizing:border-box;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1;color:transparent}.sx11 .on i{background:var(--d,var(--s0e6238,#0e6238));border-color:var(--d,var(--s0e6238,#0e6238));color:#fff}.tg11{display:flex;align-items:center;gap:9px;min-height:44px;font-size:14.5px;font-weight:600}.tg11 input{width:20px;height:20px}.pr-ok{margin:4px 0 0;padding:3px 1px;border-radius:6px;background:#1d6b35;color:#fff;font-size:10px;line-height:11.5px;font-weight:700;letter-spacing:0;overflow-wrap:break-word}#luBar{display:flex;align-items:center;gap:10px;margin:8px 2px 4px;font-size:13.5px;font-weight:600}#luBar i{flex:1;height:7px;border-radius:7px;background:rgba(127,140,150,.28);overflow:hidden}#luBar b{display:block;height:100%;border-radius:7px;background:var(--d,var(--s0e6238,#0e6238));transition:width .25s}#luBar.ok b{background:var(--s137a4b,#137a4b)}body.crnshut #menuBtn{display:none!important}.plist>.urow{padding-left:12px;padding-right:12px}'; document.head.appendChild(st); })();
 
-  if (window.__cecTest) window.__crn = { row: stkRow, LB: LB, STK: STK, b64: b64, fonts: stkFonts, tick: stkTick0, backOk: crnBackOk, newer: updNewer, out: crnOutGo, send: stickerNew, wipe: wipePhone };
+  if (window.__cecTest) window.__crn = { row: stkRow, job: stkJob, LB: LB, STK: STK, b64: b64, fonts: stkFonts, tick: stkTick0, backOk: crnBackOk, newer: updNewer, out: crnOutGo, send: stickerNew, wipe: wipePhone };
 
 
   function crnClick(act, v, id, el) {
@@ -24632,14 +24724,18 @@ if (typeof module !== 'undefined') module.exports = CEC;
       case 'lb-n': LB.rows = Math.max(1, Math.min(25, LB.rows + +v)); $('lbRows').textContent = lblCount(); return true;
       case 'lb-go': lblGo(); return true;
       case 'lb-gone': confirmBox('Take it off the list?', 'Used up, returned or thrown away. The record of the label stays.', 'Take off').then(function (y) { if (y) return api('apiLbl', JSON.stringify({ act: 'gone', id: v })).then(function (r) { LB.r = r; lblSide(); }); }).then(null, say); return true;
+      case 'sz-open': szOpen(); return true;
+      case 'sz-pick': SZ.pick = +v; $('szBox').innerHTML = szPickHtml(); return true;
+      case 'sz-back': szSet({ w: 50, h: 25, n: 2, g: 2 }); return true;
+      case 'rm-back': rmBack(v); return true;
     }
     return false;
   }
   function crnNews() {
-    var a = [], rm = repMay13(); if (rm) a.push(['Search', 'Finds reports first. Then it asks if you want to look into the entry register too.']);
-    if (S.me && S.me.approved && S.me.role === 'doctor' && !isPrintId()) a.push(['B-Loops', 'Every doctor of CEC can watch them. Play is ready as soon as the first one is on the phone.']); else if (canEchoPr()) a.push(['B-Loops', 'Play is ready as soon as the first one is on the phone.']);
-    a.push(['Lists', 'Full names and MR numbers, and the right kind of patient in the ECG and Blood Sugar lists.']);
-    if (canEnter() && !isPrintId()) a.unshift(['Admissions', 'Day Care is now Admissions: the ward with ten beds. Tap an empty bed and raise the admission.'], ['Beds', '1 and 2 are ER, 3 to 6 male urgent care, 7 to 10 female urgent care.'], ['Census', 'An admission counts as a patient of its own, so an admitted patient counts twice. The pack, the letter and the 24-hour summary show the admissions with their outcome.'], ['Stickers', 'Where 1 sticker is set you are asked: 1 or 2? No answer: 1. A single one waits for the next patient, at most 30 minutes.'], ['Brought dead', 'Shown in an ER bed for a short time. The bed stays free for patients.'], ['Registration', 'Transgender is the red button above. An age is always written.']);
+    var a = [];
+    if (canEnter() && !isPrintId()) a.push(['Print old sticker', 'For a misprinted or empty one. It is under every new patient and has its own button beside Ward admission.']);
+    if (S.me && S.me.admin) a.push(['Label Maker', 'Other sticker sizes can be set when the print desk has CEC Printer 2.9 or newer. Put the patient roll back afterwards and press "Patient roll is back".'], ['Allow', 'A new phone can be allowed by you. Users has a list of removed IDs, with Allow back.']);
+    if (!a.length) a.push(['Stickers', 'Small improvements at the registration desk.']);
     return a;
   }
 
@@ -25400,4 +25496,4 @@ if (typeof module !== 'undefined') module.exports = CEC;
 </script>
 </body>
 </html>
-<!--SGHL1 yk0B5P1+ynU9B4JSueqG6Shq7EVHMT7L/pCFH3Vpx65geGen3+3ExHgD8L9N494bPK8Ah2/GFgq2L9iJmLgiKw==-->
+<!--SGHL1 SMox4vPEfC7WKQwRElI16TKXQqlhwnyHt6BuwezqmUCMawHQKdKbg/v7ME537XdS2W7RUokzBhTF69Zo4Y2g1Q==-->
