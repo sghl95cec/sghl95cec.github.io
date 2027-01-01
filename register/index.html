@@ -159,6 +159,7 @@ h3{font-size:16px;font-weight:600;margin:6px 4px 8px}
 .pair.wd.three{grid-template-columns:1fr 1fr 1fr;gap:9px}.pair.wd.three .act{padding:13px 12px}.pair.wd.three .act b{font-size:15.5px;align-self:start}
 .osb{text-align:left;margin:0 0 12px}.osb .find{margin:0 0 6px}.osb.under{margin:16px 0 0}.ost{display:block;font-size:16px;padding:0 4px 8px}
 .osr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 4px;border-top:1px solid rgba(var(--dr),.14)}.osr span{min-width:0}.osr b{display:block;font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.osr small{font-size:14px;color:var(--m)}.osr .btn.sm{width:auto;margin:0;flex:none}
+.latet{margin:10px 4px 6px;font-size:16px;font-weight:700}.latet small{font-weight:500;color:var(--m)}.low1 .latet{margin:10px 4px 2px}
 </style>
 <script>window.CEC_COLOURS = [
   ['navy', 'Navy', '--w0:#5fd0e6;--w1:#1f8fd0;--w2:#2459ad;--w3:#183c78;--dr:16,42,86;--p:#dfe6f0;--q:#eef2f8;--n:#f2f5fa;--l:#cdd8e7;--k:#0a1730;--m:#4d5f7c;--d:#102a56;--gl0:#1f4f9c;--gl1:#2459ad;--a1:#1f9ed6;--a2:#5fd0e6;--a3:#8fe6dc;--t1:#dbe8ff;--t2:#bcd5ff;--t3:#93b9f7;--tr:#2a477a;--hm:#b4c5e2;--pb:#1c4180;--pc:#9be8f2;--b1:#8fe6dc;--b2:#6fb4ff;--b3:#ffd27a;--ln:#1d62c4'],
@@ -521,7 +522,7 @@ function ss(k, v) { try { if (v === undefined) return JSON.parse(sessionStorage.
 function img(k) { return ICON[k] ? '<img src="' + ICON[k] + '" alt="" draggable="false">' : ''; }
 function nextNo(s) { var m = /^(.*?)(\d+)(\D*)$/.exec(String(s || '')); if (!m) return ''; var d = m[2].split(''), i = d.length - 1; while (i >= 0) { if (d[i] === '9') { d[i] = '0'; i--; } else { d[i] = String(+d[i] + 1); break; } } if (i < 0) d.unshift('1'); return m[1] + d.join('') + m[3]; }
  
-function yearNo(n) { return /^[A-Z]+-\d\d\//.test(n || ''); }
+function yearNo(n) { return /^(?:[A-Z]+-\d\d\/|CEC\/[A-Z]+\/\d\d-)/.test(n || ''); }
 function noTag(e) { return (yearNo(e.mr) ? '' : e.opd ? 'OPD No. ' : 'MR ') + (e.mr || ''); }
 function flat(t) { return up(t).replace(/[^A-Z0-9]/g, ''); }
 function hm(t) { var d = new Date(Date.parse(t) + 18000000); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); } 
@@ -596,16 +597,18 @@ function online(on) { if (S.off === !on) return; S.off = !on; if (on) flush(); l
 function setNums(o) { 
   if (!o || waiting().length) return; if (o.mr !== undefined) S.loc.mr = (o.mr && o.mr.last) || ''; if (o.opdc !== undefined || o.opd !== undefined) { var x = o.opdc || o.opd; S.loc.opd = (x && x.last) || ''; } ls('nums', S.loc);
 }
-function kind(c) { return S.st && S.st.opdDay && c && c !== 'EMR' && c !== 'BD' && c !== 'ECGO' ? 'opd' : 'mr'; }
+function kind(c, f) { return odOf(f) && c && c !== 'EMR' && c !== 'BD' && c !== 'ECGO' ? 'opd' : 'mr'; }
  
-function newYear(t) { var y = S.st && S.st.yr; if (!y || !y.at || t < Date.parse(y.at)) return; ['mr', 'opd'].forEach(function (k) { if (yearNo(y[k]) && String(S.loc[k] || '').indexOf(y[k].slice(0, y[k].indexOf('/') + 1)) !== 0) S.loc[k] = y[k]; }); }
-function giveNo(r) { newYear(Date.parse(r.at)); var k = kind(cOf(r.e)); if (!S.loc[k]) return; S.loc[k] = nextNo(S.loc[k]); r.mr = S.loc[k]; r.opd = k === 'opd'; ls('nums', S.loc); }
+function newYear(t) { var y = S.st && S.st.yr; if (!y || !y.at || t < Date.parse(y.at)) return; ['mr', 'opd'].forEach(function (k) { if (yearNo(y[k]) && String(S.loc[k] || '').indexOf(y[k].replace(/\d+$/, '')) !== 0) S.loc[k] = y[k]; }); }
+function giveNo(r) { newYear(Date.parse(r.at)); var k = r.opd ? 'opd' : 'mr'; if (!S.loc[k]) return; S.loc[k] = nextNo(S.loc[k]); r.mr = S.loc[k]; ls('nums', S.loc); } 
 
  
 var CATS = [['OPD', 'OPD', 'n26'], ['EMR', 'Emergency / Resus', 'n27'], ['BPO', 'BP only', 'a6'], ['ECGO', 'ECG only', 'n18'], ['ECHO', 'Echo', 'n16'], ['ETT', 'ETT', 'n17'], ['BD', 'Brought dead', 'n10']];
 function catL(c) { return (CATS.filter(function (x) { return x[0] === c; })[0] || ['', ''])[1]; }
 function cOf(e) { return e.only === 'BP' ? 'BPO' : e.only === 'ECG' ? 'ECGO' : e.cat; }
-function cats() { var n = S.st && S.st.shift.shift, en = n === 'E' || n === 'N', od = S.st && S.st.opdDay; return CATS.filter(function (c) { return en && !od ? /^(EMR|BPO|ECGO|BD)$/.test(c[0]) : !(od && /^(ECHO|ETT)$/.test(c[0])); }); } 
+function cats(f) { var en = evOnly(f), od = !!regBase(f).opdDay; return CATS.filter(function (c) { return en ? /^(EMR|BPO|ECGO|BD)$/.test(c[0]) : !(od && /^(ECHO|ETT)$/.test(c[0])); }); } 
+function lateCats(f) { return lateCan(f) ? CATS.filter(function (c) { return /^(OPD|ECHO|ETT)$/.test(c[0]); }) : []; }
+function lateT(f) { return 'Still waiting from the Morning? <small>until ' + hm(regBase(f).lateM.till) + '</small>'; }
 function mobMust(f) { return /^(ECHO|ETT|BD)$/.test(f.cat); }
 function blank(cat) { return { cid: 'd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), st: 'name', ret: '', name: '', rel: '', fa: '', age: '', ageNa: false, sex: '', cat: cat || '', pre: cat || '', bp: '', pulse: '', rbs: '', cnic: '', mob: '', mobNa: false, msg: '', bad: {} }; }
 function steps(f) { return ['name', 'rel', 'fa', 'age', 'cat', 'bp', 'cnic', 'mob', 'check'].filter(function (s) { return !(s === 'cat' && f.pre) && !(s === 'bp' && f.cat !== 'BPO') && !(f.cat === 'BPO' && (s === 'cnic' || s === 'mob')); }); }
@@ -627,7 +630,7 @@ function bad(f, k) {
   if (k === 'rel') return f.rel ? '' : 'Tap S/O, D/O or W/O.';
   if (k === 'fa') return letters(f.fa).replace(/[^A-Z]/g, '').length > 1 ? '' : 'Type the ' + who(f) + '\u2019s name.';
   if (k === 'age') return f.fix && f.ageNa && !f.age && f.cat === 'BD' ? '' : !/^\d{1,3}$/.test(f.age) ? 'Type the age in years.' : +f.age > 120 ? 'Check the age.' : '';
-  if (k === 'cat') return f.cat ? '' : 'Tap the patient type.';
+  if (k === 'cat') return !f.cat ? 'Tap the patient type.' : !f.fix && /^(OPD|ECHO|ETT)$/.test(f.cat) && evOnly(f) && !lateCan(f) ? 'The ' + SH[regBase(f).shift.shift] + ' has begun. Tap the patient type again.' : '';
   if (f.cat === 'BD' && /^(bp|pulse|rbs)$/.test(k)) return '';
   if (k === 'bp') { if (!f.bp) return f.cat === 'BPO' ? 'Type the BP.' : ''; m = /^(\d{2,3})\/(\d{2,3})$/.exec(f.bp); return !m ? 'Type the BP like 130/80.' : +m[1] < 40 || +m[1] > 300 || +m[2] < 20 || +m[2] > 200 || +m[2] >= +m[1] ? 'Check the BP: ' + f.bp : ''; }
   if (k === 'pulse') return !f.pulse || (+f.pulse >= 20 && +f.pulse <= 250) ? '' : 'Check the pulse: ' + f.pulse;
@@ -655,14 +658,14 @@ function register() {
   if (f.fix) return fixSend(f);
   var e = entry(f), twin = !f.twin && S.rows.filter(function (r) { return !r.drop && r.k !== f.cid && Date.now() - Date.parse(r.at) < 900000 && r.e.name === e.name && r.e.so === e.so; })[0];
   if (twin) return ask('Registered already?', '<p><b>' + h(e.name) + '</b> was registered on this device at ' + hm(twin.at) + (twin.mr ? ', ' + h(noTag(twin)) : '') + '.</p>', [['It is another patient: register', function () { f.twin = 1; register(); }, 1], ['Go back', reg]]);
-  var r = { k: f.cid, at: new Date().toISOString(), uid: S.me.id, who: S.me.name, sent: 0, mr: '', opd: kind(f.cat) === 'opd', e: e, err: '' };
+  var r = { k: f.cid, at: new Date().toISOString(), uid: S.me.id, who: S.me.name, sent: 0, mr: '', opd: kind(f.cat, f) === 'opd', beg: f.t0 ? Date.now() - f.t0 : 0, late: lateCat(f) ? 1 : 0, e: e, err: '' };
   if (S.off || navigator.onLine === false || waiting().length) { r.off = 1; giveNo(r); }
   S.busy = true;
   put(r).then(function () {
     S.busy = false; S.rows = S.rows.filter(function (x) { return x.k !== r.k; }); S.rows.push(r); touch(); S.f = null; draft(); S.last = r; r.live = Date.now(); go('desk'); done(r); flush();
   }, function (x) { S.busy = false; f.msg = 'This device could not keep the patient (' + (x && x.message || 'storage full') + '). Write the patient on paper and tell the admin.'; reg(); });
 }
-function payload(r) { var p = Object.assign({}, r.e, { clientId: r.k }); if (r.off) { p.offlineAt = r.at; if (r.uid !== S.me.id) p.who = r.who; if (r.mr) { p.mr = r.mr; p.opd = r.opd; } } return JSON.stringify(p); }
+function payload(r) { var p = Object.assign({}, r.e, { clientId: r.k, beg: r.beg || 0 }); if (r.late) p.lateM = 1; if (r.off) { p.offlineAt = r.at; if (r.uid !== S.me.id) p.who = r.who; if (r.mr) { p.mr = r.mr; p.opd = r.opd; } } return JSON.stringify(p); }
 var FL = false, again = 0;
 function flush() {
   if (FL || !S.token || navigator.onLine === false) return; var r = waiting()[0]; if (!r) return; FL = true; clearTimeout(again);
@@ -856,9 +859,30 @@ function signOut(msg, lock) {
 }
 function NETNOTE() { S.rows.forEach(function (r) { delete r.live; }); }
 function state(st) {
-  if (!st) return; S.st = st; S.loc = ls('nums') || S.loc; setNums(st); ls('st', { shift: st.shift, opdDay: st.opdDay, times: st.times, stk: st.stk, ward: st.ward, yr: st.yr });
+  if (!st) return; S.st = st; S.loc = ls('nums') || S.loc; setNums(st); ls('st', { shift: st.shift, opdDay: st.opdDay, lateM: st.lateM, times: st.times, stk: st.stk, ward: st.ward, yr: st.yr });
   if (st.reloadAt) { var was = ls('rel'); ls('rel', st.reloadAt); if (was && was !== st.reloadAt && !S.f) S.reload = 1; }
 }
+ 
+function shiftTurn() {
+  var st = S.st, now = Date.now(), T = st && st.times, o = st && st.shift; if (!o || !T || !T.M || !o.ends || now < Date.parse(o.ends) || now < (S.turnHold || 0)) return false;
+  var k = new Date(now + 18e6).toISOString(), t = k.slice(11, 16), day = k.slice(0, 10), c = t < T.M || t >= T.N ? 'N' : t < T.E ? 'M' : 'E'; if (t < T.M) day = new Date(now + 18e6 - 864e5).toISOString().slice(0, 10);
+  if (day + '_' + c === o.id) return false;
+  var at = function (d, x) { return Date.parse(d + 'T' + T[x] + ':00+05:00'); };
+  S.st = Object.assign({}, st, { shift: { id: day + '_' + c, shift: c, censusDate: day, ends: new Date(at(day, { M: 'E', E: 'N', N: 'M' }[c]) + (c === 'N' ? 864e5 : 0)).toISOString() }, opdDay: c === 'M' && /^[14]$/.test(new Date(day + 'T12:00:00Z').getUTCDay()),
+    lateM: c === 'E' && o.id === day + '_M' && st.opdDay ? { id: o.id, date: day, code: 'M', till: new Date(at(day, 'E') + 36e5).toISOString() } : null });
+  live(); if (S.view === 'reg' && S.f && !S.f.fix && !S.busy && (!S.f.t0 || S.f.st === 'cat') && !(one() && letters(S.f.name))) reg();
+  if (S.token && navigator.onLine !== false) { S.turnHold = now + 20000; api('apiDeskState').then(function (r) { if (r.shift.id !== o.id) S.turnHold = 0; state(r); live(); }, function () { S.turnHold = 0; }); } 
+  return true;
+}
+setInterval(shiftTurn, 1000);
+ 
+function regBegin(f) { if (!f || f.fix || f.t0) return; shiftTurn(); f.t0 = Date.now(); f.own = S.st && { shift: S.st.shift, opdDay: S.st.opdDay, lateM: S.st.lateM }; }
+function regBase(f) { if (f && f.t0 && Date.now() - f.t0 >= 72e5) { f.t0 = 0; f.own = null; } return f && f.own || S.st || {}; }
+ 
+function lateCan(f) { var b = regBase(f), l = b.lateM; return !!(f && !f.fix && l && b.shift && b.shift.shift === 'E' && (f.t0 || Date.now()) < Date.parse(l.till)); }
+function lateCat(f) { return !!f && /^(OPD|ECHO|ETT)$/.test(f.cat) && lateCan(f); }
+function evOnly(f) { var b = regBase(f), n = b.shift && b.shift.shift; return (n === 'E' || n === 'N') && !b.opdDay; }
+function odOf(f) { return lateCat(f) || !!regBase(f).opdDay; }
 function refresh() { if (!S.token || !/^(home|desk)$/.test(S.view) || document.hidden || S.f) return; api('apiDeskState').then(function (r) { state(r); live(); if (S.reload && !S.pop && !S.f && !waiting().length) fresh().then(function () { location.reload(); }); }, function () { }); }
  
 function fresh() { if (CFG.fake || CFG.app || !window.caches) return Promise.resolve(); return fetch('./index.html?deskupd=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (t.indexOf('var DESK_PAGE = 1;') < 0 || !/<\/html>\s*$/.test(t)) return; return caches.open('sghl-desk-shell').then(function (c) { return c.put('./index.html', new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })); }); }).then(null, function () { }); }
@@ -916,9 +940,9 @@ function desk() {
  
 function board(small, c) {
   if (noNet()) newYear(Date.now());
-  var od = S.st && S.st.opdDay, k = kind(c), one1 = !od || (small && c), t = function (key, l) {
-    var x = S.loc[key], v = x ? String(nextNo(x)) : '', y = yearNo(v) ? v.slice(0, v.indexOf('/') + 1) : '', lit = !od || (!!c && k === key);
-    return '<div class="nbt' + (lit ? ' lit' : '') + '"><div class="bdtl"><span>NEXT ' + l + ' No.</span>' + (lit && !small ? '<b>THIS PATIENT</b>' : '') + '</div><div class="bdd' + (v.length - y.length > 6 ? ' sm' : '') + (y ? ' yr' : '') + '" aria-label="' + h(v || 'Not set') + '">' + (y ? '<small>' + h(y) + '</small>' : '') + (v ? v.slice(y.length).split('') : ['\u2013', '\u2013', '\u2013']).map(function (d) { return '<span>' + h(d) + '</span>'; }).join('') + '</div></div>';
+  var g = small && S.f && !S.f.fix ? S.f : null, od = odOf(g), k = kind(c, g), one1 = !od || (small && c), t = function (key, l) {
+    var x = S.loc[key], v = x ? String(nextNo(x)) : '', y = yearNo(v) ? v.replace(/\d+$/, '') : '', lit = !od || (!!c && k === key);
+    return '<div class="nbt' + (lit ? ' lit' : '') + '"><div class="bdtl"><span>NEXT' + (small && y ? '' : ' ' + l + ' No.') + '</span>' + (lit && !small ? '<b>THIS PATIENT</b>' : '') + '</div><div class="bdd' + (v.length - y.length > 6 ? ' sm' : '') + (y ? ' yr' : '') + '" aria-label="' + h(v || 'Not set') + '">' + (y ? '<small>' + h(y) + '</small>' : '') + (v ? v.slice(y.length).split('') : ['\u2013', '\u2013', '\u2013']).map(function (d) { return '<span>' + h(d) + '</span>'; }).join('') + '</div></div>';
   };
   return '<section class="nb' + (small ? ' low' : '') + '"' + (small ? ' id="nb"' : '') + '>' + (small ? '' : '<div class="bdh"><span>NUMBER BOARD</span>' + (S.me.set ? '<button id="set" class="bdsw"><span>Set</span><i></i></button>' : '') + '</div>') + '<div class="bdg' + (one1 ? ' one' : '') + '">' + (one1 && od ? t(k, k === 'opd' ? 'OPD' : 'MR') : (od ? t('opd', 'OPD') : '') + t('mr', 'MR')) + '</div></section>';
 }
@@ -940,11 +964,13 @@ function menu() {
 function row(k) { return S.rows.filter(function (r) { return r.k === k; })[0]; }
 function each(q, fn) { [].forEach.call(app.querySelectorAll(q), fn); }
 function setAsk() {
-  var od = S.st.opdDay, yr = function (v) { return yearNo(v) ? v.slice(0, v.indexOf('/') + 1) : ''; }, inp = function (i, l, v) { return '<label class="fld"><span>Next ' + l + (yr(v) ? ', after ' + h(yr(v)) : '') + '</span><input id="' + i + '" inputmode="numeric" maxlength="12" autocomplete="off" value="' + h(v ? nextNo(v).slice(yr(v).length) : '') + '"></label>'; };
+  var od = S.st.opdDay, yr = function (v) { return yearNo(v) ? v.replace(/\d+$/, '') : ''; }, inp = function (i, l, v) { return '<label class="fld"><span>Next ' + l + (yr(v) ? ', after ' + h(yr(v)) : '') + '</span><input id="' + i + '" inputmode="numeric" maxlength="12" autocomplete="off" value="' + h(v ? nextNo(v).slice(yr(v).length) : '') + '"></label>'; };
   ask('Set the numbers', '<p>Type the next number from the paper register. It changes for every device.</p>' + (od ? inp('nO', 'OPD No.', S.loc.opd) : '') + inp('nM', 'MR No.', S.loc.mr) + '<div class="msg" id="pM"></div>', [['Save', function () {
     var o = {}, bad = 0, take = function (i, k) { if (!$(i)) return; var v = up($(i).value).replace(/\s/g, ''), y = yr(S.loc[k]), was = S.loc[k] ? nextNo(S.loc[k]) : ''; if (y && /^\d+$/.test(v)) { while (v.length < was.length - y.length) v = '0' + v; v = y + v; } if (!v || v === was) return; var p = prevNo(v); if (!p) bad = 1; o[k] = p; }; take('nO', 'opd'); take('nM', 'mr');
     if (bad) { $('pM').textContent = 'Type digits, for example 800146.'; return true; } if (!Object.keys(o).length) return;
-    api('apiSetNums', JSON.stringify(o)).then(function (r) { setNums(r); live(); }, function (e) { ask('Not changed', '<p>' + h(say(e)) + '</p>', [['OK', null, 1]]); });
+    var go = function () { api('apiSetNums', JSON.stringify(o)).then(function (r) { setNums(r); live(); }, function (e) {
+      var t = say(e); if (/^Is this number right\?/.test(t)) return ask('Is this number right?', '<p>' + h(t.replace(/^Is this number right\?\s*/, '')) + '</p><p>Nothing is changed yet.</p>', [['No, go back', null, 1], ['Yes, it is right', function () { o.far = true; go(); }]]); 
+      ask('Not changed', '<p>' + h(t) + '</p>', [['OK', null, 1]]); }); }; go();
   }, 1], ['Cancel', null]], od ? 'nO' : 'nM');
 }
 function prevNo(x) { var m = /^(.*?)(\d+)(\D*)$/.exec(x); if (!m || +m[2] < 1) return ''; var d = String(+m[2] - 1); while (d.length < m[2].length) d = '0' + d; var p = m[1] + d + m[3]; return nextNo(p) === x ? p : ''; }
@@ -977,7 +1003,7 @@ function reg() {
   if (f.st === 'rel') { q = '<h2>Son, daughter or wife of?</h2>'; o = opts('rel', REL.map(function (x) { return [x[0], x[1], '<em>' + x[0] + '</em>']; }), f.rel, 'th').replace(/<\/div>$/, tgBtn(f) + '</div>'); if (f.tg) tip = 'Transgender. Now tap S/O, D/O or W/O.'; }
   if (f.st === 'fa') q = '<h2>' + (who(f) === 'husband' ? 'Husband' : 'Father') + '\u2019s name</h2>' + inp('fa', '', 60);
   if (f.st === 'age') { q = '<h2>Age in years</h2>' + inp('age', '', 3, 1); }
-  if (f.st === 'cat') { q = '<h2>Patient type</h2>'; o = opts('cat', cats().map(function (c) { return [c[0], c[1], img(c[2]), c[0] === 'BD' ? 'bd' : '']; }), f.cat, 'ty'); if (S.st && S.st.opdDay) tip = 'Registered today and sent for an ECG? Do not register again: open ECG in the menu.'; }
+  if (f.st === 'cat') { q = '<h2>Patient type</h2>'; var bt = function (c) { return [c[0], c[1], img(c[2]), c[0] === 'BD' ? 'bd' : '']; }; o = opts('cat', cats(f).map(bt), f.cat, 'ty') + (lateCan(f) ? '<p class="latet">' + lateT(f) + '</p>' + opts('cat', lateCats(f).map(bt), f.cat, 'ty') : ''); if (regBase(f).opdDay) tip = 'Registered today and sent for an ECG? Do not register again: open ECG in the menu.'; }
   if (f.st === 'bp') q = '<h2>BP</h2>' + inp('bp', '130/80', 9, 1);
   if (f.st === 'cnic') { q = '<h2>CNIC number' + opt + '</h2>' + inp('cnic', K.cnic ? 'Saved already' : '13 digits', 17, 1); tip = 'Not known? Press Next on the keyboard.'; }
   if (f.st === 'mob') { q = '<h2>' + (f.cat === 'BD' ? 'Family\u2019s mobile' : 'Mobile number') + (mobMust(f) ? must : opt) + '</h2>' + inp('mob', f.mobNa ? 'Not available' : K.mob ? 'Saved already' : '03xx xxxxxxx', 17, 1); o = mobMust(f) ? tick('mobNa', f.mobNa, 'Not available') : ''; tip = mobMust(f) ? '' : 'Not known? Press Next on the keyboard.'; }
@@ -999,15 +1025,16 @@ var PEN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 function check(f) { return '<div class="card list">' + sum(f).map(function (r) { return '<button type="button" class="r" data-g="' + r[0] + '"><span>' + h(r[1]) + '</span><b class="' + (r[2] ? '' : 'no') + '">' + h(r[2] || 'Not given') + '</b>' + PEN + '</button>'; }).join('') + '</div>' + (f.msg ? '<div class="msg" role="alert" style="margin:0 6px 12px">' + h(f.msg) + '</div>' : '<p class="note">Tap a line to correct it.</p>') + '<button class="btn pri" id="sv"' + (S.busy ? ' disabled' : '') + '>' + (f.fix ? 'Save the correction' : 'Register') + '</button>'; }
 function regOne(f) {
   var K = f.keep || {}, B = f.bad || {}, w = function (k, c, l, x) { return '<div class="' + c + (B[k] ? ' bad' : '') + '"><span class="lb">' + l + '</span>' + x + (B[k] ? '<div class="er">' + h(B[k]) + '</div>' : '') + '</div>'; }, sg = function (k, L, cur) { return '<div class="seg" role="group">' + L.map(function (x) { return '<button type="button" data-p="' + k + '" data-v="' + x[0] + '" class="' + (x[0] === cur ? 'on ' : '') + (x[0] === 'BD' ? 'bd' : '') + '" aria-pressed="' + (x[0] === cur) + '">' + (x[2] || '') + x[1] + '</button>'; }).join('') + '</div>'; }, sm = function (t) { return ' <small>' + t + '</small>'; };
-  var C = cats(); if (f.cat && !C.some(function (c) { return c[0] === f.cat; })) C = C.concat(CATS.filter(function (c) { return c[0] === f.cat; }));
+  var a0 = document.activeElement, at = a0 && app.contains(a0) ? a0.id ? '#' + a0.id : a0.dataset.p ? '[data-p="' + a0.dataset.p + '"][data-v="' + a0.dataset.v + '"]' : '' : '', ca = at && /^i-/.test(a0.id) ? a0.selectionStart : null;
+  var C = cats(f), Lt = lateCats(f); if (f.cat && !C.concat(Lt).some(function (c) { return c[0] === f.cat; })) C = C.concat(CATS.filter(function (c) { return c[0] === f.cat; }));
   app.innerHTML = top(f.fix ? 'Correct the entry' : f.pre === 'BPO' ? 'BP only' : 'New patient', S.off ? 'No internet: kept on this device' : 'Tab or Enter goes to the next box', 2) + '<div class="bar" id="idle" hidden><span></span></div>' + (f.fix ? '' : (S.nb = board(1, f.cat)) + (f.st === 'name' ? '<div id="rb">' + (S.rb = news()) + '</div>' : '')) + '<section class="card form">' +
     w('name', 'c8', 'Patient name', inp('name', '', 60)) + w('age', 'c4', 'Age in years', inp('age', '', 3, 1)) +
     w('rel', 'c4', 'S/O, D/O or W/O', sg('rel', REL.map(function (x) { return [x[0], x[0]]; }), f.rel).replace('class="seg"', 'class="seg tg3"').replace(/<\/div>$/, tgBtn(f) + '</div>')) + w('fa', 'c8', 'Father or husband name', inp('fa', '', 60)) +
-    (f.pre === 'BPO' ? '' : w('cat', 'c12', 'Patient type', sg('cat', C.map(function (c) { return [c[0], c[1], img(c[2])]; }), f.cat))) +
+    (f.pre === 'BPO' ? '' : w('cat', 'c12', 'Patient type', sg('cat', C.map(function (c) { return [c[0], c[1], img(c[2])]; }), f.cat) + (Lt.length ? '<p class="latet">' + lateT(f) + '</p>' + sg('cat', Lt.map(function (c) { return [c[0], c[1], img(c[2])]; }), f.cat) : ''))) +
     (f.cat === 'BPO' ? w('bp', 'c4', 'BP', inp('bp', '130/80', 9, 1)) : '') + (f.cat === 'BPO' ? '' :
     w('cnic', 'c6', 'CNIC' + sm('if known'), inp('cnic', K.cnic ? 'Saved already' : '13 digits', 17, 1)) + w('mob', 'c6', (f.cat === 'BD' ? 'Family\u2019s mobile' : 'Mobile') + (mobMust(f) ? '' : sm('if known')), inp('mob', f.mobNa ? 'Not available' : K.mob ? 'Saved already' : '03xx xxxxxxx', 17, 1) + (mobMust(f) ? tick('mobNa', f.mobNa, 'Not available') : ''))) +
     '</section>' + (f.msg ? '<div class="msg" role="alert">' + h(f.msg) + '</div>' : '') + '<div class="foot"><button class="btn pri" id="sv"' + (S.busy ? ' disabled' : '') + '>' + (f.fix ? 'Save the correction' : 'Register') + '</button></div>';
-  wire(f); idle(); if (!f.seen) { f.seen = 1; focusOn(letters(f.name) ? '' : 'name'); }
+  wire(f); idle(); if (!f.seen) { f.seen = 1; focusOn(letters(f.name) ? '' : 'name'); } else if (at) { var e = app.querySelector(at); if (e) { e.focus({ preventScroll: true }); if (ca != null) try { e.setSelectionRange(ca, ca); } catch (x) { } } } 
 }
 function focusOn(k) { var e = $('i-' + k) || app.querySelector('[data-p="' + k + '"]'); if (e) e.focus(); }
 function wire(f) {
@@ -1015,19 +1042,21 @@ function wire(f) {
   if (gh) { gh.oninput = function () { gh.value = ''; }; gh.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('m').textContent = 'Tap one of the buttons.'; } }; }
   else if (qc) qc.onclick = function (e) { var i = qc.querySelector('.in:not([disabled])'); if (i && e.target !== i) i.focus(); };
   each('.in', function (i) {
-    i.oninput = function () { var k = i.dataset.k, v = i.value, o = fmt(k, v), end = i.selectionStart === v.length; if (k === 'bp' && v.length < String(f.bp).length) o = v.replace(/[^\d\/]/g, ''); if (o !== v) { var c = i.selectionStart; i.value = o; try { i.setSelectionRange(end ? o.length : c, end ? o.length : c); } catch (x) { } } f[k] = o; f.msg = ''; touch(); draft(); if ($('m')) $('m').textContent = ''; if (f.bad && f.bad[k]) { delete f.bad[k]; var bx = i.parentNode, er = bx.querySelector('.er'); bx.classList.remove('bad'); if (er) er.remove(); }};
-    i.onkeydown = function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (e.repeat) return; var L = [].slice.call(app.querySelectorAll('.in:not([disabled]),[data-p].on,.seg [data-p]:first-child')).filter(function (x) { return !x.dataset.p || x.classList.contains('on') || !x.parentNode.querySelector('.on'); }), n = L[L.indexOf(i) + 1]; if (one()) { if (n) n.focus(); else $('sv').focus(); return; } next(); };
+    i.oninput = function () { var k = i.dataset.k, v = i.value, o = fmt(k, v), end = i.selectionStart === v.length; if (k === 'bp' && v.length < String(f.bp).length) o = v.replace(/[^\d\/]/g, ''); if (o !== v) { var c = i.selectionStart; i.value = o; try { i.setSelectionRange(end ? o.length : c, end ? o.length : c); } catch (x) { } } if (o) regBegin(f); f[k] = o; f.msg = ''; touch(); draft(); if ($('m')) $('m').textContent = ''; if (f.bad && f.bad[k]) { delete f.bad[k]; var bx = i.parentNode, er = bx.querySelector('.er'); bx.classList.remove('bad'); if (er) er.remove(); }};
+    i.onkeydown = function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (e.repeat) return; if (one()) return nextBox(i); next(); };
   });
-  each('[data-p]', function (b) { b.onclick = function () { pick(f, b.dataset.p, b.dataset.v); }; if (one()) b.onkeydown = function (e) { var L = [].slice.call(b.parentNode.children), i = L.indexOf(b), n = e.key === 'ArrowRight' ? L[i + 1] : e.key === 'ArrowLeft' ? L[i - 1] : null; if (n) { e.preventDefault(); n.focus(); } }; });
+  each('[data-p]', function (b) { b.onclick = function (e) { pick(f, b.dataset.p, b.dataset.v, e.detail === 0); }; if (one()) b.onkeydown = function (e) { var L = [].slice.call(b.parentNode.children), i = L.indexOf(b), n = e.key === 'ArrowRight' ? L[i + 1] : e.key === 'ArrowLeft' ? L[i - 1] : null; if (n) { e.preventDefault(); n.focus(); } }; });
   each('[data-t]', function (b) { b.onclick = function () { var k = b.dataset.t; f[k] = !f[k]; if (k === 'tg') { f.sex = sexOf(f); f.msg = ''; touch(); draft(); return reg(); } if (f[k]) f.mob = ''; f.msg = ''; touch(); draft(); if (f[k] && !one()) next(); else reg(); }; });
   each('[data-g]', function (b) { b.onclick = function () { if (!f.ret) f.ret = f.st; f.msg = ''; if (b.dataset.g === 'cat') f.pre = ''; f.st = b.dataset.g === 'fa' && !f.rel ? 'rel' : b.dataset.g; reg(); }; });
   if ($('nx')) $('nx').onclick = next; if ($('sv')) $('sv').onclick = register;
 }
 var tapAt = 0;
-function pick(f, k, v) {
-  if (!one() && Date.now() - tapAt < 250) return; tapAt = Date.now(); touch(); if (k === 'rel' && f.rel && (f.rel === 'W/O') !== (v === 'W/O')) f.fa = '';
+ 
+function nextBox(i) { var L = [].slice.call(app.querySelectorAll('.in:not([disabled]),[data-p].on,.seg [data-p]:first-child')).filter(function (x) { return x === i || !x.dataset.p || x.classList.contains('on') || !x.parentNode.querySelector('.on'); }), n = L[L.indexOf(i) + 1]; (n || $('sv')).focus(); }
+function pick(f, k, v, key) {
+  if (!one() && Date.now() - tapAt < 250) return; tapAt = Date.now(); touch(); regBegin(f); if (k === 'rel' && f.rel && (f.rel === 'W/O') !== (v === 'W/O')) f.fa = '';
   f[k] = v; if (k === 'rel') f.sex = sexOf(f); if (k === 'cat') { if (!mobMust(f)) f.mobNa = false; } f.msg = ''; if (f.bad) delete f.bad[k]; draft();
-  if (one()) { reg(); var b = app.querySelector('[data-p="' + k + '"].on'); if (b) b.focus(); return; } next();
+  if (one()) { reg(); var b = app.querySelector('[data-p="' + k + '"].on'); if (b) { if (key) nextBox(b); else b.focus(); } return; } next(); 
 }
 function next() {
   var f = S.f, L = steps(f), m = bad(f, f.st), to, i; if (m) { f.msg = m; return reg(); }
@@ -1044,11 +1073,13 @@ function back() {
   var to = f.fix && f.from || 'desk'; if (f.fix || !letters(f.name)) S.f = null; draft(); go(to);
 }
 function hist(v) { try { if (!(history.state && history.state.in)) history.pushState({ in: 1 }, ''); } catch (e) { } }
-addEventListener('popstate', function () {
-  var stay = function () { try { history.pushState({ in: 1 }, ''); } catch (e) { } };
-  if (S.pop) { if ((S.pop === 'ask' || /^adm-/.test(S.pop)) && S.esc && !S.busy) closed(); return stay(); } if ($('mn')) { menuOff(); return stay(); }
-  if (!DEEP[S.view]) return; back(); if (DEEP[S.view]) stay();
-});
+ 
+function stepBack() {
+  if (S.pop) { if ((S.pop === 'ask' || /^adm-/.test(S.pop)) && S.esc && !S.busy) closed(); return true; } if ($('mn')) { menuOff(); return true; }
+  if (!DEEP[S.view]) return false; back(); return !!DEEP[S.view];
+}
+addEventListener('popstate', function () { if (stepBack()) try { history.pushState({ in: 1 }, ''); } catch (e) { } });
+addEventListener('keydown', function (e) { if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.isComposing) return; e.preventDefault(); stepBack(); }); 
 
  
 function load() {
@@ -1057,14 +1088,14 @@ function load() {
 }
 function up1(x) { (S.D || []).forEach(function (s) { s.list = s.list.map(function (e) { return e.id === x.id ? x : e; }); }); }
 function find(id) { var o = null; (S.D || []).forEach(function (s) { s.list.forEach(function (e) { if (e.id === id) o = { e: e, s: s }; }); }); return o; }
-function has(e, w) { var d = dig(w), t = up(w).trim(); return e.name.indexOf(t) >= 0 || (d && t.indexOf('/') > 0 && flat(t) && (flat(e.mr).indexOf(flat(t)) >= 0 || flat(e.ecgMr).indexOf(flat(t)) >= 0)) || (d && (String(e.mr || '').indexOf(d) >= 0 || String(e.ecgMr || '').indexOf(d) >= 0)) || (S.hit && S.hit.q === d && S.hit.l.indexOf(e.id) >= 0); }
+function has(e, w) { var d = dig(w), t = up(w).trim(); return e.name.indexOf(t) >= 0 || (d && t.indexOf('/') > 0 && flat(t) && (flat(e.mr).indexOf(flat(t)) >= 0 || flat(e.ecgMr).indexOf(flat(t)) >= 0)) || (d && (String(e.mr || '').indexOf(d) >= 0 || String(e.was || '').indexOf(d) >= 0 || String(e.ecgMr || '').indexOf(d) >= 0)) || (S.hit && S.hit.q === d && S.hit.l.indexOf(e.id) >= 0); }
 function all(L) { return [].concat.apply([], L.map(function (s) { return s.list.slice().reverse(); })); }
 function curSh() { var D = S.D || []; return D.filter(function (s) { return s.id === S.sh; })[0] || D[0] || { id: '', list: [] }; }
 function shTab(note) { var c = curSh().id; return '<div class="shs">' + S.D.map(function (s) { return '<button data-sh="' + s.id + '" class="' + (s.id === c ? 'on' : '') + '"><b>' + SH[s.shift] + '</b><small>' + note(s) + '</small></button>'; }).join('') + '</div>'; }
 function count(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 function reads(e) { return [e.bp && 'BP ' + e.bp, e.pulse && 'Pulse ' + e.pulse, e.temp && 'Temp ' + e.temp, e.spo2 && 'SpO2 ' + e.spo2 + '%', e.rbs && sug(e), e.wt && e.wt + ' kg', e.ht && e.ht + ' cm'].filter(Boolean).map(h).join(' &middot; '); }
 function sug(e) { return e.rbs ? 'Sugar ' + e.rbs + (e.rbsT === 'F' ? ' fasting' : e.rbsT === 'R' ? ' random' : '') : e.bsr ? 'Done, no value' : ''; }
-function line(e, right, sub) { return '<div class="bp"><button class="nm" data-o="' + h(e.id) + '"><b>' + h(e.name) + '</b><small>' + h(noTag(e)) + (e.ecgMr ? ' &middot; ECG on ' + h(noTag({ mr: e.ecgMr })) : '') + ' &middot; ' + h(e.age === undefined ? '-' : e.age) + ' / ' + h(e.sex) + ' &middot; ' + (e.cat === 'EMR' && !e.only ? 'Emergency' : h(catL(cOf(e)))) + ' &middot; ' + hm(e.t) + '</small>' + (sub ? '<small class="s2">' + sub + '</small>' : '') + '</button>' + (right || '') + '</div>'; }
+function line(e, right, sub) { return '<div class="bp"><button class="nm" data-o="' + h(e.id) + '"><b>' + h(e.name) + '</b><small>' + h(noTag(e)) + (e.ecgMr ? ' &middot; ECG on ' + h(noTag({ mr: e.ecgMr })) : '') + (e.was ? ' &middot; was ' + h(e.was) : '') + ' &middot; ' + h(e.age === undefined ? '-' : e.age) + ' / ' + h(e.sex) + ' &middot; ' + (e.cat === 'EMR' && !e.only ? 'Emergency' : h(catL(cOf(e)))) + ' &middot; ' + hm(e.t) + '</small>' + (sub ? '<small class="s2">' + sub + '</small>' : '') + '</button>' + (right || '') + '</div>'; }
 function box(title, L, none) { return (title ? '<h3>' + title + ' <em>' + L.length + '</em></h3>' : '') + (L.length ? '<div class="card list">' + L.slice(0, 150).join('') + '</div>' + (L.length > 150 ? '<p class="note">Only the last 150 are shown. Search for the others.</p>' : '') : '<p class="note">' + none + '</p>'); }
  
 function page4(t, sub, ph, head, body, wireB) {
@@ -1166,20 +1197,21 @@ function bdPage() {
   wireTop(); idle(); each('[data-b]', function (b) { b.onclick = function () { var k = b.dataset.b; bdForm((k[0] === 'd' ? B.done : B.open)[+dig(k)]); }; });
 }
 function bdForm(x) {
-  var N = {}, rel = '', ok1 = ' <b class="ok1">\u2713 saved</b>', na = function (k, t) { return x.have[k] ? '' : '<button type="button" class="tick" data-na="' + k + '" role="checkbox" aria-checked="false"><i></i>' + t + '</button>'; };
+  var N = {}, rel = '', rso = '', ok1 = ' <b class="ok1">\u2713 saved</b>', na = function (k, t) { return x.have[k] ? '' : '<button type="button" class="tick" data-na="' + k + '" role="checkbox" aria-checked="false"><i></i>' + t + '</button>'; };
   var fld = function (k, l, num, max, sv) { return '<label class="fld"><span>' + l + (sv ? ok1 : '') + '</span><input class="in" id="b-' + k + '" ' + (num ? 'inputmode="numeric"' : 'autocapitalize="characters"') + ' enterkeyhint="next" autocomplete="off" maxlength="' + max + '" placeholder="' + (sv ? 'Type only to change it' : /^(cnic|cell)$/.test(k) ? 'Empty: as at registration' : '') + '"></label>'; };
   ask(wardOn() ? 'Deceased details' : 'BD details', '<p><b>' + h(x.name) + '</b><br>' + h(x.opd ? noTag(x) : ofNo(x.mr)) + '</p>' + fld('cnic', 'CNIC No. of the deceased', 1, 17, x.have.cnic) + na('cnic', 'Not available') + fld('cell', 'Contact No. of the family', 1, 17, x.have.cell) + na('cell', 'Not available') + fld('addr', 'Address', 0, 200, x.have.addr) + na('addr', 'Not available') +
-    '<h3>Who took the body' + (x.have.rv ? ok1 : '') + '</h3>' + fld('rn', 'Name', 0, 80) + '<div class="seg rl" id="bR">' + BR.map(function (r) { return '<button type="button" data-v="' + r + '">' + r[0] + r.slice(1).toLowerCase() + '</button>'; }).join('') + '</div>' + fld('rc', 'CNIC No., if known', 1, 17) + na('rv', 'Not provided by the family') + '<div class="msg" id="pM" role="alert"></div>', [['Save', function () {
-      if (S.busy) return true; var g = function (k) { return $('b-' + k).value.trim(); }, o = { id: x.id, na: {} }, c = dig(g('cnic')), t = dig(g('cell')), n = letters(g('rn')), rc = dig(g('rc'));
-      var m = c && c.length !== 13 ? 'The CNIC No. has 13 digits (' + c.length + ' typed).' : t && (t.length < 10 || t.length > 13) ? 'Check the contact number.' : rc && rc.length !== 13 ? 'The CNIC No. of the person who took the body has 13 digits (' + rc.length + ' typed).' : (rel || rc) && !n ? 'Type the name of the person who took the body.' : '';
-      if (c) o.cnic = c; if (t) o.cell = t; if (g('addr')) o.addr = g('addr'); ['cnic', 'cell', 'addr'].forEach(function (k) { if (N[k]) o.na[k] = true; }); if (N.rv) o.rv = { np: true }; else if (n) o.rv = { n: n, rel: rel, cnic: rc };
+    '<h3>Who took the body' + (x.have.rv ? ok1 : '') + '</h3>' + fld('rn', 'Full name', 0, 80) + '<div class="seg" id="bS">' + ['S/O', 'D/O', 'W/O'].map(function (r) { return '<button type="button" data-v="' + r + '">' + r + '</button>'; }).join('') + '</div>' + fld('rs', 'Father\u2019s or husband\u2019s name', 0, 80) + '<div class="seg rl" id="bR">' + BR.map(function (r) { return '<button type="button" data-v="' + r + '">' + r[0] + r.slice(1).toLowerCase() + '</button>'; }).join('') + '</div>' + fld('rc', 'CNIC No., if known', 1, 17) + fld('rp', 'Own phone No.', 1, 17) + na('rv', 'Not provided by the family') + '<div class="msg" id="pM" role="alert"></div>', [['Save', function () {
+      if (S.busy) return true; var g = function (k) { return $('b-' + k).value.trim(); }, o = { id: x.id, na: {} }, c = dig(g('cnic')), t = dig(g('cell')), n = letters(g('rn')), rc = dig(g('rc')), rs = letters(g('rs')), rp = dig(g('rp')), had = !!x.have.rv && !x.have.rvNp;
+      var m = c && c.length !== 13 ? 'The CNIC No. has 13 digits (' + c.length + ' typed).' : t && (t.length < 10 || t.length > 13) ? 'Check the contact number.' : rc && rc.length !== 13 ? 'The CNIC No. of the person who took the body has 13 digits (' + rc.length + ' typed).' : rp && (rp.length < 10 || rp.length > 13) ? 'Check the phone number of the person who took the body.' : rs && !rso && !had ? 'Tap S/O, D/O or W/O.' : (rel || rc || rs || rp || rso) && !n && !had ? 'Type the name of the person who took the body.' : '';
+      if (c) o.cnic = c; if (t) o.cell = t; if (g('addr')) o.addr = g('addr'); ['cnic', 'cell', 'addr'].forEach(function (k) { if (N[k]) o.na[k] = true; }); if (N.rv) o.rv = { np: true }; else if (n || rel || rc || rs || rp || rso) o.rv = { n: n, so: rso, soName: rs, rel: rel, cnic: rc, cell: rp };
       if (!m && Object.keys(o).length < 3 && !Object.keys(o.na).length) m = 'Nothing is typed yet.'; $('pM').textContent = m; if (m) return true;
       waitBtn(true, 'Saving\u2026'); sending(api('apiDeskBdSave', JSON.stringify(o)), function (v) { S.B = { open: v.open, done: v.done }; if (S.st) S.st.bdOpen = v.open.length; closed('Saved: ' + x.name); bdPage(); }, function (y) { if ($('b-rn')) { waitBtn(false, 'Save'); $('pM').textContent = say(y); } }); return true;
     }, 1], ['Cancel', null]]);
   S.esc = 1; if (document.activeElement) document.activeElement.blur(); pop.scrollTop = 0;
+  [].forEach.call(pop.querySelectorAll('#bS button'), function (b) { b.onclick = function () { rso = rso === b.dataset.v ? '' : b.dataset.v; [].forEach.call(b.parentNode.children, function (y) { y.className = y.dataset.v === rso ? 'on' : ''; }); }; });
   [].forEach.call(pop.querySelectorAll('#bR button'), function (b) { b.onclick = function () { rel = rel === b.dataset.v ? '' : b.dataset.v; [].forEach.call(b.parentNode.children, function (y) { y.className = y.dataset.v === rel ? 'on' : ''; }); }; });
-  [].forEach.call(pop.querySelectorAll('[data-na]'), function (b) { b.onclick = function () { var k = b.dataset.na, on = N[k] = !N[k]; b.className = 'tick' + (on ? ' on' : ''); b.setAttribute('aria-checked', on); b.firstChild.textContent = on ? '\u2713' : ''; (k === 'rv' ? ['rn', 'rc'] : [k]).forEach(function (z) { var i = $('b-' + z); i.disabled = on; if (on) i.value = ''; }); }; });
-  ['cnic', 'cell', 'rc'].forEach(function (k) { var i = $('b-' + k), was = 0; i.oninput = function () { if (i.value.length > was && i.selectionStart === i.value.length) i.value = fmt(k === 'cell' ? 'mob' : 'cnic', i.value); was = i.value.length; }; }); enters();
+  [].forEach.call(pop.querySelectorAll('[data-na]'), function (b) { b.onclick = function () { var k = b.dataset.na, on = N[k] = !N[k]; b.className = 'tick' + (on ? ' on' : ''); b.setAttribute('aria-checked', on); b.firstChild.textContent = on ? '\u2713' : ''; (k === 'rv' ? ['rn', 'rs', 'rc', 'rp'] : [k]).forEach(function (z) { var i = $('b-' + z); i.disabled = on; if (on) i.value = ''; }); }; });
+  ['cnic', 'cell', 'rc', 'rp'].forEach(function (k) { var i = $('b-' + k), was = 0; i.oninput = function () { if (i.value.length > was && i.selectionStart === i.value.length) i.value = fmt(k === 'cell' || k === 'rp' ? 'mob' : 'cnic', i.value); was = i.value.length; }; }); enters();
 }
 
 
